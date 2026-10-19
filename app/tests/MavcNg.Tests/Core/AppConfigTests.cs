@@ -60,6 +60,21 @@ public class AppConfigTests : IDisposable
     }
 
     [Fact]
+    public void CorruptFileIsMovedAsideNotOverwritten()
+    {
+        Directory.CreateDirectory(_dir);
+        string path = Path.Combine(_dir, "config.json");
+        File.WriteAllText(path, "{ this is not json");
+
+        AppConfig.Load(path, out _);
+
+        Assert.False(File.Exists(path));
+        string[] kept = Directory.GetFiles(_dir, "config.corrupt-*.json");
+        Assert.Single(kept);
+        Assert.Equal("{ this is not json", File.ReadAllText(kept[0]));
+    }
+
+    [Fact]
     public void LoadOfMissingFileIsNotAnError()
     {
         AppConfig config = AppConfig.Load(Path.Combine(_dir, "missing.json"), out string? error);

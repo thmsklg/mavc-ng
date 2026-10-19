@@ -63,8 +63,10 @@ public sealed class AppConfig
     public string ToJson() => JsonSerializer.Serialize(this, Options);
 
     /// <summary>
-    /// Loads from disk. Returns defaults when the file is missing or unreadable, and never throws
-    /// for bad content, so a damaged config cannot stop the app from starting.
+    /// Loads from disk. Returns defaults when the file is missing, and never throws for bad content,
+    /// so a damaged config cannot stop the app from starting.
+    /// A file that cannot be parsed is renamed to config.corrupt-&lt;time&gt;.json instead of being overwritten
+    /// by the next save. The original MAVC lost user settings this way (issue #48).
     /// </summary>
     public static AppConfig Load(string path, out string? error)
     {
@@ -79,6 +81,15 @@ public sealed class AppConfig
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
             error = ex.Message;
+            try
+            {
+                string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                File.Move(path, Path.Combine(Path.GetDirectoryName(path) ?? "", $"config.corrupt-{stamp}.json"));
+            }
+            catch (IOException)
+            {
+                // Could not move it aside; the file stays where it is.
+            }
             return new AppConfig();
         }
     }
