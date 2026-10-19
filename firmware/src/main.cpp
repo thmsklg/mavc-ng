@@ -1,0 +1,56 @@
+/**
+ * MAVC-NG knob box firmware (ESP32).
+ *
+ * Reads up to five potentiometers on ADC1 pins (safe with Wi-Fi enabled) and
+ * streams changed values over USB serial as "<letter>,<value>#" frames.
+ * See include/protocol.h for the wire format.
+ */
+#include <Arduino.h>
+#include "knob_filter.h"
+#include "protocol.h"
+
+// ADC1 pins only (see Espressif note: ADC2 is unusable while Wi-Fi is active).
+constexpr int KNOB_PINS[] = {36, 39, 34, 35, 32};
+constexpr int KNOB_COUNT = sizeof(KNOB_PINS) / sizeof(KNOB_PINS[0]);
+
+constexpr uint32_t SERIAL_BAUD = 115200;
+constexpr uint32_t SAMPLE_INTERVAL_MS = 10;     // ~100 Hz sampling
+constexpr uint32_t MIN_SEND_INTERVAL_MS = 20;   // cap on frames per second
+
+KnobFilter filters[KNOB_COUNT];
+int lastSent[KNOB_COUNT];
+
+void setup() {
+    Serial.begin(SERIAL_BAUD);
+    analogReadResolution(12);
+    for (int i = 0; i < KNOB_COUNT; i++) {
+        lastSent[i] = -1;
+    }
+}
+
+void loop() {
+    static uint32_t lastSampleMs = 0;
+    static uint32_t lastSendMs = 0;
+
+    uint32_t now = millis();
+    if (now - lastSampleMs < SAMPLE_INTERVAL_MS) {
+        return;
+    }
+    lastSampleMs = now;
+
+    for (int i = 0; i < KNOB_COUNT; i++) {
+        int value = filters[i].update(analogRead(KNOB_PINS[i]));
+        if (!filters[i].hasOutput() || value == lastSent[i]) {
+            continue;
+        }
+        if (now - lastSendMs < MIN_SEND_INTERVAL_MS) {
+            continue;  // try again on the next sample
+        }
+
+        char frame[12];
+        protocol::encodeFrame(frame, i, value);
+        Serial.print(frame);
+        lastSent[i] = value;
+        lastSendMs = now;
+    }
+}

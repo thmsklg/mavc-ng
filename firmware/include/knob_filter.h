@@ -1,0 +1,59 @@
+#pragma once
+#include <stdint.h>
+
+/**
+ * Smooths a noisy 12-bit potentiometer reading and maps it to 0..100.
+ *
+ * Exponential moving average on the raw value, followed by a hysteresis
+ * band on the mapped value so the output does not flicker around a boundary.
+ * Pure C++ on purpose: it compiles and is unit-tested natively, without hardware.
+ */
+class KnobFilter {
+public:
+    static constexpr int MAX_RAW = 4095;   // 12-bit ADC
+    static constexpr int OUT_MIN = 0;
+    static constexpr int OUT_MAX = 100;
+
+    /// alpha: EMA weight of the newest sample (0..1). hysteresis: mapped steps needed to change output.
+    KnobFilter(float alpha = 0.25f, int hysteresis = 1)
+        : alpha_(alpha), hysteresis_(hysteresis) {}
+
+    /// Feed one raw ADC sample. Returns the current mapped output.
+    int update(int raw) {
+        if (raw < 0) raw = 0;
+        if (raw > MAX_RAW) raw = MAX_RAW;
+
+        if (!primed_) {
+            filtered_ = static_cast<float>(raw);
+            primed_ = true;
+        } else {
+            filtered_ += alpha_ * (raw - filtered_);
+        }
+
+        int mapped = map(static_cast<int>(filtered_ + 0.5f));
+        if (!hasOutput_ || (mapped - output_ >= hysteresis_) || (output_ - mapped >= hysteresis_)) {
+            output_ = mapped;
+            hasOutput_ = true;
+        }
+        return output_;
+    }
+
+    /// Linear map of a raw value to OUT_MIN..OUT_MAX.
+    static int map(int raw) {
+        int v = (raw * (OUT_MAX - OUT_MIN)) / MAX_RAW + OUT_MIN;
+        if (v < OUT_MIN) v = OUT_MIN;
+        if (v > OUT_MAX) v = OUT_MAX;
+        return v;
+    }
+
+    bool hasOutput() const { return hasOutput_; }
+    int output() const { return output_; }
+
+private:
+    float alpha_;
+    int hysteresis_;
+    float filtered_ = 0.0f;
+    int output_ = 0;
+    bool primed_ = false;
+    bool hasOutput_ = false;
+};
