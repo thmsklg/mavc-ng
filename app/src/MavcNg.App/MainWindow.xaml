@@ -1,0 +1,64 @@
+﻿<Window x:Class="MavcNg.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MAVC-NG"
+        Icon="pack://application:,,,/Resources/app.ico"
+        Background="{StaticResource BrushBackground}"
+        Foreground="{StaticResource BrushText}"
+        Height="480" Width="900" MinHeight="380" MinWidth="720"
+        WindowStartupLocation="CenterScreen">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+            <Image Source="pack://application:,,,/Resources/logo.png" Height="44" DockPanel.Dock="Left" />
+            <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+                <TextBlock Text="{Binding StatusText}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                <TextBlock Text="{Binding PortText}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock />
+        </DockPanel>
+
+        <!-- Knob cards -->
+        <ItemsControl Grid.Row="1" ItemsSource="{Binding Knobs}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="{Binding RawText}" Style="{StaticResource Muted}" />
+                            <ProgressBar Style="{StaticResource MeterBar}" Value="{Binding Raw, Mode=OneWay}" />
+
+                            <TextBlock Text="Target" Style="{StaticResource Muted}" Margin="0,12,0,4" />
+                            <ComboBox ItemsSource="{Binding DataContext.Targets, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                      SelectedItem="{Binding SelectedTarget}" />
+
+                            <CheckBox Content="Reverse" IsChecked="{Binding Reverse}" Margin="0,12,0,0" />
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Footer -->
+        <DockPanel Grid.Row="2" Margin="0,12,0,0">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                <Button Content="Refresh apps" Command="{Binding RefreshAppsCommand}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                <Button Content="Save" Command="{Binding SaveCommand}" />
+            </StackPanel>
+            <TextBlock />
+        </DockPanel>
+    </Grid>
+</Window>

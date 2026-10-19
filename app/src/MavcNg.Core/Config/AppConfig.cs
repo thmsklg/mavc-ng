@@ -1,0 +1,101 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using MavcNg.Core.Knobs;
+
+namespace MavcNg.Core.Config;
+
+/// <summary>Settings for one physical knob.</summary>
+public sealed class KnobSettings
+{
+    public TargetKind TargetKind { get; set; } = TargetKind.None;
+
+    public string TargetName { get; set; } = "";
+
+    public bool Reverse { get; set; }
+
+    [JsonIgnore]
+    public KnobTarget Target => TargetKind switch
+    {
+        TargetKind.Master => KnobTarget.Master,
+        TargetKind.Application => KnobTarget.ForApplication(TargetName),
+        _ => KnobTarget.None,
+    };
+
+    public void SetTarget(KnobTarget target)
+    {
+        TargetKind = target.Kind;
+        TargetName = target.Kind == TargetKind.Application ? target.Name : "";
+    }
+}
+
+/// <summary>The persisted application configuration.</summary>
+public sealed class AppConfig
+{
+    public const int DefaultKnobCount = 5;
+
+    public string SerialPort { get; set; } = "COM3";
+
+    public int BaudRate { get; set; } = 115200;
+
+    public List<KnobSettings> Knobs { get; set; } = CreateDefaultKnobs(DefaultKnobCount);
+
+    public static List<KnobSettings> CreateDefaultKnobs(int count) =>
+        Enumerable.Range(0, count).Select(_ => new KnobSettings()).ToList();
+
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    /// <summary>Parses JSON. Missing knobs are filled in so the list always has the expected length.</summary>
+    public static AppConfig FromJson(string json)
+    {
+        var config = JsonSerializer.Deserialize<AppConfig>(json, Options) ?? new AppConfig();
+        config.Knobs ??= new List<KnobSettings>();
+        while (config.Knobs.Count < DefaultKnobCount)
+            config.Knobs.Add(new KnobSettings());
+        return config;
+    }
+
+    public string ToJson() => JsonSerializer.Serialize(this, Options);
+
+    /// <summary>
+    /// Loads from disk. Returns defaults when the file is missing or unreadable, and never throws
+    /// for bad content, so a damaged config cannot stop the app from starting.
+    /// </summary>
+    public static AppConfig Load(string path, out string? error)
+    {
+        error = null;
+        if (!File.Exists(path))
+            return new AppConfig();
+
+        try
+        {
+            return FromJson(File.ReadAllText(path));
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            error = ex.Message;
+            return new AppConfig();
+        }
+    }
+
+    /// <summary>Writes atomically: the content goes to a temp file that is then moved over the target.</summary>
+    public void Save(string path)
+    {
+        string? dir = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
+
+        string temp = path + ".tmp";
+        File.WriteAllText(temp, ToJson());
+        File.Move(temp, path, overwrite: true);
+    }
+
+    /// <summary>Default location: Documents\MAVC-NG\config.json.</summary>
+    public static string DefaultPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "MAVC-NG", "config.json");
+}

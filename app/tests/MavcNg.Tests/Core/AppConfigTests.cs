@@ -1,0 +1,86 @@
+using MavcNg.Core.Config;
+using MavcNg.Core.Knobs;
+using Xunit;
+
+namespace MavcNg.Tests.Core;
+
+public class AppConfigTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "mavc-ng-tests", Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_dir))
+            Directory.Delete(_dir, recursive: true);
+    }
+
+    [Fact]
+    public void DefaultsHaveFiveUnassignedKnobs()
+    {
+        var config = new AppConfig();
+        Assert.Equal(AppConfig.DefaultKnobCount, config.Knobs.Count);
+        Assert.All(config.Knobs, k => Assert.Equal(KnobTarget.None, k.Target));
+    }
+
+    [Fact]
+    public void RoundTripKeepsTargetsAndReverseFlags()
+    {
+        var config = new AppConfig();
+        config.Knobs[0].SetTarget(KnobTarget.Master);
+        config.Knobs[1].SetTarget(KnobTarget.ForApplication("discord"));
+        config.Knobs[1].Reverse = true;
+
+        AppConfig loaded = AppConfig.FromJson(config.ToJson());
+
+        Assert.Equal(KnobTarget.Master, loaded.Knobs[0].Target);
+        Assert.Equal(KnobTarget.ForApplication("discord"), loaded.Knobs[1].Target);
+        Assert.True(loaded.Knobs[1].Reverse);
+        Assert.Equal(KnobTarget.None, loaded.Knobs[2].Target);
+    }
+
+    [Fact]
+    public void FromJsonPadsMissingKnobs()
+    {
+        AppConfig loaded = AppConfig.FromJson("{ \"serialPort\": \"COM7\", \"knobs\": [] }");
+        Assert.Equal("COM7", loaded.SerialPort);
+        Assert.Equal(AppConfig.DefaultKnobCount, loaded.Knobs.Count);
+    }
+
+    [Fact]
+    public void LoadReturnsDefaultsAndErrorForCorruptFile()
+    {
+        Directory.CreateDirectory(_dir);
+        string path = Path.Combine(_dir, "config.json");
+        File.WriteAllText(path, "{ this is not json");
+
+        AppConfig config = AppConfig.Load(path, out string? error);
+
+        Assert.NotNull(error);
+        Assert.Equal(AppConfig.DefaultKnobCount, config.Knobs.Count);
+    }
+
+    [Fact]
+    public void LoadOfMissingFileIsNotAnError()
+    {
+        AppConfig config = AppConfig.Load(Path.Combine(_dir, "missing.json"), out string? error);
+        Assert.Null(error);
+        Assert.Equal(AppConfig.DefaultKnobCount, config.Knobs.Count);
+    }
+
+    [Fact]
+    public void SaveWritesFileAndLeavesNoTempFile()
+    {
+        string path = Path.Combine(_dir, "config.json");
+        var config = new AppConfig { SerialPort = "COM9" };
+        config.Knobs[3].SetTarget(KnobTarget.Master);
+
+        config.Save(path);
+
+        Assert.True(File.Exists(path));
+        Assert.False(File.Exists(path + ".tmp"));
+        AppConfig loaded = AppConfig.Load(path, out string? error);
+        Assert.Null(error);
+        Assert.Equal("COM9", loaded.SerialPort);
+        Assert.Equal(KnobTarget.Master, loaded.Knobs[3].Target);
+    }
+}
