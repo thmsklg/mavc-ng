@@ -148,3 +148,15 @@ These are the bugs that must not come back. Each one has a test or a check plann
 - Whether the chip on the user's current board is CH340 or CP2102 (affects the driver note only).
 - Real-hardware tests of the handshake, the port detection, and the knob responsiveness.
 - The fullscreen overlay limit, which needs a test on a real game.
+
+## 12. Priorities from the owner (this iteration)
+
+The owner's priorities change the order. UI and UX come first, and the potentiometers must be reliable before anything else.
+
+1. **Blacklist (ignore list).** Set up once, then never think about it again. Examples: Windows system sounds, notification sounds, and apps the user never wants on a knob. Entries are removed from the dropdowns, and optionally from the focused and other-apps functions (#125, #141). Open point: Windows system sounds run in their own audio session, and its process name must be confirmed on a real machine before the rule is written.
+2. **Virtual knobs in the UI.** Sliders in the app that control the same targets as the physical knobs, so Windows volumes can be changed without opening the Windows mixer. A virtual knob and a physical knob drive the same target and stay in sync.
+3. **Calibration / setup phase.** A guided step per potentiometer: the user turns each knob from minimum to maximum, and the app stores the real minimum and maximum raw reading. This fixes knobs that do not reach 0 or 100 and makes the mapping linear over the full travel. A "dead zone" setting can also remove jitter at the ends. Results are saved per knob in the config.
+4. **Reliable potentiometers.** Calibration, filtering and hysteresis are tested with recorded raw data, not only with a live knob. Acceptance: no jitter at rest, no lost movement when turning fast, and a value that reaches 0 and 100 on every knob.
+5. **UI and UX.** Clear status for the device (connected, port, firmware), one-click assignment of targets, visible live levels, undo for unsaved changes (#23), and clear error messages instead of silent failures. Parity with the old UI is the minimum, not the goal.
+
+Each item above needs a design step before it is built. The order of work in the next iteration is: calibration data model and tests, blacklist model and tests, virtual knob view model, then the UI pass on top of those.
