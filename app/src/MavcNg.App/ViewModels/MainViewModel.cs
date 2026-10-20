@@ -69,6 +69,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         CalibrateCommand = new RelayCommand<KnobViewModel>(k => { if (k is not null) CalibrationRequested?.Invoke(this, k); });
         UnhideAppCommand = new RelayCommand<string>(UnhideApp);
         HideTargetCommand = new RelayCommand<KnobTarget>(HideTarget);
+        CheckUpdatesCommand = new RelayCommand(() => _ = CheckUpdatesAsync());
 
         _serial = new SerialService(_config.SerialPort, _config.BaudRate);
         _serial.FrameReceived += frame => _work.Writer.TryWrite(new Work(frame.KnobIndex, frame.Value, FromHardware: true));
@@ -119,6 +120,19 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public ICommand UnhideAppCommand { get; }
 
     public ICommand HideTargetCommand { get; }
+
+    public ICommand CheckUpdatesCommand { get; }
+
+    /// <summary>Asks GitHub for the newest release and reports it in the status line. Nothing is installed.</summary>
+    private async Task CheckUpdatesAsync()
+    {
+        StatusText = "Checking for updates...";
+        var version = typeof(MainViewModel).Assembly.GetName().Version ?? new Version(0, 0);
+        var result = await Services.UpdateChecker.CheckAsync(version);
+        Post(() => StatusText = result.Available && !string.IsNullOrEmpty(Services.UpdateChecker.ReleasesPage)
+            ? $"{result.Message} See {Services.UpdateChecker.ReleasesPage}"
+            : result.Message);
+    }
 
     public string StatusText
     {

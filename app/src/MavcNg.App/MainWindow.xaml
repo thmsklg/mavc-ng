@@ -165,6 +165,7 @@
                 <Button Content="Refresh apps" Command="{Binding RefreshAppsCommand}" />
                 <CheckBox Content="Reverse knob order" IsChecked="{Binding ReverseKnobOrder}" Margin="18,0,0,0" VerticalAlignment="Center"
                           ToolTip="Use this if knob 1 on the board is the one on the right" />
+                <Button Content="Check for updates" Command="{Binding CheckUpdatesCommand}" Margin="14,0,0,0" />
                 <CheckBox Content="Show level overlay" IsChecked="{Binding ShowOverlay}" Margin="14,0,0,0" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding DirtyText}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="8,0,0,0" />
             </StackPanel>
