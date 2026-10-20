@@ -33,6 +33,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private string _statusText = "Starting...";
     private bool _dirty;
     private bool _connected;
+    private volatile IReadOnlySet<string> _claimed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private ThemePalettes.Mode _mode = ThemePalettes.FollowSystem;
     private ThemePalettes.Accent _accent = ThemePalettes.Green;
 
@@ -51,6 +52,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         Targets.Add(KnobTarget.None);
         Targets.Add(KnobTarget.Master);
         BuildKnobs();
+        RefreshClaimed();
 
         RefreshAppsCommand = new RelayCommand(() => _ = RefreshAppsAsync());
         SaveCommand = new RelayCommand(Save, () => _dirty);
@@ -195,7 +197,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             float volume = KnobMath.ToVolume(level, knob.Reverse);
             try
             {
-                _mixer.Apply(knob.SelectedTarget, volume);
+                _mixer.Apply(knob.SelectedTarget, volume, _claimed);
             }
             catch (Exception ex)
             {
@@ -226,7 +228,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
 
-        var list = new List<KnobTarget> { KnobTarget.None, KnobTarget.Master };
+        var list = new List<KnobTarget> { KnobTarget.None, KnobTarget.Master, KnobTarget.Focused, KnobTarget.OtherApps };
         list.AddRange(names.Select(KnobTarget.ForApplication));
 
         // Update in place, so existing ComboBox selections keep working.
@@ -281,8 +283,18 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    /// <summary>The app names that have their own knob. Other apps skips these.</summary>
+    private void RefreshClaimed()
+    {
+        _claimed = Knobs.Select(k => k.SelectedTarget)
+            .Where(t => t.Kind == TargetKind.Application)
+            .Select(t => t.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
     private void MarkDirty()
     {
+        RefreshClaimed();
         Dirty = true;
         CommandManager.InvalidateRequerySuggested();
     }

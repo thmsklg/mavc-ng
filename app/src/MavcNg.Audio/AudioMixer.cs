@@ -1,18 +1,23 @@
+using System.Runtime.InteropServices;
 using MavcNg.Core.Knobs;
 using NAudio.CoreAudioApi;
 
 namespace MavcNg.Audio;
 
 /// <summary>
-/// Applies knob volumes to Windows audio. Sessions are resolved on every call,
-/// so apps that start or stop playing are picked up without a restart.
+/// Applies knob volumes to Windows audio. Sessions are looked up on every call, so apps that start or stop
+/// playing are picked up without a restart.
 /// </summary>
 public sealed class AudioMixer : IDisposable
 {
     private readonly MMDeviceEnumerator _enumerator = new();
 
-    /// <summary>Sets a target to a 0..1 level. Returns how many endpoints or sessions were changed.</summary>
-    public int Apply(KnobTarget target, float level)
+    /// <summary>
+    /// Sets the volume of a target to a 0..1 level.
+    /// <paramref name="claimed"/> lists the process names that have their own knob, so "Other apps" skips them.
+    /// Returns how many endpoints or sessions were changed.
+    /// </summary>
+    public int Apply(KnobTarget target, float level, IReadOnlySet<string>? claimed = null)
     {
         level = Math.Clamp(level, 0f, 1f);
         switch (target.Kind)
@@ -25,7 +30,16 @@ public sealed class AudioMixer : IDisposable
                 }
 
             case TargetKind.Application:
-                return SetApplicationVolume(target.Name, level);
+                return SetSessions(name => string.Equals(name, target.Name, StringComparison.OrdinalIgnoreCase), level);
+
+            case TargetKind.Focused:
+                string? focused = ForegroundProcessName();
+                if (focused is null) return 0;
+                return SetSessions(name => string.Equals(name, focused, StringComparison.OrdinalIgnoreCase), level);
+
+            case TargetKind.OtherApps:
+                var taken = claimed ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                return SetSessions(name => !taken.Contains(name), level);
 
             default:
                 return 0;
@@ -50,7 +64,16 @@ public sealed class AudioMixer : IDisposable
         return names.ToList();
     }
 
-    private int SetApplicationVolume(string processName, float level)
+    /// <summary>The process name of the window the user is working in, or null when there is none.</summary>
+    public static string? ForegroundProcessName()
+    {
+        IntPtr hwnd = GetForegroundWindow();
+        if (hwnd == IntPtr.Zero) return null;
+        GetWindowThreadProcessId(hwnd, out uint pid);
+        return pid == 0 ? null : ProcessName((int)pid);
+    }
+
+    private int SetSessions(Func<string, bool> matches, float level)
     {
         int changed = 0;
         using var device = DefaultDevice();
@@ -60,7 +83,8 @@ public sealed class AudioMixer : IDisposable
             using var session = sessions[i];
             if (session.GetProcessID == 0)
                 continue;
-            if (!string.Equals(ProcessName((int)session.GetProcessID), processName, StringComparison.OrdinalIgnoreCase))
+            string? name = ProcessName((int)session.GetProcessID);
+            if (name is null || !matches(name))
                 continue;
             session.SimpleAudioVolume.Volume = level;
             changed++;
@@ -82,6 +106,12 @@ public sealed class AudioMixer : IDisposable
             return null; // process has already exited
         }
     }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 
     public void Dispose() => _enumerator.Dispose();
 }

@@ -11,6 +11,12 @@ public enum TargetKind
 
     /// <summary>All audio sessions of a process, matched by process name (e.g. "discord").</summary>
     Application,
+
+    /// <summary>The app in the foreground, whatever it is. Follows you while you switch windows.</summary>
+    Focused,
+
+    /// <summary>Every app that no other knob controls.</summary>
+    OtherApps,
 }
 
 /// <summary>An assignment of a knob to an audio target.</summary>
@@ -20,6 +26,10 @@ public sealed record KnobTarget(TargetKind Kind, string Name = "")
 
     public static KnobTarget Master { get; } = new(TargetKind.Master);
 
+    public static KnobTarget Focused { get; } = new(TargetKind.Focused);
+
+    public static KnobTarget OtherApps { get; } = new(TargetKind.OtherApps);
+
     public static KnobTarget ForApplication(string processName) =>
         new(TargetKind.Application, processName);
 
@@ -27,6 +37,8 @@ public sealed record KnobTarget(TargetKind Kind, string Name = "")
     {
         TargetKind.Master => "Master volume",
         TargetKind.Application => Name,
+        TargetKind.Focused => "Focused app",
+        TargetKind.OtherApps => "Other apps",
         _ => "(unassigned)",
     };
 }

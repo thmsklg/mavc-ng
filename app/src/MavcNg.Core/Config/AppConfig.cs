@@ -44,6 +44,8 @@ public sealed class KnobSettings
     {
         TargetKind.Master => KnobTarget.Master,
         TargetKind.Application => KnobTarget.ForApplication(TargetName),
+        TargetKind.Focused => KnobTarget.Focused,
+        TargetKind.OtherApps => KnobTarget.OtherApps,
         _ => KnobTarget.None,
     };
 
