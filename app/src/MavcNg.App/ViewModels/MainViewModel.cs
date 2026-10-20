@@ -33,7 +33,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private string _statusText = "Starting...";
     private bool _dirty;
     private bool _connected;
-    private ThemePalettes.Palette _theme = ThemePalettes.Dark;
+    private ThemePalettes.Mode _mode = ThemePalettes.FollowSystem;
+    private ThemePalettes.Accent _accent = ThemePalettes.Green;
 
     public MainViewModel(Dispatcher dispatcher, string? configPath = null)
     {
@@ -43,8 +44,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _savedJson = _config.ToJson();
         _hidden = new HiddenApps(_config.HiddenApps);
 
-        _theme = ThemePalettes.ByName(_config.Theme);
-        App.SetTheme(_theme);
+        _mode = ThemePalettes.ModeByName(_config.Theme);
+        _accent = ThemePalettes.AccentByName(_config.Accent);
+        App.SetTheme(_mode, _accent);
 
         Targets.Add(KnobTarget.None);
         Targets.Add(KnobTarget.Master);
@@ -86,7 +88,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public ObservableCollection<string> HiddenNames { get; } = new();
 
     /// <summary>The colour themes to choose from.</summary>
-    public IReadOnlyList<ThemePalettes.Palette> ThemeOptions => ThemePalettes.All;
+    public IReadOnlyList<ThemePalettes.Mode> ModeOptions => ThemePalettes.Modes;
+
+    /// <summary>The accent presets, shown as colour swatches.</summary>
+    public IReadOnlyList<ThemePalettes.Accent> AccentOptions => ThemePalettes.Accents;
 
     public ICommand RefreshAppsCommand { get; }
 
@@ -126,16 +131,30 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public string PortText => $"{_config.SerialPort} @ {_config.BaudRate}";
 
-    /// <summary>The selected theme. Changing it recolours the window and switches the icon at once.</summary>
-    public ThemePalettes.Palette SelectedTheme
+    /// <summary>Follow Windows, dark or light. Changing it recolours the window and switches the icon at once.</summary>
+    public ThemePalettes.Mode SelectedMode
     {
-        get => _theme;
+        get => _mode;
         set
         {
-            if (value is null || value == _theme) return;
-            _theme = value;
-            App.SetTheme(value);
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedTheme)));
+            if (value is null || value == _mode) return;
+            _mode = value;
+            App.SetTheme(_mode, _accent);
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedMode)));
+            MarkDirty();
+        }
+    }
+
+    /// <summary>The accent colour. It changes the knob arcs in the window and in the icon.</summary>
+    public ThemePalettes.Accent SelectedAccent
+    {
+        get => _accent;
+        set
+        {
+            if (value is null || value == _accent) return;
+            _accent = value;
+            App.SetTheme(_mode, _accent);
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedAccent)));
             MarkDirty();
         }
     }
@@ -273,7 +292,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         for (int i = 0; i < Knobs.Count && i < _config.Knobs.Count; i++)
             Knobs[i].ApplyTo(_config.Knobs[i]);
         _config.HiddenApps = _hidden.Names.ToList();
-        _config.Theme = _theme.Name;
+        _config.Theme = _mode.Name;
+        _config.Accent = _accent.Name;
 
         _config.Save(_configPath);
         _savedJson = _config.ToJson();
@@ -286,9 +306,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         _config = AppConfig.FromJson(_savedJson);
         _hidden = new HiddenApps(_config.HiddenApps);
-        _theme = ThemePalettes.ByName(_config.Theme);
-        App.SetTheme(_theme);
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedTheme)));
+        _mode = ThemePalettes.ModeByName(_config.Theme);
+        _accent = ThemePalettes.AccentByName(_config.Accent);
+        App.SetTheme(_mode, _accent);
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedMode)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedAccent)));
         BuildKnobs();
         RebuildTargets(Array.Empty<string>());
         Dirty = false;

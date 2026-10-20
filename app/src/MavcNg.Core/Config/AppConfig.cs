@@ -68,8 +68,11 @@ public sealed class AppConfig
     /// <summary>Process names to hide from the target lists.</summary>
     public List<string> HiddenApps { get; set; } = new();
 
-    /// <summary>Colour theme: "dark", "light" or "ocean". The window and tray icon follow it.</summary>
-    public string Theme { get; set; } = "dark";
+    /// <summary>Mode: "system", "dark" or "light". Follow Windows when "system".</summary>
+    public string Theme { get; set; } = "system";
+
+    /// <summary>Accent preset name: "green", "violet", "amber", "rose" or "blue".</summary>
+    public string Accent { get; set; } = "green";
 
     public static List<KnobSettings> CreateDefaultKnobs(int count) =>
         Enumerable.Range(0, count).Select(_ => new KnobSettings()).ToList();

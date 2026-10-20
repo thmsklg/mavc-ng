@@ -20,8 +20,10 @@ public partial class App : System.Windows.Application
     /// <summary>True only when the user chose Exit from the tray, so closing the window does not quit the app.</summary>
     public static bool IsExiting { get; private set; }
 
-    /// <summary>The theme in use. The window and the tray icon follow it.</summary>
-    public static ThemePalettes.Palette CurrentTheme { get; private set; } = ThemePalettes.Dark;
+    /// <summary>The chosen mode (follow Windows, dark or light) and accent.</summary>
+    public static ThemePalettes.Mode CurrentMode { get; private set; } = ThemePalettes.FollowSystem;
+
+    public static ThemePalettes.Accent CurrentAccent { get; private set; } = ThemePalettes.Green;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -37,6 +39,7 @@ public partial class App : System.Windows.Application
 
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
 
         _window = new MainWindow();
         _window.Show();
@@ -47,25 +50,41 @@ public partial class App : System.Windows.Application
     }
 
     /// <summary>
-    /// Switches the colour theme everywhere at once: brushes, window and taskbar icon, and the tray icon.
+    /// Sets the mode and accent everywhere at once: brushes, the window and taskbar icon, and the tray icon.
     /// </summary>
-    public static void SetTheme(ThemePalettes.Palette palette)
+    public static void SetTheme(ThemePalettes.Mode mode, ThemePalettes.Accent accent)
     {
-        CurrentTheme = palette;
-        ThemePalettes.Apply(palette);
-        if (Current is App app)
-            app.ApplyIcons(palette);
+        CurrentMode = mode;
+        CurrentAccent = accent;
+        Refresh();
     }
 
-    private void ApplyIcons(ThemePalettes.Palette palette)
+    private static void Refresh()
     {
+        var b = ThemePalettes.Resolve(CurrentMode);
+        ThemePalettes.Apply(b, CurrentAccent);
+        if (Current is App app)
+            app.ApplyIcons(b, CurrentAccent);
+    }
+
+    /// <summary>When the mode follows Windows, switching Windows between light and dark updates the app.</summary>
+    private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category != UserPreferenceCategory.General || CurrentMode != ThemePalettes.FollowSystem)
+            return;
+        Dispatcher.BeginInvoke(Refresh);
+    }
+
+    private void ApplyIcons(ThemePalettes.Base b, ThemePalettes.Accent accent)
+    {
+        var uri = ThemePalettes.IconUri(b, accent);
         if (_window is not null)
-            _window.Icon = new System.Windows.Media.Imaging.BitmapImage(ThemePalettes.IconUri(palette));
+            _window.Icon = new System.Windows.Media.Imaging.BitmapImage(uri);
 
         if (_tray is null)
             return;
 
-        var stream = GetResourceStream(ThemePalettes.IconUri(palette))?.Stream;
+        var stream = GetResourceStream(uri)?.Stream;
         if (stream is null)
             return;
 
@@ -98,7 +117,7 @@ public partial class App : System.Windows.Application
             ContextMenuStrip = menu,
         };
         _tray.DoubleClick += (_, _) => Dispatcher.Invoke(() => _window?.ShowFromTray());
-        ApplyIcons(CurrentTheme);
+        Refresh();
     }
 
     private void ExitApp()
@@ -109,6 +128,7 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         if (_tray is not null)
         {
             _tray.Visible = false;

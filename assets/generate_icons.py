@@ -1,13 +1,14 @@
-"""Generates the MAVC-NG icons and logo for every theme.
+"""Generates the MAVC-NG icons and logo for every base theme and accent colour.
 
 Run from the repository root:  python assets/generate_icons.py
 
 Outputs:
-  app/src/MavcNg.App/Resources/app-<theme>.ico   one multi-size icon per theme (window, taskbar, tray)
-  assets/icon-<theme>-<size>.png                  preview PNGs
-  assets/logo.png                                 dark logo with wordmark (README)
+  app/src/MavcNg.App/Resources/app-<base>-<accent>.ico   one multi-size icon per combination
+                                                          (window, taskbar, tray, Alt-Tab)
+  assets/icon-<base>-<accent>-32.png and -256.png        preview images
+  assets/logo.png                                         dark logo with wordmark (README)
 
-The palettes here must match app/src/MavcNg.App/Themes/ThemePalettes.cs.
+The colours here must match app/src/MavcNg.App/Themes/ThemePalettes.cs.
 """
 import math
 from pathlib import Path
@@ -23,54 +24,57 @@ def hex_rgb(h: str):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
-THEMES = {
+# Base surfaces. The knob track and the pointer contrast with the background in each base.
+BASES = {
+    "dark": {"background": "#1A1A1A", "track": "#363636", "pointer": "#ECECEC"},
+    "light": {"background": "#F1F1F1", "track": "#D4D4D4", "pointer": "#222222"},
+}
+
+# Accent presets. Each base has its own values, so the accent stays readable on that background.
+ACCENTS = {
     "dark": {
-        "background": hex_rgb("#14161B"),
-        "track": hex_rgb("#2E323C"),
-        "accent": hex_rgb("#2DD4BF"),
-        "accent2": hex_rgb("#A78BFA"),
-        "pointer": hex_rgb("#EBEDF2"),
+        "green": ("#7DAE5C", "#A3B86A"),
+        "violet": ("#A78BFA", "#2DD4BF"),
+        "amber": ("#FBBF24", "#F472B6"),
+        "rose": ("#FB7185", "#A78BFA"),
+        "blue": ("#38BDF8", "#22D3EE"),
     },
     "light": {
-        "background": hex_rgb("#F4F5F8"),
-        "track": hex_rgb("#D3D8E2"),
-        "accent": hex_rgb("#0E9F8E"),
-        "accent2": hex_rgb("#7C5CF0"),
-        "pointer": hex_rgb("#1E2128"),
-    },
-    "ocean": {
-        "background": hex_rgb("#0B1F33"),
-        "track": hex_rgb("#1E3A56"),
-        "accent": hex_rgb("#38BDF8"),
-        "accent2": hex_rgb("#22D3EE"),
-        "pointer": hex_rgb("#E6F4FF"),
+        "green": ("#4F7F2E", "#6E9A3C"),
+        "violet": ("#7C5CF0", "#0E9F8E"),
+        "amber": ("#B45309", "#BE185D"),
+        "rose": ("#E11D48", "#7C5CF0"),
+        "blue": ("#0284C7", "#0891B2"),
     },
 }
 
 
-def draw_icon(size: int, p: dict) -> Image.Image:
+def draw_icon(size: int, base: str, accent: str) -> Image.Image:
+    b = BASES[base]
+    a1, a2 = ACCENTS[base][accent]
     s = size * SUPER
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
 
-    d.rounded_rectangle([0, 0, s - 1, s - 1], radius=int(s * 0.22), fill=p["background"])
+    d.rounded_rectangle([0, 0, s - 1, s - 1], radius=int(s * 0.22), fill=hex_rgb(b["background"]))
 
     # Knob: 270 degree sweep from 135 degrees (bottom-left) to 405 (bottom-right)
     cx = cy = s / 2
     r_out = s * 0.34
     stroke = max(2, int(s * 0.085))
     box = [cx - r_out, cy - r_out, cx + r_out, cy + r_out]
-    d.arc(box, start=135, end=405, fill=p["track"], width=stroke)
-    d.arc(box, start=135, end=270, fill=p["accent"], width=stroke)
-    d.arc(box, start=270, end=340, fill=p["accent2"], width=stroke)
+    d.arc(box, start=135, end=405, fill=hex_rgb(b["track"]), width=stroke)
+    d.arc(box, start=135, end=270, fill=hex_rgb(a1), width=stroke)
+    d.arc(box, start=270, end=340, fill=hex_rgb(a2), width=stroke)
 
     angle = math.radians(340)
     inner, outer = r_out * 0.35, r_out * 0.78
     x1, y1 = cx + inner * math.cos(angle), cy + inner * math.sin(angle)
     x2, y2 = cx + outer * math.cos(angle), cy + outer * math.sin(angle)
-    d.line([x1, y1, x2, y2], fill=p["pointer"], width=max(2, int(s * 0.05)))
+    pointer = hex_rgb(b["pointer"])
+    d.line([x1, y1, x2, y2], fill=pointer, width=max(2, int(s * 0.05)))
     dot = s * 0.05
-    d.ellipse([cx - dot, cy - dot, cx + dot, cy + dot], fill=p["pointer"])
+    d.ellipse([cx - dot, cy - dot, cx + dot, cy + dot], fill=pointer)
 
     return img.resize((size, size), Image.LANCZOS)
 
@@ -83,18 +87,17 @@ def load_font(px: int) -> ImageFont.FreeTypeFont:
 
 
 def draw_logo(height: int = 256) -> Image.Image:
-    p = THEMES["dark"]
-    icon = draw_icon(height, p)
+    icon = draw_icon(height, "dark", "green")
     font = load_font(int(height * 0.42))
     text = "MAVC-NG"
     probe = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
     left, top, right, bottom = probe.textbbox((0, 0), text, font=font)
     pad = int(height * 0.25)
     width = height + pad + (right - left) + pad
-    img = Image.new("RGBA", (width, height), p["background"] + (255,))
+    img = Image.new("RGBA", (width, height), hex_rgb(BASES["dark"]["background"]) + (255,))
     img.paste(icon, (0, 0), icon)
     y = (height - (bottom - top)) / 2 - top
-    ImageDraw.Draw(img).text((height + pad, y), text, font=font, fill=p["pointer"])
+    ImageDraw.Draw(img).text((height + pad, y), text, font=font, fill=hex_rgb(BASES["dark"]["pointer"]))
     return img
 
 
@@ -103,18 +106,19 @@ def main() -> None:
     res = ROOT / "app" / "src" / "MavcNg.App" / "Resources"
     res.mkdir(parents=True, exist_ok=True)
 
-    for name, palette in THEMES.items():
-        frames = []
-        for size in SIZES:
-            frame = draw_icon(size, palette)
-            frames.append(frame)
-            if size in (32, 256):
-                frame.save(assets / f"icon-{name}-{size}.png")
-        frames[-1].save(res / f"app-{name}.ico", format="ICO",
-                        sizes=[(f.width, f.height) for f in frames])
+    count = 0
+    for base in BASES:
+        for accent in ACCENTS[base]:
+            frames = [draw_icon(size, base, accent) for size in SIZES]
+            for frame in frames:
+                if frame.width in (32, 256):
+                    frame.save(assets / f"icon-{base}-{accent}-{frame.width}.png")
+            frames[-1].save(res / f"app-{base}-{accent}.ico", format="ICO",
+                            sizes=[(f.width, f.height) for f in frames])
+            count += 1
 
     draw_logo().save(assets / "logo.png")
-    print("written: app-*.ico for", ", ".join(THEMES), "and assets/logo.png")
+    print(f"written {count} icons (bases x accents) and assets/logo.png")
 
 
 if __name__ == "__main__":

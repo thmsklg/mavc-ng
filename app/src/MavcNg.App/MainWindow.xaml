@@ -16,27 +16,37 @@
             <Image Source="pack://application:,,,/Resources/logo.png" Height="40" DockPanel.Dock="Left" />
 
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="Theme" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <ComboBox Width="140" ItemsSource="{Binding ThemeOptions}" DisplayMemberPath="DisplayName"
-                          SelectedItem="{Binding SelectedTheme, Mode=TwoWay}" Margin="0,0,24,0" />
+                <TextBlock Text="Mode" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <ComboBox Width="150" ItemsSource="{Binding ModeOptions}" DisplayMemberPath="DisplayName"
+                          SelectedItem="{Binding SelectedMode, Mode=TwoWay}" Margin="0,0,18,0" />
 
-                <Border CornerRadius="999" Padding="12,6" Background="{DynamicResource BrushSurface}" VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="9" Height="9" VerticalAlignment="Center" Margin="0,0,8,0">
-                            <Ellipse.Style>
-                                <Style TargetType="Ellipse">
-                                    <Setter Property="Fill" Value="{DynamicResource BrushDanger}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Connected}" Value="True">
-                                            <Setter Property="Fill" Value="{DynamicResource BrushAccent}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Ellipse.Style>
-                        </Ellipse>
-                        <TextBlock Text="{Binding ConnectionText}" VerticalAlignment="Center" FontWeight="SemiBold" />
-                    </StackPanel>
-                </Border>
+                <TextBlock Text="Accent" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <ComboBox Width="130" ItemsSource="{Binding AccentOptions}"
+                          SelectedItem="{Binding SelectedAccent, Mode=TwoWay}" Margin="0,0,22,0">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="12" Height="12" Margin="0,0,8,0" Fill="{Binding Swatch}" />
+                                <TextBlock Text="{Binding DisplayName}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <!-- Plain status indicator: a coloured dot and the text, no background shape -->
+                <Ellipse Width="9" Height="9" VerticalAlignment="Center" Margin="0,0,8,0">
+                    <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                            <Setter Property="Fill" Value="{DynamicResource BrushDanger}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Connected}" Value="True">
+                                    <Setter Property="Fill" Value="{DynamicResource BrushAccent}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Ellipse.Style>
+                </Ellipse>
+                <TextBlock Text="{Binding ConnectionText}" VerticalAlignment="Center" FontWeight="SemiBold" />
             </StackPanel>
 
             <StackPanel VerticalAlignment="Center" Margin="12,0,0,0">
@@ -91,23 +101,23 @@
 
                                 <!-- Target and options -->
                                 <StackPanel Grid.Row="3" Margin="0,6,0,0">
-                                    <TextBlock Text="TARGET" Style="{StaticResource Label}" />
                                     <DockPanel>
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Content="Hide"
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Content="Hide app"
                                                 ToolTip="Hide this app from every list"
                                                 Command="{Binding DataContext.HideTargetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                CommandParameter="{Binding SelectedTarget}" Margin="6,0,0,0" />
-                                        <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedTarget, Mode=TwoWay}" />
+                                                CommandParameter="{Binding SelectedTarget}" Margin="0,8,0,0" />
+                                        <TextBlock Text="TARGET" Style="{StaticResource Label}" />
                                     </DockPanel>
+                                    <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedTarget, Mode=TwoWay}" />
                                     <CheckBox Content="Reverse direction" IsChecked="{Binding Reverse}" Margin="0,12,0,0" />
                                 </StackPanel>
 
                                 <!-- Calibration actions -->
-                                <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,12,0,0">
-                                    <Button Style="{StaticResource PrimaryButton}" Content="Calibrate…" MinWidth="0" Padding="14,8"
+                                <StackPanel Grid.Row="4" Margin="0,12,0,0">
+                                    <Button Style="{StaticResource PrimaryButton}" Content="Calibrate…" HorizontalContentAlignment="Center"
                                             Command="{Binding DataContext.CalibrateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                            CommandParameter="{Binding}" />
-                                    <Button Style="{StaticResource SmallButton}" Content="Reset"
+                                            CommandParameter="{Binding}" Margin="0,0,0,6" />
+                                    <Button Style="{StaticResource SmallButton}" Content="Reset range" HorizontalContentAlignment="Center" Margin="0"
                                             Command="{Binding DataContext.ResetCalibrationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                             CommandParameter="{Binding}" />
                                 </StackPanel>
