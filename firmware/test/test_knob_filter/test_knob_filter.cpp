@@ -42,6 +42,17 @@ void test_smoothing_moves_gradually() {
     TEST_ASSERT_TRUE(after > 0 && after < 100);
 }
 
+void test_resting_knob_does_not_flicker() {
+    // Real pots at rest jitter by about one ADC step, which maps to ±1 on the output.
+    KnobFilter f;  // default hysteresis
+    f.update(2048);
+    int first = f.output();
+    for (int i = 0; i < 200; i++) {
+        f.update((i % 2) ? 2048 + 40 : 2048 - 40);
+        TEST_ASSERT_EQUAL(first, f.output());
+    }
+}
+
 void test_frame_encoding() {
     char buf[12];
     protocol::encodeFrame(buf, 0, 57);
@@ -64,6 +75,7 @@ int main(int, char**) {
     RUN_TEST(test_out_of_range_input_is_clamped);
     RUN_TEST(test_hysteresis_suppresses_jitter);
     RUN_TEST(test_smoothing_moves_gradually);
+    RUN_TEST(test_resting_knob_does_not_flicker);
     RUN_TEST(test_frame_encoding);
     return UNITY_END();
 }

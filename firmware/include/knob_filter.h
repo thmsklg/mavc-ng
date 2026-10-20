@@ -14,8 +14,9 @@ public:
     static constexpr int OUT_MIN = 0;
     static constexpr int OUT_MAX = 100;
 
-    /// alpha: EMA weight of the newest sample (0..1). hysteresis: mapped steps needed to change output.
-    KnobFilter(float alpha = 0.25f, int hysteresis = 1)
+    /// alpha: EMA weight of the newest sample (0..1).
+    /// hysteresis: mapped steps needed to change output. 2 stops the ±1 flicker seen on real pots at rest.
+    KnobFilter(float alpha = 0.25f, int hysteresis = 2)
         : alpha_(alpha), hysteresis_(hysteresis) {}
 
     /// Feed one raw ADC sample. Returns the current mapped output.
