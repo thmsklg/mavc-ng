@@ -33,7 +33,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private string _statusText = "Starting...";
     private bool _dirty;
     private bool _connected;
+    private readonly HashSet<string> _known = new(StringComparer.OrdinalIgnoreCase);
     private volatile IReadOnlySet<string> _claimed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private volatile bool ReverseKnobOrderRuntime;
+    private bool _reverseKnobOrder;
+    private bool _showOverlay = true;
     private ThemePalettes.Mode _mode = ThemePalettes.FollowSystem;
     private ThemePalettes.Accent _accent = ThemePalettes.Green;
 
@@ -44,10 +48,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config = AppConfig.Load(_configPath, out string? error);
         _savedJson = _config.ToJson();
         _hidden = new HiddenApps(_config.HiddenApps);
+        foreach (string known in _config.KnownApps) _known.Add(known);
 
         _mode = ThemePalettes.ModeByName(_config.Theme);
         _accent = ThemePalettes.AccentByName(_config.Accent);
         App.SetTheme(_mode, _accent);
+        _reverseKnobOrder = _config.ReverseKnobOrder;
+        ReverseKnobOrderRuntime = _reverseKnobOrder;
+        _showOverlay = _config.ShowOverlay;
 
         Targets.Add(KnobTarget.None);
         Targets.Add(KnobTarget.Master);
@@ -78,6 +86,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             ? "Starting..."
             : $"Config could not be read and was moved aside ({error})";
     }
+
+    /// <summary>Raised on the UI thread with the knob index and its level, for the on-screen overlay.</summary>
+    public event EventHandler<(int Knob, int Level)>? LevelShown;
 
     /// <summary>Raised when a knob's calibrate button is pressed. The window opens the calibration tool.</summary>
     public event EventHandler<KnobViewModel>? CalibrationRequested;
@@ -133,6 +144,38 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public string PortText => $"{_config.SerialPort} @ {_config.BaudRate}";
 
+    /// <summary>Maps knob 1 to the last knob, for hardware wired the other way round.</summary>
+    public bool ReverseKnobOrder
+    {
+        get => _reverseKnobOrder;
+        set
+        {
+            if (value == _reverseKnobOrder) return;
+            _reverseKnobOrder = value;
+            ReverseKnobOrderRuntime = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReverseKnobOrder)));
+            MarkDirty();
+        }
+    }
+
+    /// <summary>Overlay corner and hide delay, read from the saved configuration.</summary>
+    public string OverlayCorner => _config.OverlayCorner;
+
+    public double OverlayHideSeconds => _config.OverlayHideSeconds;
+
+    /// <summary>Shows the knob level on screen for a moment after each change.</summary>
+    public bool ShowOverlay
+    {
+        get => _showOverlay;
+        set
+        {
+            if (value == _showOverlay) return;
+            _showOverlay = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowOverlay)));
+            MarkDirty();
+        }
+    }
+
     /// <summary>Follow Windows, dark or light. Changing it recolours the window and switches the icon at once.</summary>
     public ThemePalettes.Mode SelectedMode
     {
@@ -184,7 +227,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             if (item.KnobIndex >= Knobs.Count)
                 continue;
 
-            KnobViewModel knob = Knobs[item.KnobIndex];
+            int index = item.FromHardware && ReverseKnobOrderRuntime ? Knobs.Count - 1 - item.KnobIndex : item.KnobIndex;
+            KnobViewModel knob = Knobs[index];
             int level = item.Value;
 
             if (item.FromHardware)
@@ -192,6 +236,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 int raw = item.Value;
                 Post(() => knob.SetPhysical(raw));
                 level = knob.Calibration.Apply(raw);
+                int shown = level;
+                Post(() => LevelShown?.Invoke(this, (knob.Index, shown)));
             }
 
             float volume = KnobMath.ToVolume(level, knob.Reverse);
@@ -224,7 +270,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             .Where(t => t.Kind == TargetKind.Application)
             .Select(t => t.Name);
 
-        var names = _hidden.Filter(apps.Concat(needed))
+        foreach (string a in apps) _known.Add(a);
+        var names = _hidden.Filter(apps.Concat(needed).Concat(_known))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
 
@@ -304,6 +351,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         for (int i = 0; i < Knobs.Count && i < _config.Knobs.Count; i++)
             Knobs[i].ApplyTo(_config.Knobs[i]);
         _config.HiddenApps = _hidden.Names.ToList();
+        _config.KnownApps = _known.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+        _config.ReverseKnobOrder = _reverseKnobOrder;
+        _config.ShowOverlay = _showOverlay;
         _config.Theme = _mode.Name;
         _config.Accent = _accent.Name;
 
@@ -321,6 +371,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _mode = ThemePalettes.ModeByName(_config.Theme);
         _accent = ThemePalettes.AccentByName(_config.Accent);
         App.SetTheme(_mode, _accent);
+        _reverseKnobOrder = _config.ReverseKnobOrder;
+        ReverseKnobOrderRuntime = _reverseKnobOrder;
+        _showOverlay = _config.ShowOverlay;
+        _known.Clear();
+        foreach (string known in _config.KnownApps) _known.Add(known);
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReverseKnobOrder)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowOverlay)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedMode)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedAccent)));
         BuildKnobs();

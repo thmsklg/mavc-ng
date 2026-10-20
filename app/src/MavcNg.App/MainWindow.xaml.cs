@@ -8,6 +8,7 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
     private CalibrationWindow? _calibration;
+    private readonly OverlayWindow _overlay;
 
     public MainWindow()
     {
@@ -15,10 +16,17 @@ public partial class MainWindow : Window
         _viewModel = new MainViewModel(Dispatcher);
         DataContext = _viewModel;
         _viewModel.CalibrationRequested += (_, knob) => OpenCalibration(knob);
+        _overlay = new OverlayWindow();
+        _viewModel.LevelShown += (_, e) =>
+        {
+            if (!_viewModel.ShowOverlay) return;
+            _overlay.ShowLevel(e.Knob + 1, e.Level, _viewModel.OverlayCorner, _viewModel.OverlayHideSeconds);
+        };
         Closing += OnClosing;
         Closed += (_, _) =>
         {
             _calibration?.Close();
+            _overlay.Close();
             _viewModel.Dispose();
         };
     }

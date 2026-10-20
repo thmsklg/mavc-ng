@@ -67,6 +67,21 @@ public sealed class AppConfig
 
     public List<KnobSettings> Knobs { get; set; } = CreateDefaultKnobs(DefaultKnobCount);
 
+    /// <summary>Apps seen before. They stay in the target lists while closed, so their settings survive a restart.</summary>
+    public List<string> KnownApps { get; set; } = new();
+
+    /// <summary>Maps knob 1 to the last knob and so on, for hardware wired in the opposite direction.</summary>
+    public bool ReverseKnobOrder { get; set; }
+
+    /// <summary>Shows the knob level on screen for a moment after each change.</summary>
+    public bool ShowOverlay { get; set; } = true;
+
+    /// <summary>Overlay corner: "TopLeft", "TopRight", "BottomLeft" or "BottomRight".</summary>
+    public string OverlayCorner { get; set; } = "BottomRight";
+
+    /// <summary>Seconds the overlay stays visible after the last change.</summary>
+    public double OverlayHideSeconds { get; set; } = 1.5;
+
     /// <summary>Process names to hide from the target lists.</summary>
     public List<string> HiddenApps { get; set; } = new();
 
