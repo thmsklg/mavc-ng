@@ -14,6 +14,18 @@ public sealed class KnobSettings
 
     public bool Reverse { get; set; }
 
+    /// <summary>Measured physical range. Defaults to the full scale, which means "not calibrated".</summary>
+    public int CalibrationMin { get; set; } = 0;
+
+    public int CalibrationMax { get; set; } = 100;
+
+    [JsonIgnore]
+    public Knobs.Calibration Calibration
+    {
+        get => new(CalibrationMin, CalibrationMax);
+        set { CalibrationMin = value.Min; CalibrationMax = value.Max; }
+    }
+
     [JsonIgnore]
     public KnobTarget Target => TargetKind switch
     {
@@ -39,6 +51,9 @@ public sealed class AppConfig
     public int BaudRate { get; set; } = 115200;
 
     public List<KnobSettings> Knobs { get; set; } = CreateDefaultKnobs(DefaultKnobCount);
+
+    /// <summary>Process names to hide from the target lists.</summary>
+    public List<string> HiddenApps { get; set; } = new();
 
     public static List<KnobSettings> CreateDefaultKnobs(int count) =>
         Enumerable.Range(0, count).Select(_ => new KnobSettings()).ToList();
