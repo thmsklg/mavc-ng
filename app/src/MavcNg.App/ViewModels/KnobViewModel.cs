@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using MavcNg.Core.Config;
@@ -5,64 +6,142 @@ using MavcNg.Core.Knobs;
 
 namespace MavcNg.App.ViewModels;
 
-/// <summary>UI state for one knob card.</summary>
+/// <summary>
+/// UI state for one knob card. A knob has two inputs: the physical potentiometer (Raw)
+/// and the on-screen slider (Level). Both drive the same target, and each keeps the other in sync.
+/// </summary>
 public sealed class KnobViewModel : INotifyPropertyChanged
 {
     private int _raw;
+    private int _level;
     private bool _reverse;
     private KnobTarget _selectedTarget = KnobTarget.None;
+    private Calibration _calibration = Calibration.Identity;
+    private CalibrationRecorder? _recorder;
 
-    public KnobViewModel(int index, KnobSettings settings)
+    public KnobViewModel(int index, KnobSettings settings, ObservableCollection<KnobTarget> options)
     {
         Index = index;
+        Options = options;
         _reverse = settings.Reverse;
         _selectedTarget = settings.Target;
+        _calibration = settings.Calibration;
     }
 
     public int Index { get; }
 
+    /// <summary>The shared list of targets. Every card points at the same list.</summary>
+    public ObservableCollection<KnobTarget> Options { get; }
+
     public string Title => $"Knob {Index + 1}";
 
+    /// <summary>Physical reading from the potentiometer, 0..100.</summary>
     public int Raw
     {
         get => _raw;
-        set
-        {
-            if (_raw == value) return;
-            _raw = value;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(RawText));
-        }
+        private set => SetField(ref _raw, value, nameof(Raw), nameof(RawText));
     }
 
     public string RawText => $"{Raw}%";
 
+    /// <summary>Volume level after calibration and reverse, 0..100. Bound to the slider.</summary>
+    public int Level
+    {
+        get => _level;
+        set
+        {
+            if (!SetField(ref _level, Math.Clamp(value, 0, 100), nameof(Level), nameof(LevelText)))
+                return;
+            LevelChangedByUser?.Invoke(this, _level);
+        }
+    }
+
+    public string LevelText => $"{Level}%";
+
+    /// <summary>Raised when the user moves the on-screen slider.</summary>
+    public event EventHandler<int>? LevelChangedByUser;
+
     public bool Reverse
     {
         get => _reverse;
-        set => SetField(ref _reverse, value);
+        set => SetField(ref _reverse, value, nameof(Reverse));
     }
 
     /// <summary>Selected audio target. Compared by value, so the ComboBox keeps its selection after a refresh.</summary>
     public KnobTarget SelectedTarget
     {
         get => _selectedTarget;
-        set => SetField(ref _selectedTarget, value ?? KnobTarget.None);
+        set => SetField(ref _selectedTarget, value ?? KnobTarget.None, nameof(SelectedTarget));
     }
+
+    public Calibration Calibration
+    {
+        get => _calibration;
+        private set => SetField(ref _calibration, value, nameof(Calibration), nameof(CalibrationText));
+    }
+
+    public string CalibrationText => Calibration.IsValid
+        ? $"range {Calibration.Min}–{Calibration.Max}"
+        : "not calibrated";
+
+    public bool IsRecording => _recorder is not null;
+
+    public string CalibrateButtonText => IsRecording ? "Stop" : "Calibrate";
+
+    /// <summary>Called from the physical-input path. Updates the bar and the level, without re-sending to audio.</summary>
+    public void SetPhysical(int raw)
+    {
+        Raw = raw;
+        _recorder?.Add(raw);
+        SetLevelFromHardware(Calibration.Apply(raw));
+    }
+
+    private void SetLevelFromHardware(int level)
+    {
+        if (_level == level) return;
+        _level = level;
+        OnPropertyChanged(nameof(Level));
+        OnPropertyChanged(nameof(LevelText));
+    }
+
+    public void StartCalibration()
+    {
+        _recorder = new CalibrationRecorder();
+        OnPropertyChanged(nameof(IsRecording));
+        OnPropertyChanged(nameof(CalibrateButtonText));
+    }
+
+    /// <summary>Stops recording. Keeps the range only when the sweep was wide enough.</summary>
+    public bool StopCalibration()
+    {
+        if (_recorder is null) return false;
+        Calibration result = _recorder.Result();
+        _recorder = null;
+        OnPropertyChanged(nameof(IsRecording));
+        OnPropertyChanged(nameof(CalibrateButtonText));
+        if (!result.IsValid) return false;
+        Calibration = result;
+        return true;
+    }
+
+    public void ResetCalibration() => Calibration = Calibration.Identity;
 
     public void ApplyTo(KnobSettings settings)
     {
         settings.Reverse = Reverse;
         settings.SetTarget(SelectedTarget);
+        settings.Calibration = Calibration;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    private void SetField<T>(ref T field, T value, [CallerMemberName] string? name = null)
+    private bool SetField<T>(ref T field, T value, params string[] names)
     {
-        if (EqualityComparer<T>.Default.Equals(field, value)) return;
+        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
         field = value;
-        OnPropertyChanged(name);
+        foreach (string name in names)
+            OnPropertyChanged(name);
+        return true;
     }
 
     private void OnPropertyChanged([CallerMemberName] string? name = null) =>

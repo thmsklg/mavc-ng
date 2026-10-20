@@ -14,85 +14,144 @@ using MavcNg.Core.Protocol;
 namespace MavcNg.App.ViewModels;
 
 /// <summary>
-/// Connects the serial frames to the audio mixer. Frames are queued and applied on one worker
-/// thread, so a slow audio call never blocks the serial reader, and only the newest value per knob matters.
+/// Connects everything: serial frames and slider moves go into one queue, a single worker applies them
+/// to the audio mixer, and the UI state is updated on the dispatcher thread.
 /// </summary>
 public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 {
     private readonly Dispatcher _dispatcher;
-    private readonly AppConfig _config;
     private readonly string _configPath;
     private readonly AudioMixer _mixer = new();
     private readonly SerialService _serial;
-    private readonly Channel<KnobFrame> _frames = Channel.CreateUnbounded<KnobFrame>(
+    private readonly Channel<Work> _work = Channel.CreateUnbounded<Work>(
         new UnboundedChannelOptions { SingleReader = true });
     private readonly CancellationTokenSource _cts = new();
+    private AppConfig _config;
+    private string _savedJson;
+    private HiddenApps _hidden;
     private string _statusText = "Starting...";
-    private string? _configError;
+    private bool _dirty;
+    private bool _connected;
 
     public MainViewModel(Dispatcher dispatcher, string? configPath = null)
     {
         _dispatcher = dispatcher;
         _configPath = configPath ?? AppConfig.DefaultPath;
-        _config = AppConfig.Load(_configPath, out _configError);
-
-        foreach (var knob in _config.Knobs.Take(AppConfig.DefaultKnobCount).Select((s, i) => (s, i)))
-            Knobs.Add(new KnobViewModel(knob.i, knob.s));
+        _config = AppConfig.Load(_configPath, out string? error);
+        _savedJson = _config.ToJson();
+        _hidden = new HiddenApps(_config.HiddenApps);
 
         Targets.Add(KnobTarget.None);
         Targets.Add(KnobTarget.Master);
+        BuildKnobs();
 
         RefreshAppsCommand = new RelayCommand(() => _ = RefreshAppsAsync());
-        SaveCommand = new RelayCommand(Save);
+        SaveCommand = new RelayCommand(Save, () => _dirty);
+        RevertCommand = new RelayCommand(Revert, () => _dirty);
+        ToggleCalibrationCommand = new RelayCommand<KnobViewModel>(ToggleCalibration);
+        ResetCalibrationCommand = new RelayCommand<KnobViewModel>(k => { k?.ResetCalibration(); MarkDirty(); });
+        HideAppCommand = new RelayCommand<KnobTarget>(HideTarget);
+        UnhideAppCommand = new RelayCommand<string>(UnhideApp);
 
         _serial = new SerialService(_config.SerialPort, _config.BaudRate);
-        _serial.FrameReceived += frame => _frames.Writer.TryWrite(frame);
-        _serial.StatusChanged += status => Post(() => StatusText = status);
+        _serial.FrameReceived += frame => _work.Writer.TryWrite(new Work(frame.KnobIndex, frame.Value, FromHardware: true));
+        _serial.StatusChanged += (status, connected) => Post(() =>
+        {
+            StatusText = status;
+            Connected = connected;
+        });
 
-        _ = Task.Run(ProcessFramesAsync);
+        _ = Task.Run(ProcessAsync);
         _serial.Start();
         _ = RefreshAppsAsync();
 
-        if (!string.IsNullOrEmpty(_configError))
-            StatusText = $"Config could not be read, using defaults ({_configError})";
+        StatusText = string.IsNullOrEmpty(error)
+            ? "Starting..."
+            : $"Config could not be read and was moved aside ({error})";
     }
 
     public ObservableCollection<KnobViewModel> Knobs { get; } = new();
 
+    /// <summary>One shared list for every target dropdown.</summary>
     public ObservableCollection<KnobTarget> Targets { get; } = new();
+
+    public ObservableCollection<string> HiddenNames { get; } = new();
 
     public ICommand RefreshAppsCommand { get; }
 
     public ICommand SaveCommand { get; }
 
+    public ICommand RevertCommand { get; }
+
+    public ICommand ToggleCalibrationCommand { get; }
+
+    public ICommand ResetCalibrationCommand { get; }
+
+    public ICommand HideAppCommand { get; }
+
+    public ICommand UnhideAppCommand { get; }
+
     public string StatusText
     {
         get => _statusText;
-        private set => SetField(ref _statusText, value);
+        private set => SetField(ref _statusText, value, nameof(StatusText));
     }
+
+    public bool Connected
+    {
+        get => _connected;
+        private set => SetField(ref _connected, value, nameof(Connected), nameof(ConnectionBrush));
+    }
+
+    public string ConnectionBrush => Connected ? "Connected" : "Disconnected";
+
+    public bool Dirty
+    {
+        get => _dirty;
+        private set => SetField(ref _dirty, value, nameof(Dirty), nameof(DirtyText));
+    }
+
+    public string DirtyText => Dirty ? "● unsaved changes" : "All changes saved";
 
     public string PortText => $"{_config.SerialPort} @ {_config.BaudRate}";
 
-    /// <summary>Reads the knob-box frames and applies them to the mixer.</summary>
-    private async Task ProcessFramesAsync()
+    private void BuildKnobs()
     {
-        await foreach (KnobFrame frame in _frames.Reader.ReadAllAsync(_cts.Token))
+        Knobs.Clear();
+        for (int i = 0; i < _config.Knobs.Count; i++)
         {
-            Post(() =>
-            {
-                if (frame.KnobIndex < Knobs.Count)
-                    Knobs[frame.KnobIndex].Raw = frame.Value;
-            });
+            var knob = new KnobViewModel(i, _config.Knobs[i], Targets);
+            knob.PropertyChanged += (_, _) => MarkDirty();
+            knob.LevelChangedByUser += (_, level) => _work.Writer.TryWrite(new Work(knob.Index, level, FromHardware: false));
+            Knobs.Add(knob);
+        }
+    }
 
-            if (frame.KnobIndex >= Knobs.Count)
+    /// <summary>A pending change: a physical frame (value is the raw reading) or a slider move (value is the level).</summary>
+    private readonly record struct Work(int KnobIndex, int Value, bool FromHardware);
+
+    /// <summary>Applies queued changes to the mixer. Runs on a background thread.</summary>
+    private async Task ProcessAsync()
+    {
+        await foreach (Work item in _work.Reader.ReadAllAsync(_cts.Token))
+        {
+            if (item.KnobIndex >= Knobs.Count)
                 continue;
 
-            KnobViewModel knob = Knobs[frame.KnobIndex];
-            float level = KnobMath.ToVolume(frame.Value, knob.Reverse);
-            KnobTarget target = knob.SelectedTarget;
+            KnobViewModel knob = Knobs[item.KnobIndex];
+            int level = item.Value;
+
+            if (item.FromHardware)
+            {
+                int raw = item.Value;
+                Post(() => knob.SetPhysical(raw));
+                level = knob.Calibration.Apply(raw);
+            }
+
+            float volume = KnobMath.ToVolume(level, knob.Reverse);
             try
             {
-                _mixer.Apply(target, level);
+                _mixer.Apply(knob.SelectedTarget, volume);
             }
             catch (Exception ex)
             {
@@ -105,44 +164,133 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         IReadOnlyList<string> apps = await Task.Run(() =>
         {
-            try
-            {
-                return _mixer.ListApplications();
-            }
-            catch (Exception)
-            {
-                return Array.Empty<string>();
-            }
+            try { return _mixer.ListApplications(); }
+            catch (Exception) { return Array.Empty<string>(); }
         });
 
-        Post(() =>
-        {
-            // Keep the entries that are needed by saved settings, even if the app is not running right now.
-            var wanted = new HashSet<KnobTarget>(Knobs.Select(k => k.SelectedTarget));
-            var keep = Targets.Where(t => t.Kind != TargetKind.Application).ToList();
-            Targets.Clear();
-            foreach (var t in keep)
-                Targets.Add(t);
-            foreach (string app in apps.Concat(wanted.Where(t => t.Kind == TargetKind.Application).Select(t => t.Name)).Distinct())
-                Targets.Add(KnobTarget.ForApplication(app));
-        });
+        Post(() => RebuildTargets(apps));
     }
 
-    private void Post(Action action) => _dispatcher.BeginInvoke(action);
+    private void RebuildTargets(IReadOnlyList<string> apps)
+    {
+        // Keep saved targets visible even when their app is not running right now.
+        var needed = Knobs.Select(k => k.SelectedTarget)
+            .Where(t => t.Kind == TargetKind.Application)
+            .Select(t => t.Name);
+
+        var names = _hidden.Filter(apps.Concat(needed))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
+
+        var list = new List<KnobTarget> { KnobTarget.None, KnobTarget.Master };
+        list.AddRange(names.Select(KnobTarget.ForApplication));
+
+        // Update in place so the existing ComboBox selections keep working.
+        for (int i = Targets.Count - 1; i >= 0; i--)
+            if (!list.Contains(Targets[i]))
+                Targets.RemoveAt(i);
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (i < Targets.Count && Targets[i] == list[i]) continue;
+            if (!Targets.Contains(list[i])) Targets.Insert(i, list[i]);
+        }
+
+        RebuildHiddenList();
+    }
+
+    private void RebuildHiddenList()
+    {
+        HiddenNames.Clear();
+        foreach (string n in _hidden.Names.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            HiddenNames.Add(n);
+    }
+
+    private void HideTarget(KnobTarget? target)
+    {
+        if (target is null || target.Kind != TargetKind.Application) return;
+        if (_hidden.Add(target.Name))
+        {
+            MarkDirty();
+            RebuildTargets(Array.Empty<string>());
+            StatusText = $"Hidden: {target.Name}";
+        }
+    }
+
+    private void UnhideApp(string? name)
+    {
+        if (name is null) return;
+        if (_hidden.Remove(name))
+        {
+            MarkDirty();
+            _ = RefreshAppsAsync();
+        }
+    }
+
+    /// <summary>Adds a name typed by the user to the hidden list.</summary>
+    public void AddHidden(string name)
+    {
+        if (_hidden.Add(name))
+        {
+            MarkDirty();
+            RebuildTargets(Array.Empty<string>());
+        }
+    }
+
+    private void ToggleCalibration(KnobViewModel? knob)
+    {
+        if (knob is null) return;
+        if (knob.IsRecording)
+        {
+            bool kept = knob.StopCalibration();
+            StatusText = kept
+                ? $"Knob {knob.Index + 1} calibrated ({knob.CalibrationText})"
+                : $"Knob {knob.Index + 1}: range too small, not changed. Turn it fully, then stop.";
+            if (kept) MarkDirty();
+        }
+        else
+        {
+            knob.StartCalibration();
+            StatusText = $"Knob {knob.Index + 1}: turn it slowly from minimum to maximum, then press Stop";
+        }
+    }
+
+    private void MarkDirty()
+    {
+        Dirty = true;
+        CommandManager.InvalidateRequerySuggested();
+    }
 
     private void Save()
     {
         for (int i = 0; i < Knobs.Count && i < _config.Knobs.Count; i++)
             Knobs[i].ApplyTo(_config.Knobs[i]);
+        _config.HiddenApps = _hidden.Names.ToList();
 
         _config.Save(_configPath);
+        _savedJson = _config.ToJson();
+        Dirty = false;
+        CommandManager.InvalidateRequerySuggested();
         StatusText = $"Saved to {_configPath}";
     }
+
+    private void Revert()
+    {
+        _config = AppConfig.FromJson(_savedJson);
+        _hidden = new HiddenApps(_config.HiddenApps);
+        BuildKnobs();
+        RebuildTargets(Array.Empty<string>());
+        Dirty = false;
+        CommandManager.InvalidateRequerySuggested();
+        StatusText = "Changes discarded";
+        _ = RefreshAppsAsync();
+    }
+
+    private void Post(Action action) => _dispatcher.BeginInvoke(action);
 
     public void Dispose()
     {
         _cts.Cancel();
-        _frames.Writer.TryComplete();
+        _work.Writer.TryComplete();
         _serial.Dispose();
         _mixer.Dispose();
         _cts.Dispose();
@@ -150,10 +298,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    private void SetField<T>(ref T field, T value, [CallerMemberName] string? name = null)
+    private void SetField<T>(ref T field, T value, params string[] names)
     {
         if (EqualityComparer<T>.Default.Equals(field, value)) return;
         field = value;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        foreach (string name in names)
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }
 }

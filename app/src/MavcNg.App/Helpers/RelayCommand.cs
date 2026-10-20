@@ -2,7 +2,7 @@ using System.Windows.Input;
 
 namespace MavcNg.App.Helpers;
 
-/// <summary>Minimal ICommand implementation for button bindings.</summary>
+/// <summary>Minimal ICommand for button bindings.</summary>
 public sealed class RelayCommand : ICommand
 {
     private readonly Action _execute;
@@ -23,4 +23,22 @@ public sealed class RelayCommand : ICommand
     public bool CanExecute(object? parameter) => _canExecute?.Invoke() ?? true;
 
     public void Execute(object? parameter) => _execute();
+}
+
+/// <summary>ICommand with a typed parameter, for per-knob or per-target buttons.</summary>
+public sealed class RelayCommand<T> : ICommand
+{
+    private readonly Action<T?> _execute;
+
+    public RelayCommand(Action<T?> execute) => _execute = execute;
+
+    public event EventHandler? CanExecuteChanged
+    {
+        add => CommandManager.RequerySuggested += value;
+        remove => CommandManager.RequerySuggested -= value;
+    }
+
+    public bool CanExecute(object? parameter) => true;
+
+    public void Execute(object? parameter) => _execute(parameter is T t ? t : default);
 }

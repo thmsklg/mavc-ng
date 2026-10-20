@@ -6,21 +6,22 @@ namespace MavcNg.App.Services;
 
 /// <summary>
 /// Owns the serial connection to the knob box. Reads on a background thread, decodes frames,
-/// and reconnects automatically when the device is unplugged or not yet connected.
+/// and reconnects when the board is unplugged. With port "auto" it looks for the board itself.
 /// </summary>
 public sealed class SerialService : IDisposable
 {
+    public const string AutoPort = "auto";
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
 
-    private readonly string _portName;
+    private readonly string _configuredPort;
     private readonly int _baudRate;
     private readonly FrameParser _parser = new();
     private readonly CancellationTokenSource _cts = new();
     private readonly Thread _thread;
 
-    public SerialService(string portName, int baudRate)
+    public SerialService(string port, int baudRate)
     {
-        _portName = portName;
+        _configuredPort = port;
         _baudRate = baudRate;
         _thread = new Thread(Run) { IsBackground = true, Name = "SerialReader" };
     }
@@ -28,8 +29,8 @@ public sealed class SerialService : IDisposable
     /// <summary>Raised on the reader thread for every valid frame.</summary>
     public event Action<KnobFrame>? FrameReceived;
 
-    /// <summary>Raised on the reader thread whenever the connection state changes.</summary>
-    public event Action<string>? StatusChanged;
+    /// <summary>Raised on the reader thread: status text and whether the board is connected.</summary>
+    public event Action<string, bool>? StatusChanged;
 
     public void Start() => _thread.Start();
 
@@ -37,38 +38,92 @@ public sealed class SerialService : IDisposable
     {
         while (!_cts.IsCancellationRequested)
         {
+            string? port = null;
             try
             {
-                using var port = new SerialPort(_portName, _baudRate) { NewLine = "#", ReadTimeout = 500 };
-                port.Open();
-                StatusChanged?.Invoke($"Connected to {_portName}");
-
-                while (port.IsOpen && !_cts.IsCancellationRequested)
+                port = _configuredPort == AutoPort ? FindBoard() : _configuredPort;
+                if (port is null)
                 {
-                    try
-                    {
-                        string chunk = port.ReadExisting();
-                        if (chunk.Length == 0)
-                        {
-                            Thread.Sleep(5);
-                            continue;
-                        }
-
-                        foreach (KnobFrame frame in _parser.Feed(chunk))
-                            FrameReceived?.Invoke(frame);
-                    }
-                    catch (TimeoutException)
-                    {
-                        // no data within the timeout window; keep reading
-                    }
+                    StatusChanged?.Invoke("Board not found. Plug it in, or set the port in config.json.", false);
+                }
+                else
+                {
+                    using var serial = Open(port, _baudRate);
+                    StatusChanged?.Invoke($"Connected to {port}", true);
+                    ReadUntilClosed(serial);
                 }
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
             {
-                StatusChanged?.Invoke($"Waiting for {_portName} ({ex.GetType().Name})");
+                StatusChanged?.Invoke($"Waiting for {port ?? "board"} ({ex.Message})", false);
             }
 
             _cts.Token.WaitHandle.WaitOne(RetryDelay);
+        }
+    }
+
+    private static SerialPort Open(string port, int baud)
+    {
+        var serial = new SerialPort(port, baud) { NewLine = "#", ReadTimeout = 500 };
+        serial.Open();
+        return serial;
+    }
+
+    private void ReadUntilClosed(SerialPort serial)
+    {
+        while (serial.IsOpen && !_cts.IsCancellationRequested)
+        {
+            try
+            {
+                string chunk = serial.ReadExisting();
+                if (chunk.Length == 0)
+                {
+                    Thread.Sleep(5);
+                    continue;
+                }
+                foreach (KnobFrame frame in _parser.Feed(chunk))
+                    FrameReceived?.Invoke(frame);
+            }
+            catch (TimeoutException)
+            {
+                // no data within the timeout window; keep reading
+            }
+        }
+    }
+
+    /// <summary>
+    /// Asks every COM port for its identity. The MAVC-NG firmware answers "?#" with "V,<version>#".
+    /// Returns the first port that answers, or null when none does.
+    /// </summary>
+    public string? FindBoard()
+    {
+        foreach (string name in SerialPort.GetPortNames().OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+        {
+            if (Identify(name)) return name;
+        }
+        return null;
+    }
+
+    private bool Identify(string port)
+    {
+        try
+        {
+            using var serial = Open(port, _baudRate);
+            serial.DiscardInBuffer();
+            serial.Write("?#");
+            var reply = new System.Text.StringBuilder();
+            var end = DateTime.UtcNow.AddMilliseconds(800);
+            while (DateTime.UtcNow < end)
+            {
+                try { reply.Append(serial.ReadExisting()); } catch (TimeoutException) { }
+                if (reply.ToString().Contains("V,")) return true;
+                Thread.Sleep(10);
+            }
+            return false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return false;  // port busy or not present; try the next one
         }
     }
 
