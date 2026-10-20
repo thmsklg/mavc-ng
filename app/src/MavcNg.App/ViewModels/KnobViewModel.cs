@@ -58,6 +58,22 @@ public sealed class KnobViewModel : INotifyPropertyChanged
 
     public string LevelText => $"{Level}%";
 
+    /// <summary>Short badge for the card: whether a range was measured and which extras are set.</summary>
+    public string CalibrationBadge
+    {
+        get
+        {
+            if (!Calibration.IsValid) return "default";
+            var extras = new List<string>();
+            if (Calibration.DeadZonePercent > 0) extras.Add($"dead {Calibration.DeadZonePercent}%");
+            if (Math.Abs(Calibration.Curve - 1.0) > 0.01) extras.Add($"curve {Calibration.Curve:0.0}");
+            return extras.Count == 0 ? "calibrated" : "calibrated · " + string.Join(", ", extras);
+        }
+    }
+
+    public string HardwareText => $"Hardware {Raw}%";
+
+
     /// <summary>Raised when the user moves the on-screen slider.</summary>
     public event EventHandler<int>? LevelChangedByUser;
 
@@ -85,6 +101,9 @@ public sealed class KnobViewModel : INotifyPropertyChanged
         : "not calibrated";
 
     public bool IsRecording => _recorder is not null;
+
+    /// <summary>Lowest and highest values seen so far in the current sweep, or null when nothing has been recorded yet.</summary>
+    public (int Min, int Max)? SweepRange => _recorder is { HasSamples: true } r ? (r.Min, r.Max) : null;
 
     public string CalibrateButtonText => IsRecording ? "Stop" : "Calibrate";
 
@@ -120,11 +139,15 @@ public sealed class KnobViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsRecording));
         OnPropertyChanged(nameof(CalibrateButtonText));
         if (!result.IsValid) return false;
-        Calibration = result;
+        // Keep the dead zone and curve the user already chose; only the measured range changes.
+        Calibration = result with { DeadZonePercent = _calibration.DeadZonePercent, Curve = _calibration.Curve };
         return true;
     }
 
     public void ResetCalibration() => Calibration = Calibration.Identity;
+
+    /// <summary>Sets a complete calibration (range, dead zone and curve), normally from the calibration window.</summary>
+    public void ApplyCalibration(Core.Knobs.Calibration calibration) => Calibration = calibration.Clamped();
 
     public void ApplyTo(KnobSettings settings)
     {

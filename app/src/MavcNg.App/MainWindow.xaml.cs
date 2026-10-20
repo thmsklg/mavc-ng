@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Windows;
-using System.Windows.Media;
 using MavcNg.App.ViewModels;
 
 namespace MavcNg.App;
@@ -8,19 +7,35 @@ namespace MavcNg.App;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
+    private CalibrationWindow? _calibration;
 
     public MainWindow()
     {
         InitializeComponent();
         _viewModel = new MainViewModel(Dispatcher);
         DataContext = _viewModel;
-        _viewModel.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(MainViewModel.Connected))
-                StateDot.Fill = _viewModel.Connected ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x2D, 0xD4, 0xBF)) : new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF8, 0x71, 0x71));
-        };
+        _viewModel.CalibrationRequested += (_, knob) => OpenCalibration(knob);
         Closing += OnClosing;
-        Closed += (_, _) => _viewModel.Dispose();
+        Closed += (_, _) =>
+        {
+            _calibration?.Close();
+            _viewModel.Dispose();
+        };
+    }
+
+    /// <summary>Opens the calibration tool for one knob, or brings it forward if it is already open.</summary>
+    private void OpenCalibration(ViewModels.KnobViewModel knob)
+    {
+        if (_calibration is null || !_calibration.IsLoaded)
+        {
+            _calibration = new CalibrationWindow(_viewModel, knob) { Owner = this };
+            _calibration.Show();
+        }
+        else
+        {
+            _calibration.ShowFor(knob);
+        }
+        _calibration.Activate();
     }
 
     /// <summary>Closing the window hides it to the tray. The tray menu's Exit really closes the app.</summary>

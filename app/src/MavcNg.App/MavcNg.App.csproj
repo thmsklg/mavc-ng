@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\MavcNg.Core\MavcNg.Core.csproj" />
@@ -11,7 +11,9 @@
 
   <ItemGroup>
     <Resource Include="Resources\logo.png" />
-    <Resource Include="Resources\app.ico" />
+    <Resource Include="Resources\app-dark.ico" />
+    <Resource Include="Resources\app-light.ico" />
+    <Resource Include="Resources\app-ocean.ico" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -23,8 +25,10 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>MavcNg</AssemblyName>
     <RootNamespace>MavcNg.App</RootNamespace>
-    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
+    <ApplicationIcon>Resources\app-dark.ico</ApplicationIcon>
     <Version>2.0.0</Version>
+    <!-- ThemeMode is marked experimental in .NET 10; we use it deliberately for the light and dark themes. -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
   </PropertyGroup>
 
 </Project>

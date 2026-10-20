@@ -2,27 +2,47 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="MAVC-NG"
-        Icon="pack://application:,,,/Resources/app.ico"
-        Background="{StaticResource BrushBackground}"
-        Foreground="{StaticResource BrushText}"
-        Height="560" Width="1040" MinHeight="460" MinWidth="820"
+        Height="640" Width="1120" MinHeight="520" MinWidth="900"
         WindowStartupLocation="CenterScreen">
-    <Grid Margin="16">
+    <Grid Margin="20,16,20,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Header: logo, device state, port -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,8">
-            <Image Source="pack://application:,,,/Resources/logo.png" Height="44" DockPanel.Dock="Left" />
+        <!-- Header -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,12">
+            <Image Source="pack://application:,,,/Resources/logo.png" Height="40" DockPanel.Dock="Left" />
+
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Ellipse x:Name="StateDot" Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center" Fill="#F87171" />
-                <TextBlock Text="{Binding StatusText}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,16,0" />
-                <TextBlock Text="{Binding PortText}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                <TextBlock Text="Theme" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <ComboBox Width="140" ItemsSource="{Binding ThemeOptions}" DisplayMemberPath="DisplayName"
+                          SelectedItem="{Binding SelectedTheme, Mode=TwoWay}" Margin="0,0,24,0" />
+
+                <Border CornerRadius="999" Padding="12,6" Background="{DynamicResource BrushSurface}" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="9" Height="9" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="{DynamicResource BrushDanger}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Connected}" Value="True">
+                                            <Setter Property="Fill" Value="{DynamicResource BrushAccent}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock Text="{Binding ConnectionText}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
-            <TextBlock />
+
+            <StackPanel VerticalAlignment="Center" Margin="12,0,0,0">
+                <TextBlock Text="MAVC-NG" FontSize="18" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding StatusText}" Style="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
         </DockPanel>
 
         <Grid Grid.Row="1">
@@ -41,52 +61,83 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Border Style="{StaticResource CardStyle}">
-                            <StackPanel>
-                                <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" />
-                                <TextBlock Text="{Binding CalibrationText}" Style="{StaticResource Muted}" />
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
 
-                                <TextBlock Text="Hardware" Style="{StaticResource Muted}" Margin="0,10,0,0" />
-                                <ProgressBar Style="{StaticResource MeterBar}" Value="{Binding Raw, Mode=OneWay}" />
-                                <TextBlock Text="{Binding RawText}" Style="{StaticResource Muted}" />
+                                <!-- Title and calibration state -->
+                                <DockPanel Grid.Row="0">
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" />
+                                    <Border DockPanel.Dock="Right" CornerRadius="6" Padding="6,2" HorizontalAlignment="Right"
+                                            Background="{DynamicResource BrushTrack}" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding CalibrationBadge}" FontSize="10" Style="{StaticResource Muted}" />
+                                    </Border>
+                                </DockPanel>
 
-                                <TextBlock Text="Volume (slide to set)" Style="{StaticResource Muted}" Margin="0,10,0,0" />
-                                <Slider Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" Margin="0,4,0,0" />
-                                <TextBlock Text="{Binding LevelText}" Style="{StaticResource Muted}" />
+                                <!-- Big level -->
+                                <TextBlock Grid.Row="1" Text="{Binding LevelText}" FontSize="40" FontWeight="Light" Margin="0,10,0,0" />
 
-                                <TextBlock Text="Target" Style="{StaticResource Muted}" Margin="0,10,0,4" />
-                                <ComboBox ItemsSource="{Binding Options}"
-                                          SelectedItem="{Binding SelectedTarget, Mode=TwoWay}" />
-
-                                <CheckBox Content="Reverse" IsChecked="{Binding Reverse}" Margin="0,10,0,0" />
-
-                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                    <Button Content="{Binding CalibrateButtonText}"
-                                            Command="{Binding DataContext.ToggleCalibrationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                            CommandParameter="{Binding}" MinWidth="90" />
-                                    <Button Content="Reset range"
-                                            Command="{Binding DataContext.ResetCalibrationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                            CommandParameter="{Binding}" MinWidth="0" Padding="10,8" />
+                                <!-- Hardware position and slider -->
+                                <StackPanel Grid.Row="2" Margin="0,8,0,0">
+                                    <ProgressBar Style="{StaticResource MeterBar}" Value="{Binding Raw, Mode=OneWay}" />
+                                    <TextBlock Text="{Binding HardwareText}" Style="{StaticResource Muted}" FontSize="11" Margin="0,4,0,8" />
+                                    <Slider Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" />
                                 </StackPanel>
-                            </StackPanel>
+
+                                <!-- Target and options -->
+                                <StackPanel Grid.Row="3" Margin="0,6,0,0">
+                                    <TextBlock Text="TARGET" Style="{StaticResource Label}" />
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Content="Hide"
+                                                ToolTip="Hide this app from every list"
+                                                Command="{Binding DataContext.HideTargetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding SelectedTarget}" Margin="6,0,0,0" />
+                                        <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedTarget, Mode=TwoWay}" />
+                                    </DockPanel>
+                                    <CheckBox Content="Reverse direction" IsChecked="{Binding Reverse}" Margin="0,12,0,0" />
+                                </StackPanel>
+
+                                <!-- Calibration actions -->
+                                <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button Style="{StaticResource PrimaryButton}" Content="Calibrate…" MinWidth="0" Padding="14,8"
+                                            Command="{Binding DataContext.CalibrateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}" />
+                                    <Button Style="{StaticResource SmallButton}" Content="Reset"
+                                            Command="{Binding DataContext.ResetCalibrationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}" />
+                                </StackPanel>
+                            </Grid>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <!-- Hidden apps panel -->
-            <Border Grid.Column="1" Style="{StaticResource CardStyle}" Width="230" Margin="6,6,0,6">
+            <!-- Hidden apps -->
+            <Border Grid.Column="1" Style="{StaticResource CardStyle}" Width="240" Margin="12,6,0,6">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="Hidden apps" Style="{StaticResource SectionTitle}" />
-                    <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,4,0,8"
-                               Text="These never appear in target lists. Use them for Windows sounds and apps you do not want." />
-                    <TextBox x:Name="NewHiddenBox" DockPanel.Dock="Top" Margin="0,0,0,6"
-                             ToolTip="Process name, for example audiodg" />
-                    <Button DockPanel.Dock="Top" Content="Hide this name" Click="HideTypedName_Click" HorizontalAlignment="Stretch" />
-                    <ListBox ItemsSource="{Binding HiddenNames}" Margin="0,10,0,0" Background="{StaticResource BrushSurface}" BorderThickness="0">
+                    <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,6,0,12" FontSize="12"
+                               Text="Hidden names never appear in target lists. Use this for Windows sounds and apps you do not want." />
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Content="Add" Margin="6,0,0,0" Click="HideTypedName_Click" />
+                        <TextBox x:Name="NewHiddenBox" ToolTip="Process name, for example audiodg" />
+                    </DockPanel>
+                    <ListBox ItemsSource="{Binding HiddenNames}" Background="Transparent" BorderThickness="0">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="8,6" />
+                                <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+                            </Style>
+                        </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" Content="Show" MinWidth="0" Padding="8,2"
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Content="Show"
                                             Command="{Binding DataContext.UnhideAppCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                             CommandParameter="{Binding}" />
                                     <TextBlock Text="{Binding}" VerticalAlignment="Center" />
@@ -100,13 +151,13 @@
 
         <!-- Footer -->
         <DockPanel Grid.Row="2" Margin="0,12,0,0">
-            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
                 <Button Content="Refresh apps" Command="{Binding RefreshAppsCommand}" />
                 <TextBlock Text="{Binding DirtyText}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="8,0,0,0" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
                 <Button Content="Revert" Command="{Binding RevertCommand}" />
-                <Button Content="Save" Command="{Binding SaveCommand}" />
+                <Button Style="{StaticResource PrimaryButton}" Content="Save" Command="{Binding SaveCommand}" Margin="0" />
             </StackPanel>
             <TextBlock />
         </DockPanel>

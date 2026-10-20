@@ -19,11 +19,24 @@ public sealed class KnobSettings
 
     public int CalibrationMax { get; set; } = 100;
 
+    /// <summary>Dead zone at each end of travel, in percent (0..10).</summary>
+    public int CalibrationDeadZone { get; set; } = 0;
+
+    /// <summary>Response curve exponent (0.5..2, 1 = linear).</summary>
+    public double CalibrationCurve { get; set; } = 1.0;
+
     [JsonIgnore]
     public Knobs.Calibration Calibration
     {
-        get => new(CalibrationMin, CalibrationMax);
-        set { CalibrationMin = value.Min; CalibrationMax = value.Max; }
+        get => new(CalibrationMin, CalibrationMax, CalibrationDeadZone, CalibrationCurve);
+        set
+        {
+            var c = value.Clamped();
+            CalibrationMin = c.Min;
+            CalibrationMax = c.Max;
+            CalibrationDeadZone = c.DeadZonePercent;
+            CalibrationCurve = c.Curve;
+        }
     }
 
     [JsonIgnore]
@@ -54,6 +67,9 @@ public sealed class AppConfig
 
     /// <summary>Process names to hide from the target lists.</summary>
     public List<string> HiddenApps { get; set; } = new();
+
+    /// <summary>Colour theme: "dark", "light" or "ocean". The window and tray icon follow it.</summary>
+    public string Theme { get; set; } = "dark";
 
     public static List<KnobSettings> CreateDefaultKnobs(int count) =>
         Enumerable.Range(0, count).Select(_ => new KnobSettings()).ToList();

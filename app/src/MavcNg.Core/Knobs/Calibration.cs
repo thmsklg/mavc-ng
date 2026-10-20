@@ -1,24 +1,61 @@
 namespace MavcNg.Core.Knobs;
 
 /// <summary>
-/// Per-knob calibration: the physical minimum and maximum a knob actually reaches.
-/// Real pots rarely hit exactly 0 and 100, so the measured range is stretched back to the full 0..100 scale.
+/// Makes one potentiometer feel like the others. Cheap pots differ in travel, ends and taper, so each knob
+/// gets its own correction, applied in this order:
+///   1. Range: the measured minimum and maximum are stretched to 0..1 (so a pot that stops at 3 or 97 still reaches both ends).
+///   2. Dead zone: a small slice at each end is removed, so the knob reaches exactly 0 and 100 without needing the last millimetre.
+///   3. Curve: a response exponent bends the travel (below 1 = more sensitive at the start, above 1 = finer at the start).
 /// </summary>
-public readonly record struct Calibration(int Min, int Max)
+public readonly record struct Calibration(int Min, int Max, int DeadZonePercent = 0, double Curve = 1.0)
 {
+    public const double MinCurve = 0.5;
+    public const double MaxCurve = 2.0;
+    public const int MaxDeadZonePercent = 10;
+
     public static Calibration Identity { get; } = new(KnobMath.RawMin, KnobMath.RawMax);
 
-    /// <summary>True when the range is usable: at least 10 steps wide, and within 0..100.</summary>
+    /// <summary>True when the measured range is at least 10 steps wide and inside 0..100.</summary>
     public bool IsValid => Min >= KnobMath.RawMin && Max <= KnobMath.RawMax && Max - Min >= 10;
 
-    /// <summary>Maps a measured value into the full 0..100 range. Values outside the measured range are clamped.</summary>
+    /// <summary>Returns a copy with all values kept inside their allowed ranges.</summary>
+    public Calibration Clamped() => this with
+    {
+        DeadZonePercent = Math.Clamp(DeadZonePercent, 0, MaxDeadZonePercent),
+        Curve = Math.Clamp(Curve, MinCurve, MaxCurve),
+    };
+
+    /// <summary>Maps a measured value to 0..100 after range, dead zone and curve.</summary>
     public int Apply(int raw)
     {
         if (!IsValid)
             return Math.Clamp(raw, KnobMath.RawMin, KnobMath.RawMax);
 
-        int scaled = (int)Math.Round((raw - Min) * (double)KnobMath.RawMax / (Max - Min));
-        return Math.Clamp(scaled, KnobMath.RawMin, KnobMath.RawMax);
+        double t = (raw - Min) / (double)(Max - Min);
+        t = Math.Clamp(t, 0.0, 1.0);
+
+        double dz = Math.Clamp(DeadZonePercent, 0, MaxDeadZonePercent) / 100.0;
+        if (dz > 0)
+            t = Math.Clamp((t - dz) / (1.0 - 2 * dz), 0.0, 1.0);
+
+        double c = Math.Clamp(Curve, MinCurve, MaxCurve);
+        if (Math.Abs(c - 1.0) > 1e-6)
+            t = Math.Pow(t, c);
+
+        return (int)Math.Round(t * KnobMath.RawMax);
+    }
+
+    /// <summary>Preview points for drawing the mapping: input position (0..1) against output (0..1).</summary>
+    public IReadOnlyList<(double X, double Y)> PreviewPoints(int samples = 21)
+    {
+        var points = new List<(double, double)>(samples);
+        for (int i = 0; i < samples; i++)
+        {
+            double x = i / (double)(samples - 1);
+            int raw = Min + (int)Math.Round(x * (Max - Min));
+            points.Add((x, Apply(raw) / (double)KnobMath.RawMax));
+        }
+        return points;
     }
 }
 

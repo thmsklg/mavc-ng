@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using MavcNg.App.Helpers;
 using MavcNg.App.Services;
+using MavcNg.App.Themes;
 using MavcNg.Audio;
 using MavcNg.Core.Config;
 using MavcNg.Core.Knobs;
@@ -32,6 +33,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private string _statusText = "Starting...";
     private bool _dirty;
     private bool _connected;
+    private ThemePalettes.Palette _theme = ThemePalettes.Dark;
 
     public MainViewModel(Dispatcher dispatcher, string? configPath = null)
     {
@@ -41,6 +43,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _savedJson = _config.ToJson();
         _hidden = new HiddenApps(_config.HiddenApps);
 
+        _theme = ThemePalettes.ByName(_config.Theme);
+        App.SetTheme(_theme);
+
         Targets.Add(KnobTarget.None);
         Targets.Add(KnobTarget.Master);
         BuildKnobs();
@@ -48,10 +53,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         RefreshAppsCommand = new RelayCommand(() => _ = RefreshAppsAsync());
         SaveCommand = new RelayCommand(Save, () => _dirty);
         RevertCommand = new RelayCommand(Revert, () => _dirty);
-        ToggleCalibrationCommand = new RelayCommand<KnobViewModel>(ToggleCalibration);
         ResetCalibrationCommand = new RelayCommand<KnobViewModel>(k => { k?.ResetCalibration(); MarkDirty(); });
-        HideAppCommand = new RelayCommand<KnobTarget>(HideTarget);
+        CalibrateCommand = new RelayCommand<KnobViewModel>(k => { if (k is not null) CalibrationRequested?.Invoke(this, k); });
         UnhideAppCommand = new RelayCommand<string>(UnhideApp);
+        HideTargetCommand = new RelayCommand<KnobTarget>(HideTarget);
 
         _serial = new SerialService(_config.SerialPort, _config.BaudRate);
         _serial.FrameReceived += frame => _work.Writer.TryWrite(new Work(frame.KnobIndex, frame.Value, FromHardware: true));
@@ -70,6 +75,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             : $"Config could not be read and was moved aside ({error})";
     }
 
+    /// <summary>Raised when a knob's calibrate button is pressed. The window opens the calibration tool.</summary>
+    public event EventHandler<KnobViewModel>? CalibrationRequested;
+
     public ObservableCollection<KnobViewModel> Knobs { get; } = new();
 
     /// <summary>One shared list for every target dropdown.</summary>
@@ -77,19 +85,22 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public ObservableCollection<string> HiddenNames { get; } = new();
 
+    /// <summary>The colour themes to choose from.</summary>
+    public IReadOnlyList<ThemePalettes.Palette> ThemeOptions => ThemePalettes.All;
+
     public ICommand RefreshAppsCommand { get; }
 
     public ICommand SaveCommand { get; }
 
     public ICommand RevertCommand { get; }
 
-    public ICommand ToggleCalibrationCommand { get; }
+    public ICommand CalibrateCommand { get; }
 
     public ICommand ResetCalibrationCommand { get; }
 
-    public ICommand HideAppCommand { get; }
-
     public ICommand UnhideAppCommand { get; }
+
+    public ICommand HideTargetCommand { get; }
 
     public string StatusText
     {
@@ -100,10 +111,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public bool Connected
     {
         get => _connected;
-        private set => SetField(ref _connected, value, nameof(Connected), nameof(ConnectionBrush));
+        private set => SetField(ref _connected, value, nameof(Connected), nameof(ConnectionText));
     }
 
-    public string ConnectionBrush => Connected ? "Connected" : "Disconnected";
+    public string ConnectionText => Connected ? "Connected" : "Not connected";
 
     public bool Dirty
     {
@@ -111,9 +122,23 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         private set => SetField(ref _dirty, value, nameof(Dirty), nameof(DirtyText));
     }
 
-    public string DirtyText => Dirty ? "● unsaved changes" : "All changes saved";
+    public string DirtyText => Dirty ? "Unsaved changes" : "All changes saved";
 
     public string PortText => $"{_config.SerialPort} @ {_config.BaudRate}";
+
+    /// <summary>The selected theme. Changing it recolours the window and switches the icon at once.</summary>
+    public ThemePalettes.Palette SelectedTheme
+    {
+        get => _theme;
+        set
+        {
+            if (value is null || value == _theme) return;
+            _theme = value;
+            App.SetTheme(value);
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedTheme)));
+            MarkDirty();
+        }
+    }
 
     private void BuildKnobs()
     {
@@ -185,7 +210,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         var list = new List<KnobTarget> { KnobTarget.None, KnobTarget.Master };
         list.AddRange(names.Select(KnobTarget.ForApplication));
 
-        // Update in place so the existing ComboBox selections keep working.
+        // Update in place, so existing ComboBox selections keep working.
         for (int i = Targets.Count - 1; i >= 0; i--)
             if (!list.Contains(Targets[i]))
                 Targets.RemoveAt(i);
@@ -205,7 +230,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             HiddenNames.Add(n);
     }
 
-    private void HideTarget(KnobTarget? target)
+    /// <summary>Hides a target. Called by the button next to each target dropdown.</summary>
+    public void HideTarget(KnobTarget? target)
     {
         if (target is null || target.Kind != TargetKind.Application) return;
         if (_hidden.Add(target.Name))
@@ -236,24 +262,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    private void ToggleCalibration(KnobViewModel? knob)
-    {
-        if (knob is null) return;
-        if (knob.IsRecording)
-        {
-            bool kept = knob.StopCalibration();
-            StatusText = kept
-                ? $"Knob {knob.Index + 1} calibrated ({knob.CalibrationText})"
-                : $"Knob {knob.Index + 1}: range too small, not changed. Turn it fully, then stop.";
-            if (kept) MarkDirty();
-        }
-        else
-        {
-            knob.StartCalibration();
-            StatusText = $"Knob {knob.Index + 1}: turn it slowly from minimum to maximum, then press Stop";
-        }
-    }
-
     private void MarkDirty()
     {
         Dirty = true;
@@ -265,6 +273,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         for (int i = 0; i < Knobs.Count && i < _config.Knobs.Count; i++)
             Knobs[i].ApplyTo(_config.Knobs[i]);
         _config.HiddenApps = _hidden.Names.ToList();
+        _config.Theme = _theme.Name;
 
         _config.Save(_configPath);
         _savedJson = _config.ToJson();
@@ -277,6 +286,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         _config = AppConfig.FromJson(_savedJson);
         _hidden = new HiddenApps(_config.HiddenApps);
+        _theme = ThemePalettes.ByName(_config.Theme);
+        App.SetTheme(_theme);
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedTheme)));
         BuildKnobs();
         RebuildTargets(Array.Empty<string>());
         Dirty = false;

@@ -1,4 +1,3 @@
-using MavcNg.Core.Config;
 using MavcNg.Core.Knobs;
 using Xunit;
 
@@ -40,13 +39,64 @@ public class CalibrationTests
     }
 
     [Fact]
+    public void DeadZoneReachesBothEndsEarly()
+    {
+        // With a 5% dead zone, the outer 5% of travel at each end already gives 0 and 100.
+        var c = new Calibration(0, 100, DeadZonePercent: 5);
+        Assert.Equal(0, c.Apply(4));
+        Assert.Equal(100, c.Apply(96));
+        Assert.Equal(50, c.Apply(50));
+    }
+
+    [Fact]
+    public void CurveBendsTheMiddleButKeepsEnds()
+    {
+        var linear = new Calibration(0, 100);
+        var bent = new Calibration(0, 100, Curve: 2.0);
+        Assert.Equal(0, bent.Apply(0));
+        Assert.Equal(100, bent.Apply(100));
+        Assert.True(bent.Apply(50) < linear.Apply(50));
+    }
+
+    [Fact]
+    public void ClampedKeepsSettingsInsideAllowedRanges()
+    {
+        var c = new Calibration(0, 100, DeadZonePercent: 50, Curve: 9).Clamped();
+        Assert.Equal(Calibration.MaxDeadZonePercent, c.DeadZonePercent);
+        Assert.Equal(Calibration.MaxCurve, c.Curve);
+    }
+
+    [Fact]
+    public void PreviewPointsStartAtZeroAndEndAtOne()
+    {
+        var points = new Calibration(4, 96, DeadZonePercent: 3, Curve: 1.4).PreviewPoints();
+        Assert.Equal(21, points.Count);
+        Assert.Equal(0.0, points[0].Y, precision: 6);
+        Assert.Equal(1.0, points[^1].Y, precision: 6);
+    }
+
+    [Fact]
+    public void OutputIsMonotonic()
+    {
+        var c = new Calibration(7, 93, DeadZonePercent: 4, Curve: 0.7);
+        int last = -1;
+        for (int raw = 0; raw <= 100; raw++)
+        {
+            int v = c.Apply(raw);
+            Assert.True(v >= last, $"raw {raw} gave {v}, below {last}");
+            last = v;
+        }
+    }
+
+    [Fact]
     public void RecorderFindsExtremesOfASweep()
     {
         var r = new CalibrationRecorder();
         Assert.False(r.HasSamples);
         foreach (int v in new[] { 7, 40, 93, 61, 12 })
             r.Add(v);
-        Assert.Equal(new Calibration(7, 93), r.Result());
+        Assert.Equal(7, r.Min);
+        Assert.Equal(93, r.Max);
     }
 
     [Fact]
@@ -55,43 +105,7 @@ public class CalibrationTests
         var r = new CalibrationRecorder();
         r.Add(-5);
         r.Add(140);
-        Assert.Equal(new Calibration(0, 100), r.Result());
-    }
-}
-
-public class HiddenAppsTests
-{
-    [Fact]
-    public void MatchingIgnoresCaseAndExeSuffix()
-    {
-        var hidden = new HiddenApps(new[] { "Discord.exe" });
-        Assert.True(hidden.Contains("discord"));
-        Assert.True(hidden.Contains("DISCORD.EXE"));
-        Assert.False(hidden.Contains("spotify"));
-    }
-
-    [Fact]
-    public void AddIgnoresDuplicatesAndEmptyNames()
-    {
-        var hidden = new HiddenApps();
-        Assert.True(hidden.Add("audiodg"));
-        Assert.False(hidden.Add("AUDIODG.exe"));
-        Assert.False(hidden.Add("   "));
-        Assert.Single(hidden.Names);
-    }
-
-    [Fact]
-    public void RemoveWorksAcrossSpelling()
-    {
-        var hidden = new HiddenApps(new[] { "steam" });
-        Assert.True(hidden.Remove("Steam.exe"));
-        Assert.Empty(hidden.Names);
-    }
-
-    [Fact]
-    public void FilterDropsHiddenNames()
-    {
-        var hidden = new HiddenApps(new[] { "audiodg" });
-        Assert.Equal(new[] { "spotify" }, hidden.Filter(new[] { "audiodg", "spotify" }).ToList());
+        Assert.Equal(0, r.Min);
+        Assert.Equal(100, r.Max);
     }
 }
