@@ -19,6 +19,12 @@ constexpr char SEPARATOR = ',';
 constexpr char FIRST_KNOB = 'A';
 constexpr int MAX_KNOBS = 16;  // 'A'..'P'
 
+/// Identity query sent by the app ("?#") and the reply the firmware sends back.
+/// "V" is not a knob letter, so older tools ignore the reply.
+constexpr char QUERY_IDENTITY = '?';
+constexpr const char* IDENTITY_REPLY = "V,1#";
+constexpr int PROTOCOL_VERSION = 1;
+
 /// Writes one frame into buf (must hold at least 12 bytes). Returns length written.
 inline int encodeFrame(char* buf, int knobIndex, int value) {
     int n = 0;

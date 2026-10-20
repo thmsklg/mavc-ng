@@ -32,6 +32,13 @@ void loop() {
     static uint32_t lastSampleMs = 0;
     static uint32_t lastSendMs = 0;
 
+    // Answer identity queries from the app (used for automatic port detection).
+    while (Serial.available() > 0) {
+        if (Serial.read() == protocol::QUERY_IDENTITY) {
+            Serial.print(protocol::IDENTITY_REPLY);
+        }
+    }
+
     uint32_t now = millis();
     if (now - lastSampleMs < SAMPLE_INTERVAL_MS) {
         return;
