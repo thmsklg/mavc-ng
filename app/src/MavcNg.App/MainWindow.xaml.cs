@@ -50,6 +50,18 @@ public partial class MainWindow : Window
 
     private void SettingsClose_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = false;
 
+    private void CalibrateFromSettings_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModel.SettingsOpen = false;
+        _viewModel.OpenCalibrationFromSettings();
+    }
+
+    private void AddApp_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModel.AddKnownApp(NewAppBox.Text);
+        NewAppBox.Clear();
+    }
+
     private void OpenOverlayPage_Click(object sender, RoutedEventArgs e) => ShowSettingsPage("overlay");
 
     private void BackToMain_Click(object sender, RoutedEventArgs e) => ShowSettingsPage("main");

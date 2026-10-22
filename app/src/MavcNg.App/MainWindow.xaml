@@ -147,6 +147,11 @@
 
         <!-- Knob cards -->
         <ItemsControl Grid.Row="1" ItemsSource="{Binding Knobs}" Margin="12,0,12,0">
+            <ItemsControl.ItemContainerStyle>
+                <Style TargetType="ContentPresenter">
+                    <Setter Property="VerticalAlignment" Value="Top" />
+                </Style>
+            </ItemsControl.ItemContainerStyle>
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <UniformGrid Rows="1" />
@@ -200,22 +205,12 @@
                                 <DockPanel>
                                     <TextBlock Text="CONTROLS" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}"
                                                VerticalAlignment="Center" />
-                                    <Button DockPanel.Dock="Right" Content="Hide app" FontSize="11" Padding="8,3" MinWidth="0"
-                                            Background="{DynamicResource BrushTrack}" BorderThickness="0"
-                                            ToolTip="Hide the selected app from every list. You can show it again in Settings, under Apps."
-                                            Command="{Binding DataContext.HideTargetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                            CommandParameter="{Binding SelectedTarget}" HorizontalAlignment="Right" />
+                                    
                                 </DockPanel>
                                 <ComboBox Margin="0,6,0,0" FontSize="14" FontWeight="SemiBold"
                                           ToolTip="Choose the app, the device or the function this knob controls"
                                           ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedTarget, Mode=TwoWay}" />
                             </StackPanel>
-
-                            <!-- Calibration -->
-                            <Button Grid.Row="4" Content="Calibrate…" Margin="0,12,0,0" HorizontalAlignment="Stretch" Padding="10,8"
-                                    ToolTip="Measure this knob's range and make it feel like the others"
-                                    Command="{Binding DataContext.CalibrateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                    CommandParameter="{Binding}" />
                         </Grid>
                     </Border>
                 </DataTemplate>
@@ -300,22 +295,26 @@
                                 <Button Content="Overlay appearance  ›" Margin="0,12,0,0" HorizontalAlignment="Stretch" Padding="10,8"
                                         ToolTip="Style, position, size, and what is shown"
                                         Click="OpenOverlayPage_Click" />
+                                <TextBlock Text="CALIBRATION" Style="{StaticResource SettingsHeading}" />
+                                <Button Content="Calibrate knobs…" HorizontalAlignment="Stretch" Padding="10,8"
+                                        ToolTip="Measure each knob's range and set its dead zone and curve"
+                                        Click="CalibrateFromSettings_Click" />
 
                                 <TextBlock Text="APPS" Style="{StaticResource SettingsHeading}" />
-                                <TextBlock Text="Switch an app off to hide it from every list. Apps you have used appear here."
+                                <TextBlock Text="Choose an app to show or hide it in the target lists. Every app that has played sound is remembered here."
                                            Style="{StaticResource Hint}" Margin="0,0,0,8" />
-                                <ItemsControl ItemsSource="{Binding AppEntries}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <ToggleButton Style="{StaticResource Switch}" Content="{Binding Name}"
-                                                          ToolTip="On: shown in the lists. Off: hidden everywhere."
-                                                          IsChecked="{Binding Visible}" Margin="0,0,0,8" HorizontalAlignment="Left" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <TextBlock Text="An app appears here once it has played sound. Press Refresh if one is missing."
-                                           Style="{StaticResource Hint}" />
-                                <Button Content="Refresh" Margin="0,4,0,0" HorizontalAlignment="Left" Padding="14,6"
+                                <ComboBox ItemsSource="{Binding AppEntries}" DisplayMemberPath="Name"
+                                          SelectedItem="{Binding SelectedAppEntry, Mode=TwoWay}"
+                                          ToolTip="Pick an app to change how it is listed" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Shown in the target lists" Margin="0,10,0,0"
+                                              IsChecked="{Binding SelectedAppEntry.Visible}"
+                                              ToolTip="Off: the app is hidden from every target list" />
+                                <TextBlock Text="Add an app by its process name" Style="{StaticResource Hint}" Margin="0,14,0,6" />
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Add" Margin="8,0,0,0" MinWidth="0" Padding="14,8" Click="AddApp_Click" />
+                                    <TextBox x:Name="NewAppBox" ToolTip="For example Discord, or Discord.exe" />
+                                </DockPanel>
+                                <Button Content="Refresh" Margin="0,10,0,0" HorizontalAlignment="Left" Padding="14,6"
                                         ToolTip="Look for apps that are playing sound now"
                                         Command="{Binding RefreshAppsCommand}" />
 

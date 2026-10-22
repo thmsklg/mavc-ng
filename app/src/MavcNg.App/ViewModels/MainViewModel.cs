@@ -290,6 +290,33 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         set { if (value == _settingsPage) return; _settingsPage = value; Changed(nameof(SettingsPage)); }
     }
 
+    /// <summary>The app picked in the settings dropdown. Its switch decides whether it appears in the target lists.</summary>
+    private AppEntry? _selectedApp;
+
+    public AppEntry? SelectedAppEntry
+    {
+        get => _selectedApp;
+        set { if (ReferenceEquals(value, _selectedApp)) return; _selectedApp = value; Changed(nameof(SelectedAppEntry)); }
+    }
+
+    /// <summary>Adds an app by name, so it can be set up before it has ever played sound.</summary>
+    public void AddKnownApp(string name)
+    {
+        string n = name.Trim();
+        if (n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) n = n[..^4];
+        if (n.Length == 0 || _known.Contains(n)) return;
+        _known.Add(n);
+        MarkDirty();
+        RebuildTargets(Array.Empty<string>());
+        SelectedAppEntry = AppEntries.FirstOrDefault(a => string.Equals(a.Name, n, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Opens the calibration tool from the settings, on the first knob.</summary>
+    public void OpenCalibrationFromSettings()
+    {
+        if (Knobs.Count > 0) CalibrationRequested?.Invoke(this, Knobs[0]);
+    }
+
     /// <summary>One row per app: the switch decides whether it appears in the target lists.</summary>
     public ObservableCollection<AppEntry> AppEntries { get; } = new();
 
