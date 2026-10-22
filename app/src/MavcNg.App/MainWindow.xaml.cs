@@ -39,7 +39,7 @@ public partial class MainWindow : Window
             var content = (FrameworkElement)Content;
             content.Measure(new System.Windows.Size(ActualWidth, double.PositiveInfinity));
             double frame = ActualHeight - content.ActualHeight;   // title bar and borders
-            MinHeight = content.DesiredSize.Height + frame;
+            MinHeight = Math.Max(390, content.DesiredSize.Height + frame);
             SizeToContent = SizeToContent.Manual;
             Height = Math.Max(Height, MinHeight);
         };
