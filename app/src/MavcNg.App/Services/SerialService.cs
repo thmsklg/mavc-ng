@@ -50,6 +50,8 @@ public sealed class SerialService : IDisposable
                 {
                     using var serial = Open(port, _baudRate);
                     StatusChanged?.Invoke($"Connected to {port}", true);
+                    // Ask the board to send every knob's current position, so the app starts in sync.
+                    serial.Write("?#");
                     ReadUntilClosed(serial);
                 }
             }

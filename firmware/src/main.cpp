@@ -39,6 +39,11 @@ void loop() {
     while (Serial.available() > 0) {
         if (Serial.read() == protocol::QUERY_IDENTITY) {
             Serial.print(protocol::IDENTITY_REPLY);
+            // A newly connected app has no values yet: send every knob's current position again.
+            for (int i = 0; i < KNOB_COUNT; i++) {
+                lastSent[i] = -1;
+                locks[i] = TemporalLock(2, 2000);
+            }
         }
     }
 
