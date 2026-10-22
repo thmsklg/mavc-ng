@@ -30,6 +30,8 @@
         <!-- Rounded button: accent for primary actions, surface for everything else -->
         <Style x:Key="ButtonBase" TargetType="Button">
             <Setter Property="Background" Value="{DynamicResource BrushTrack}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BrushMuted}" />
+            <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="16,9" />
@@ -146,7 +148,7 @@
                                    MinWidth="{TemplateBinding ActualWidth}" Focusable="False">
                                 <Border Background="{DynamicResource BrushSurface}" CornerRadius="10" Padding="4"
                                         BorderThickness="1" BorderBrush="{DynamicResource BrushTrack}" Margin="0,4,0,0">
-                                    <ScrollViewer MaxHeight="280" VerticalScrollBarVisibility="Auto">
+                                    <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto">
                                         <ItemsPresenter />
                                     </ScrollViewer>
                                 </Border>
