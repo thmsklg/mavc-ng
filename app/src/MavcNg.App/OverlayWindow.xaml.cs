@@ -45,10 +45,10 @@ public partial class OverlayWindow : Window
 
     /// <summary>Shows a knob level in the chosen corner and style, and hides again after the delay.</summary>
     public void ShowLevel(int knobNumber, int level, string corner, string style, double hideSeconds,
-        bool needle = true, bool number = true, bool background = true, string size = "medium")
+        bool needle = true, bool number = true, bool background = true, string size = "medium", double opacity = 0.6)
     {
         ApplyStyle(style);
-        ApplyParts(needle, number, background, size);
+        ApplyParts(needle, number, background, size, opacity);
         TitleText.Text = $"Knob {knobNumber}";
         LevelText.Text = $"{level}%";
         LevelBar.Value = level;
@@ -65,14 +65,14 @@ public partial class OverlayWindow : Window
     }
 
     /// <summary>Needle, number, background and size, as chosen in the settings.</summary>
-    private void ApplyParts(bool needle, bool number, bool background, string size)
+    private void ApplyParts(bool needle, bool number, bool background, string size, double opacity)
     {
         if (PointerPath.Visibility == Visibility.Visible)
             PointerPath.Visibility = needle ? Visibility.Visible : Visibility.Collapsed;
         if (DialText.Visibility == Visibility.Visible)
             DialText.Visibility = number ? Visibility.Visible : Visibility.Collapsed;
         Card.Background = background
-            ? new SolidColorBrush(Color.FromArgb(0xE6, 0x20, 0x20, 0x20))
+            ? new SolidColorBrush(Color.FromArgb((byte)(Math.Clamp(opacity, 0.2, 1.0) * 255), 0x20, 0x20, 0x20))
             : Brushes.Transparent;
         Card.BorderThickness = background ? new Thickness(1) : new Thickness(0);
         double scale = size switch { "small" => 0.55, "large" => 1.1, _ => 0.8 };

@@ -354,6 +354,12 @@
                                 <ToggleButton Style="{StaticResource Switch}" Content="Dark background" IsChecked="{Binding OverlayBackground}"
                                               ToolTip="Off: only the dial itself is drawn, on the desktop" HorizontalAlignment="Left" />
 
+                                <TextBlock Text="BACKGROUND OPACITY" Style="{StaticResource SettingsHeading}" />
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4"
+                                           Text="{Binding OverlayOpacity, StringFormat='Opacity {0:P0}'}" />
+                                <Slider Minimum="0.2" Maximum="1" Value="{Binding OverlayOpacity, Mode=TwoWay}"
+                                        ToolTip="0% is almost clear, 100% is solid" />
+
                                 <TextBlock Text="SIZE" Style="{StaticResource SettingsHeading}" />
                                 <ComboBox ItemsSource="{Binding OverlaySizes}" SelectedValue="{Binding OverlaySize, Mode=TwoWay}"
                                           SelectedValuePath="Name" DisplayMemberPath="Label" ToolTip="How big the overlay is on screen" />

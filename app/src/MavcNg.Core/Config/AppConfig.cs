@@ -94,6 +94,9 @@ public sealed class AppConfig
 
     public string OverlaySize { get; set; } = "small";
 
+    /// <summary>Opacity of the overlay's dark background, 0.2 (almost clear) to 1 (solid).</summary>
+    public double OverlayOpacity { get; set; } = 0.6;
+
     /// <summary>Seconds the overlay stays visible after the last change.</summary>
     public double OverlayHideSeconds { get; set; } = 1.5;
 

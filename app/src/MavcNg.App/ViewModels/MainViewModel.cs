@@ -81,7 +81,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private bool _ovNeedle = true;
     private bool _ovNumber = true;
     private bool _ovBackground = true;
-    private string _ovSize = "medium";
+    private string _ovSize = "small";
+    private double _ovOpacity = 0.6;
     private string _settingsPage = "main";
     private ThemePalettes.Mode _mode = ThemePalettes.FollowSystem;
     private ThemePalettes.Accent _accent = ThemePalettes.Green;
@@ -108,6 +109,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovNumber = _config.OverlayNumber;
         _ovBackground = _config.OverlayBackground;
         _ovSize = _config.OverlaySize;
+        _ovOpacity = _config.OverlayOpacity;
 
         Targets.Add(KnobTarget.None);
         Targets.Add(KnobTarget.Master);
@@ -266,6 +268,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public bool OverlayBackground { get => _ovBackground; set { if (value == _ovBackground) return; _ovBackground = value; Changed(nameof(OverlayBackground)); MarkDirty(); } }
 
     public string OverlaySize { get => _ovSize; set { if (value == _ovSize) return; _ovSize = value; Changed(nameof(OverlaySize)); MarkDirty(); } }
+
+    /// <summary>Opacity of the overlay's dark background.</summary>
+    public double OverlayOpacity { get => _ovOpacity; set { if (Math.Abs(value - _ovOpacity) < 0.01) return; _ovOpacity = value; Changed(nameof(OverlayOpacity)); MarkDirty(); } }
 
     public IReadOnlyList<Choice> OverlaySizes { get; } = new[]
     {
@@ -523,6 +528,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.OverlayNumber = _ovNumber;
         _config.OverlayBackground = _ovBackground;
         _config.OverlaySize = _ovSize;
+        _config.OverlayOpacity = _ovOpacity;
         _config.Theme = _mode.Name;
         _config.Accent = _accent.Name;
 
@@ -550,6 +556,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovNumber = _config.OverlayNumber;
         _ovBackground = _config.OverlayBackground;
         _ovSize = _config.OverlaySize;
+        _ovOpacity = _config.OverlayOpacity;
+        Changed(nameof(OverlayOpacity));
         Changed(nameof(OverlayNeedle));
         Changed(nameof(OverlayNumber));
         Changed(nameof(OverlayBackground));
