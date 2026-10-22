@@ -475,7 +475,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             .Select(t => t.Name);
 
         foreach (string a in apps) _known.Add(a);
-        var names = _hidden.Filter(apps.Concat(needed).Concat(_known))
+        var names = apps.Concat(needed).Concat(_known)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
 
@@ -556,9 +556,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>The app names that have their own knob. Other apps skips these.</summary>
     private void RefreshClaimed()
     {
+        // Other apps leaves alone: apps with their own knob, and apps on the ignore list.
         _claimed = Knobs.Select(k => k.SelectedTarget)
             .Where(t => t.Kind == TargetKind.Application)
             .Select(t => t.Name)
+            .Concat(_hidden.Names)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
