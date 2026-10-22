@@ -4,15 +4,15 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False" Focusable="False"
         IsHitTestVisible="False" SizeToContent="WidthAndHeight" ResizeMode="NoResize">
-    <Border x:Name="Card" Background="#E6202020" CornerRadius="16" Padding="14" Margin="10">
+    <Border x:Name="Card" Background="#E6202020" CornerRadius="14" Padding="10" Margin="6" BorderBrush="#33FFFFFF">
         <StackPanel>
             <!-- Dial and ring: a potentiometer arc with the percentage in the middle -->
-            <Grid x:Name="DialPanel" Width="128" Height="128">
+            <Grid x:Name="DialPanel" Width="112" Height="112">
                 <Path x:Name="TrackPath" Stroke="#44FFFFFF" StrokeThickness="9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                 <Path x:Name="ValuePath" Stroke="#7DAE5C" StrokeThickness="9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                 <Path x:Name="PointerPath" Stroke="#FFFFFF" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                 <TextBlock x:Name="DialText" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontSize="26" FontWeight="SemiBold" Foreground="White" />
+                           FontSize="22" FontWeight="SemiBold" Foreground="White" />
             </Grid>
 
             <!-- Percentage and bar styles -->

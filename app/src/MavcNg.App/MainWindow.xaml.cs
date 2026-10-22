@@ -22,7 +22,8 @@ public partial class MainWindow : Window
         _viewModel.LevelShown += (_, e) =>
         {
             if (!_viewModel.ShowOverlay) return;
-            _overlay.ShowLevel(e.Knob + 1, e.Level, _viewModel.OverlayCorner, _viewModel.OverlayStyle, _viewModel.OverlayHideSeconds);
+            _overlay.ShowLevel(e.Knob + 1, e.Level, _viewModel.OverlayCorner, _viewModel.OverlayStyle, _viewModel.OverlayHideSeconds,
+                _viewModel.OverlayNeedle, _viewModel.OverlayNumber, _viewModel.OverlayBackground, _viewModel.OverlaySize);
         };
 
         _viewModel.PropertyChanged += OnViewModelChanged;
@@ -39,12 +40,26 @@ public partial class MainWindow : Window
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.SettingsOpen))
+        {
             SettingsLayer.Visibility = _viewModel.SettingsOpen ? Visibility.Visible : Visibility.Collapsed;
+            if (!_viewModel.SettingsOpen) ShowSettingsPage("main");
+        }
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = true;
 
     private void SettingsClose_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = false;
+
+    private void OpenOverlayPage_Click(object sender, RoutedEventArgs e) => ShowSettingsPage("overlay");
+
+    private void BackToMain_Click(object sender, RoutedEventArgs e) => ShowSettingsPage("main");
+
+    /// <summary>Slides between the main settings page and a sub-page inside the drawer.</summary>
+    private void ShowSettingsPage(string page)
+    {
+        MainPage.Visibility = page == "main" ? Visibility.Visible : Visibility.Collapsed;
+        OverlayPage.Visibility = page == "overlay" ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     /// <summary>A click on the dimmed area outside the drawer closes it.</summary>
     protected override void OnPreviewMouseDown(MouseButtonEventArgs e)
@@ -59,18 +74,6 @@ public partial class MainWindow : Window
         if (Drawer.ActualWidth <= 0) return false;
         var point = e.GetPosition(Drawer);
         return point.X < 0 || point.Y < 0 || point.X > Drawer.ActualWidth || point.Y > Drawer.ActualHeight;
-    }
-
-    private void ShowSelected_Click(object sender, RoutedEventArgs e)
-    {
-        var names = HiddenList.SelectedItems.Cast<string>().ToList();
-        _viewModel.UnhideNames(names);
-    }
-
-    private void HideTyped_Click(object sender, RoutedEventArgs e)
-    {
-        _viewModel.AddHidden(NewHiddenBox.Text);
-        NewHiddenBox.Clear();
     }
 
     /// <summary>Opens the calibration tool for one knob, or brings it forward if it is already open.</summary>

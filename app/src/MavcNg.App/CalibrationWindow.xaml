@@ -73,13 +73,13 @@
                 <!-- Sweep controls -->
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,4,0,0">
                     <Button x:Name="SweepButton" Style="{StaticResource PrimaryButton}" Content="Start sweep" MinWidth="130" Click="Sweep_Click" />
-                    <TextBlock x:Name="RangeText" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    <TextBlock x:Name="RangeText" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap" />
                 </StackPanel>
 
                 <!-- Preview of the mapping -->
                 <TextBlock DockPanel.Dock="Top" Text="RESPONSE" Style="{StaticResource Label}" />
                 <Border Background="{DynamicResource BrushTrack}" CornerRadius="10" Margin="0,0,0,0">
-                    <Canvas x:Name="PreviewCanvas" Height="180" ClipToBounds="True" Margin="10" />
+                    <Viewbox Stretch="Uniform" Margin="10"><Canvas x:Name="PreviewCanvas" Width="300" Height="180" ClipToBounds="True" /></Viewbox>
                 </Border>
             </DockPanel>
         </Border>

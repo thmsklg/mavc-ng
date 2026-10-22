@@ -29,7 +29,7 @@
 
         <!-- Rounded button: accent for primary actions, surface for everything else -->
         <Style x:Key="ButtonBase" TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource BrushSurface}" />
+            <Setter Property="Background" Value="{DynamicResource BrushTrack}" />
             <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="16,9" />

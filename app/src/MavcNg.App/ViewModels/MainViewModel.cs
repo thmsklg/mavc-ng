@@ -14,6 +14,36 @@ using MavcNg.Core.Protocol;
 
 namespace MavcNg.App.ViewModels;
 
+/// <summary>One app in the settings list, with a switch for whether it is shown in the target lists.</summary>
+public sealed class AppEntry : INotifyPropertyChanged
+{
+    private readonly Action<string, bool> _onChange;
+    private bool _visible;
+
+    public AppEntry(string name, bool visible, Action<string, bool> onChange)
+    {
+        Name = name;
+        _visible = visible;
+        _onChange = onChange;
+    }
+
+    public string Name { get; }
+
+    public bool Visible
+    {
+        get => _visible;
+        set
+        {
+            if (value == _visible) return;
+            _visible = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Visible)));
+            _onChange(Name, value);
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+}
+
 /// <summary>A value with a readable label, for dropdowns.</summary>
 public sealed record Choice(string Name, string Label)
 {
@@ -48,6 +78,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private string _overlayCorner = "BottomRight";
     private double _overlayHide = 1.5;
     private bool _settingsOpen;
+    private bool _ovNeedle = true;
+    private bool _ovNumber = true;
+    private bool _ovBackground = true;
+    private string _ovSize = "medium";
+    private string _settingsPage = "main";
     private ThemePalettes.Mode _mode = ThemePalettes.FollowSystem;
     private ThemePalettes.Accent _accent = ThemePalettes.Green;
 
@@ -69,6 +104,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _overlayStyle = _config.OverlayStyle;
         _overlayCorner = _config.OverlayCorner;
         _overlayHide = _config.OverlayHideSeconds;
+        _ovNeedle = _config.OverlayNeedle;
+        _ovNumber = _config.OverlayNumber;
+        _ovBackground = _config.OverlayBackground;
+        _ovSize = _config.OverlaySize;
 
         Targets.Add(KnobTarget.None);
         Targets.Add(KnobTarget.Master);
@@ -219,6 +258,31 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         get => _overlayHide;
         set { if (Math.Abs(value - _overlayHide) < 0.01) return; _overlayHide = value; Changed(nameof(OverlayHideSeconds)); MarkDirty(); }
     }
+
+    public bool OverlayNeedle { get => _ovNeedle; set { if (value == _ovNeedle) return; _ovNeedle = value; Changed(nameof(OverlayNeedle)); MarkDirty(); } }
+
+    public bool OverlayNumber { get => _ovNumber; set { if (value == _ovNumber) return; _ovNumber = value; Changed(nameof(OverlayNumber)); MarkDirty(); } }
+
+    public bool OverlayBackground { get => _ovBackground; set { if (value == _ovBackground) return; _ovBackground = value; Changed(nameof(OverlayBackground)); MarkDirty(); } }
+
+    public string OverlaySize { get => _ovSize; set { if (value == _ovSize) return; _ovSize = value; Changed(nameof(OverlaySize)); MarkDirty(); } }
+
+    public IReadOnlyList<Choice> OverlaySizes { get; } = new[]
+    {
+        new Choice("small", "Small"),
+        new Choice("medium", "Medium"),
+        new Choice("large", "Large"),
+    };
+
+    /// <summary>Which page the settings drawer shows: "main" or "overlay". Opening a page slides it in from the drawer.</summary>
+    public string SettingsPage
+    {
+        get => _settingsPage;
+        set { if (value == _settingsPage) return; _settingsPage = value; Changed(nameof(SettingsPage)); }
+    }
+
+    /// <summary>One row per app: the switch decides whether it appears in the target lists.</summary>
+    public ObservableCollection<AppEntry> AppEntries { get; } = new();
 
     /// <summary>Whether the settings drawer is open. It is not a setting, so it never marks changes.</summary>
     public bool SettingsOpen
@@ -375,6 +439,25 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         HiddenNames.Clear();
         foreach (string n in _hidden.Names.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
             HiddenNames.Add(n);
+
+        var all = _known.Concat(Knobs.Select(k => k.SelectedTarget)
+                .Where(t => t.Kind == TargetKind.Application).Select(t => t.Name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        AppEntries.Clear();
+        foreach (string name in all)
+            AppEntries.Add(new AppEntry(name, !_hidden.Contains(name), OnAppVisibilityChanged));
+    }
+
+    /// <summary>The switch in the settings: on means the app is listed, off means it is hidden everywhere.</summary>
+    private void OnAppVisibilityChanged(string name, bool visible)
+    {
+        if (visible) _hidden.Remove(name);
+        else _hidden.Add(name);
+        MarkDirty();
+        RebuildTargets(Array.Empty<string>());
     }
 
     /// <summary>Hides a target. Called by the button next to each target dropdown.</summary>
@@ -436,6 +519,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.OverlayStyle = _overlayStyle;
         _config.OverlayCorner = _overlayCorner;
         _config.OverlayHideSeconds = _overlayHide;
+        _config.OverlayNeedle = _ovNeedle;
+        _config.OverlayNumber = _ovNumber;
+        _config.OverlayBackground = _ovBackground;
+        _config.OverlaySize = _ovSize;
         _config.Theme = _mode.Name;
         _config.Accent = _accent.Name;
 
@@ -459,6 +546,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _overlayStyle = _config.OverlayStyle;
         _overlayCorner = _config.OverlayCorner;
         _overlayHide = _config.OverlayHideSeconds;
+        _ovNeedle = _config.OverlayNeedle;
+        _ovNumber = _config.OverlayNumber;
+        _ovBackground = _config.OverlayBackground;
+        _ovSize = _config.OverlaySize;
+        Changed(nameof(OverlayNeedle));
+        Changed(nameof(OverlayNumber));
+        Changed(nameof(OverlayBackground));
+        Changed(nameof(OverlaySize));
         _known.Clear();
         foreach (string known in _config.KnownApps) _known.Add(known);
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReverseKnobOrder)));

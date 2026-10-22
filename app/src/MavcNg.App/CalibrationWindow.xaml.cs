@@ -35,7 +35,6 @@ public partial class CalibrationWindow : Window
         _timer.Tick += (_, _) => Refresh();
         Loaded += (_, _) => _timer.Start();
         Closed += (_, _) => _timer.Stop();
-        PreviewCanvas.SizeChanged += (_, _) => DrawPreview();
 
         ShowFor(knob);
     }
@@ -158,8 +157,9 @@ public partial class CalibrationWindow : Window
     {
         if (_knob is null) return;
 
-        double w = PreviewCanvas.ActualWidth > 0 ? PreviewCanvas.ActualWidth : 300;
-        double h = PreviewCanvas.ActualHeight > 0 ? PreviewCanvas.ActualHeight : 180;
+        // The canvas always has a fixed 300 x 180 drawing area; the Viewbox scales it to fit.
+        const double w = 300;
+        const double h = 180;
         PreviewCanvas.Children.Clear();
 
         var diagonal = new Line

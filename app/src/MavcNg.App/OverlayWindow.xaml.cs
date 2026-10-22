@@ -1,6 +1,11 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+
+// WinForms is imported implicitly; these names exist in both libraries.
+using Color = System.Windows.Media.Color;
+using Brushes = System.Windows.Media.Brushes;
+using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 
@@ -39,9 +44,11 @@ public partial class OverlayWindow : Window
     }
 
     /// <summary>Shows a knob level in the chosen corner and style, and hides again after the delay.</summary>
-    public void ShowLevel(int knobNumber, int level, string corner, string style, double hideSeconds)
+    public void ShowLevel(int knobNumber, int level, string corner, string style, double hideSeconds,
+        bool needle = true, bool number = true, bool background = true, string size = "medium")
     {
         ApplyStyle(style);
+        ApplyParts(needle, number, background, size);
         TitleText.Text = $"Knob {knobNumber}";
         LevelText.Text = $"{level}%";
         LevelBar.Value = level;
@@ -55,6 +62,21 @@ public partial class OverlayWindow : Window
         _hideTimer.Interval = TimeSpan.FromSeconds(Math.Max(0.5, hideSeconds));
         _hideTimer.Stop();
         _hideTimer.Start();
+    }
+
+    /// <summary>Needle, number, background and size, as chosen in the settings.</summary>
+    private void ApplyParts(bool needle, bool number, bool background, string size)
+    {
+        if (PointerPath.Visibility == Visibility.Visible)
+            PointerPath.Visibility = needle ? Visibility.Visible : Visibility.Collapsed;
+        if (DialText.Visibility == Visibility.Visible)
+            DialText.Visibility = number ? Visibility.Visible : Visibility.Collapsed;
+        Card.Background = background
+            ? new SolidColorBrush(Color.FromArgb(0xE6, 0x20, 0x20, 0x20))
+            : Brushes.Transparent;
+        Card.BorderThickness = background ? new Thickness(1) : new Thickness(0);
+        double scale = size switch { "small" => 0.7, "large" => 1.35, _ => 1.0 };
+        Card.LayoutTransform = new ScaleTransform(scale, scale);
     }
 
     /// <summary>Shows only the parts the style asks for.</summary>
