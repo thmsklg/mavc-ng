@@ -27,6 +27,13 @@ public partial class MainWindow : Window
         };
 
         _viewModel.PropertyChanged += OnViewModelChanged;
+        // Fit the window to its content once it has loaded, so no empty area is left below the cards.
+        Loaded += (_, _) =>
+        {
+            SizeToContent = SizeToContent.Manual;
+            Height = double.NaN;
+            SizeToContent = SizeToContent.Height;
+        };
         Closing += OnClosing;
         Closed += (_, _) =>
         {
