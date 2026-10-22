@@ -53,6 +53,7 @@ public partial class OverlayWindow : Window
         LevelText.Text = $"{level}%";
         LevelBar.Value = level;
         DialText.Text = $"{level}";
+        CentreNumber();
         ValuePath.Data = Arc(level);
         PointerPath.Data = Pointer(level);
 
@@ -62,6 +63,14 @@ public partial class OverlayWindow : Window
         _hideTimer.Interval = TimeSpan.FromSeconds(Math.Max(0.5, hideSeconds));
         _hideTimer.Stop();
         _hideTimer.Start();
+    }
+
+    /// <summary>Puts the number exactly in the middle of the dial, using its measured size.</summary>
+    private void CentreNumber()
+    {
+        DialText.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var size = DialText.DesiredSize;
+        DialText.Margin = new Thickness(Center - size.Width / 2, Center - size.Height / 2, 0, 0);
     }
 
     /// <summary>Needle, number, background and size, as chosen in the settings.</summary>
