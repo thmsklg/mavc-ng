@@ -28,6 +28,7 @@ public partial class MainWindow : Window
         };
 
         _viewModel.PropertyChanged += OnViewModelChanged;
+        _viewModel.PropertyChanged += OnViewModelChanged;
         // Fit the window to its content once it has loaded, so no empty area is left below the cards.
         Loaded += (_, _) =>
         {
@@ -43,7 +44,8 @@ public partial class MainWindow : Window
             SizeToContent = SizeToContent.Manual;
             Height = Math.Max(Height, MinHeight);
         };
-        SizeChanged += (_, _) => { if (IsLoaded && ActualHeight < MinHeight) Height = MinHeight; };
+        // Open at exactly the size the content needs, and never smaller than that.
+        Loaded += (_, _) => FitToContent();
         Closing += OnClosing;
         Closed += (_, _) =>
         {
@@ -54,6 +56,23 @@ public partial class MainWindow : Window
     }
 
     /// <summary>The settings drawer is shown or hidden by the view model's SettingsOpen flag.</summary>
+    /// <summary>Sizes the window to its content: the smallest size that shows everything, opened at that size.</summary>
+    private void FitToContent()
+    {
+        if (Content is not FrameworkElement content) return;
+        content.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        var need = content.DesiredSize;
+        UpdateLayout();
+        double chromeW = ActualWidth - content.ActualWidth;      // window borders
+        double chromeH = ActualHeight - content.ActualHeight;    // title bar and borders
+
+        SizeToContent = SizeToContent.Manual;
+        MinWidth = need.Width + chromeW;
+        MinHeight = need.Height + chromeH;
+        Width = MinWidth;
+        Height = MinHeight;
+    }
+
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.SettingsOpen))
