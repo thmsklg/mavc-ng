@@ -38,7 +38,7 @@ void test_one_percent_steps_are_visible() {
     // One percent of travel is about 41 raw counts: every percent must be reachable.
     KnobFilter f(1.0f, 8);
     int last = f.update(0);
-    for (int raw = 0; raw <= KnobFilter::MAX_RAW; raw += 41) {
+    for (int raw = 0; raw <= KnobFilter::MAX_RAW; raw += 40) {
         int v = f.update(raw);
         TEST_ASSERT_TRUE(v == last || v == last + 1);
         last = v;

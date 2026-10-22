@@ -43,7 +43,8 @@ public:
 
     /// Linear map of a raw value to OUT_MIN..OUT_MAX.
     static int map(int raw) {
-        int v = (raw * (OUT_MAX - OUT_MIN)) / MAX_RAW + OUT_MIN;
+        // Scaled by 101 so the top ~1% of the ADC range reaches 100: a real pot never reads full scale.
+        int v = (raw * (OUT_MAX - OUT_MIN + 1)) / MAX_RAW + OUT_MIN;
         if (v < OUT_MIN) v = OUT_MIN;
         if (v > OUT_MAX) v = OUT_MAX;
         return v;
