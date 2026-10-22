@@ -354,6 +354,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void BuildKnobs()
     {
+        _suppressDirty++;
+        try { BuildKnobsCore(); }
+        finally { _suppressDirty--; }
+    }
+
+    private void BuildKnobsCore()
+    {
         Knobs.Clear();
         for (int i = 0; i < _config.Knobs.Count; i++)
         {
@@ -412,6 +419,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     private void RebuildTargets(IReadOnlyList<string> apps)
+    {
+        _suppressDirty++;
+        try { RebuildTargetsCore(apps); }
+        finally { _suppressDirty--; }
+    }
+
+    private void RebuildTargetsCore(IReadOnlyList<string> apps)
     {
         // Keep saved targets visible even when their app is not running right now.
         var needed = Knobs.Select(k => k.SelectedTarget)
@@ -506,8 +520,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>While the lists are rebuilt or the knobs are loaded, the UI changes things by itself. Those are not user edits.</summary>
+    private int _suppressDirty;
+
     private void MarkDirty()
     {
+        if (_suppressDirty > 0) return;
         RefreshClaimed();
         Dirty = true;
         CommandManager.InvalidateRequerySuggested();
