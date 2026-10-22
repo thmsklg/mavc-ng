@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using MavcNg.App.ViewModels;
 
@@ -33,7 +34,16 @@ public partial class MainWindow : Window
             SizeToContent = SizeToContent.Manual;
             Height = double.NaN;
             SizeToContent = SizeToContent.Height;
+            // Never shorter than the cards: squashing the window must not cut them off.
+            UpdateLayout();
+            var content = (FrameworkElement)Content;
+            content.Measure(new System.Windows.Size(ActualWidth, double.PositiveInfinity));
+            double frame = ActualHeight - content.ActualHeight;   // title bar and borders
+            MinHeight = content.DesiredSize.Height + frame;
+            SizeToContent = SizeToContent.Manual;
+            Height = Math.Max(Height, MinHeight);
         };
+        SizeChanged += (_, _) => { if (IsLoaded && ActualHeight < MinHeight) Height = MinHeight; };
         Closing += OnClosing;
         Closed += (_, _) =>
         {
