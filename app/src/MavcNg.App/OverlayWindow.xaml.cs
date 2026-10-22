@@ -106,7 +106,7 @@ public partial class OverlayWindow : Window
         DialText.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         Size size = DialText.DesiredSize;
         Canvas.SetLeft(DialText, Center - size.Width / 2);
-        Canvas.SetTop(DialText, Center - size.Height / 2 - 4);  // optically centred: digits sit low in their line box
+        Canvas.SetTop(DialText, Center - size.Height / 2 - 2);  // optically centred: digits sit low in their line box
     }
 
     /// <summary>Moves the white dot onto the arc at the current level.</summary>
