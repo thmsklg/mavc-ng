@@ -435,10 +435,15 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             float volume = KnobMath.ToVolume(level, knob.Reverse);
             try
             {
-                _mixer.Apply(knob.SelectedTarget, volume, _claimed);
+                int changed = _mixer.Apply(knob.SelectedTarget, volume, _claimed);
+                if (changed == 0 && knob.SelectedTarget.Kind != TargetKind.None)
+                    Services.MixerLog.Throttled($"nochange{knob.Index}",
+                        $"knob {knob.Index + 1}: '{knob.SelectedTarget}' has no audio session to change right now",
+                        TimeSpan.FromSeconds(5));
             }
             catch (Exception ex)
             {
+                Services.MixerLog.Throttled($"err{knob.Index}", $"knob {knob.Index + 1}: audio error {ex}", TimeSpan.FromSeconds(5));
                 Post(() => StatusText = $"Audio error: {ex.Message}");
             }
         }
