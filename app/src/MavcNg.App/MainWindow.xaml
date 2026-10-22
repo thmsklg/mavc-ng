@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:MavcNg.App"
         Title="MAVC-NG"
         Width="1080" MinWidth="860"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="Manual">
 
     <Window.Resources>
         <!-- Thin scrollbars, so they never crowd the content -->
@@ -190,6 +190,7 @@
                             <TextBlock Text="SETS THE VOLUME OF" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}"
                                        Margin="0,16,0,6" ToolTip="Choose the app, the device or a function that this knob controls" />
                             <local:TargetButton HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,9" FontSize="14" FontWeight="SemiBold"
+                                                Background="{DynamicResource BrushSurfaceHover}" Foreground="{DynamicResource BrushText}" BorderBrush="{DynamicResource BrushMuted}" BorderThickness="1"
                                                 Content="{Binding SelectedTarget}" ToolTip="Click to choose what this knob controls" />
                         </StackPanel>
                     </Border>

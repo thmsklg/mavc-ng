@@ -71,6 +71,11 @@ public partial class MainWindow : Window
         MinHeight = need.Height + chromeH;
         Width = MinWidth;
         Height = MinHeight;
+
+        // Centred on the main screen, near the top, so it never opens off-screen.
+        var area = SystemParameters.WorkArea;
+        Left = area.Left + (area.Width - Width) / 2;
+        Top = area.Top + 60;
     }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
