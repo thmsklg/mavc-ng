@@ -79,6 +79,12 @@ public sealed class AppConfig
     /// <summary>Overlay corner: "TopLeft", "TopRight", "BottomLeft" or "BottomRight".</summary>
     public string OverlayCorner { get; set; } = "BottomRight";
 
+    /// <summary>
+    /// What the overlay shows: "dial" (a potentiometer arc with the percentage in the middle),
+    /// "ring" (an open ring, like a potentiometer's range), "bar", "percent" or "both" (percentage and bar).
+    /// </summary>
+    public string OverlayStyle { get; set; } = "dial";
+
     /// <summary>Seconds the overlay stays visible after the last change.</summary>
     public double OverlayHideSeconds { get; set; } = 1.5;
 

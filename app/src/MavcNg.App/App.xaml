@@ -112,33 +112,12 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
 
-        <Style TargetType="ComboBoxItem">
-            <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Padding" Value="10,7" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBoxItem">
-                        <Border x:Name="Bd" CornerRadius="6" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
-                            <ContentPresenter TextElement.Foreground="{DynamicResource BrushText}" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushSurfaceHover}" />
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushTrack}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
+        <!-- ComboBox: dark surface, readable text, and a popup that closes on the next click outside it -->
         <Style TargetType="ComboBox">
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
             <Setter Property="Background" Value="{DynamicResource BrushSurfaceHover}" />
-            <Setter Property="MinHeight" Value="34" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ComboBox">
@@ -147,32 +126,27 @@
                                           IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
-                                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8" Padding="10,6">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="18" />
-                                                </Grid.ColumnDefinitions>
-                                                <Path Grid.Column="1" Data="M0,0 L4,4 L8,0" Stroke="{DynamicResource BrushMuted}"
-                                                      StrokeThickness="1.5" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                            </Grid>
-                                        </Border>
+                                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8" />
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bd" Property="Opacity" Value="0.9" />
+                                                <Setter TargetName="Bd" Property="Opacity" Value="0.88" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
                                 </ToggleButton.Template>
                             </ToggleButton>
-                            <ContentPresenter Margin="10,0,28,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                            <ContentPresenter Margin="12,0,30,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                               Content="{TemplateBinding SelectionBoxItem}"
-                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" />
-                            <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" Focusable="False"
-                                   AllowsTransparency="True" PopupAnimation="Fade" MinWidth="{TemplateBinding ActualWidth}">
-                                <Border Background="{DynamicResource BrushSurface}" CornerRadius="8" Padding="4"
-                                        BorderThickness="1" BorderBrush="{DynamicResource BrushTrack}">
-                                    <ScrollViewer MaxHeight="260">
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              TextElement.Foreground="{DynamicResource BrushText}" />
+                            <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" IsHitTestVisible="False"
+                                  Data="M0,0 L4,4 L8,0" Stroke="{DynamicResource BrushMuted}" StrokeThickness="1.5" />
+                            <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" StaysOpen="False"
+                                   Placement="Bottom" AllowsTransparency="True" PopupAnimation="Fade"
+                                   MinWidth="{TemplateBinding ActualWidth}" Focusable="False">
+                                <Border Background="{DynamicResource BrushSurface}" CornerRadius="10" Padding="4"
+                                        BorderThickness="1" BorderBrush="{DynamicResource BrushTrack}" Margin="0,4,0,0">
+                                    <ScrollViewer MaxHeight="280" VerticalScrollBarVisibility="Auto">
                                         <ItemsPresenter />
                                     </ScrollViewer>
                                 </Border>
@@ -181,6 +155,11 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+            <Setter Property="Background" Value="Transparent" />
         </Style>
 
         <Style TargetType="TextBox">

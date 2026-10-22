@@ -60,8 +60,8 @@ def draw_icon(size: int, base: str, accent: str) -> Image.Image:
 
     # Knob: 270 degree sweep from 135 degrees (bottom-left) to 405 (bottom-right)
     cx = cy = s / 2
-    r_out = s * 0.34
-    stroke = max(2, int(s * 0.085))
+    r_out = s * 0.40
+    stroke = max(2, int(s * 0.12))
     box = [cx - r_out, cy - r_out, cx + r_out, cy + r_out]
     d.arc(box, start=135, end=405, fill=hex_rgb(b["track"]), width=stroke)
     d.arc(box, start=135, end=270, fill=hex_rgb(a1), width=stroke)

@@ -35,6 +35,9 @@ public sealed class KnobViewModel : INotifyPropertyChanged
 
     public string Title => $"Knob {Index + 1}";
 
+    /// <summary>True when this knob controls something. Drives the highlight on its card.</summary>
+    public bool IsAssigned => _selectedTarget.Kind != TargetKind.None;
+
     /// <summary>Physical reading from the potentiometer, 0..100.</summary>
     public int Raw
     {
@@ -87,7 +90,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged
     public KnobTarget SelectedTarget
     {
         get => _selectedTarget;
-        set => SetField(ref _selectedTarget, value ?? KnobTarget.None, nameof(SelectedTarget));
+        set => SetField(ref _selectedTarget, value ?? KnobTarget.None, nameof(SelectedTarget), nameof(IsAssigned));
     }
 
     public Calibration Calibration

@@ -14,6 +14,12 @@ using MavcNg.Core.Protocol;
 
 namespace MavcNg.App.ViewModels;
 
+/// <summary>A value with a readable label, for dropdowns.</summary>
+public sealed record Choice(string Name, string Label)
+{
+    public override string ToString() => Label;
+}
+
 /// <summary>
 /// Connects everything: serial frames and slider moves go into one queue, a single worker applies them
 /// to the audio mixer, and the UI state is updated on the dispatcher thread.
@@ -38,6 +44,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private volatile bool ReverseKnobOrderRuntime;
     private bool _reverseKnobOrder;
     private bool _showOverlay = true;
+    private string _overlayStyle = "dial";
+    private string _overlayCorner = "BottomRight";
+    private double _overlayHide = 1.5;
+    private bool _settingsOpen;
     private ThemePalettes.Mode _mode = ThemePalettes.FollowSystem;
     private ThemePalettes.Accent _accent = ThemePalettes.Green;
 
@@ -56,6 +66,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _reverseKnobOrder = _config.ReverseKnobOrder;
         ReverseKnobOrderRuntime = _reverseKnobOrder;
         _showOverlay = _config.ShowOverlay;
+        _overlayStyle = _config.OverlayStyle;
+        _overlayCorner = _config.OverlayCorner;
+        _overlayHide = _config.OverlayHideSeconds;
 
         Targets.Add(KnobTarget.None);
         Targets.Add(KnobTarget.Master);
@@ -172,10 +185,62 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    /// <summary>Overlay corner and hide delay, read from the saved configuration.</summary>
-    public string OverlayCorner => _config.OverlayCorner;
+    public IReadOnlyList<Choice> OverlayStyles { get; } = new[]
+    {
+        new Choice("dial", "Dial with number"),
+        new Choice("ring", "Open ring"),
+        new Choice("bar", "Bar"),
+        new Choice("percent", "Percentage"),
+        new Choice("both", "Percentage and bar"),
+    };
 
-    public double OverlayHideSeconds => _config.OverlayHideSeconds;
+    public IReadOnlyList<Choice> OverlayCorners { get; } = new[]
+    {
+        new Choice("TopLeft", "Top left"),
+        new Choice("TopRight", "Top right"),
+        new Choice("BottomLeft", "Bottom left"),
+        new Choice("BottomRight", "Bottom right"),
+    };
+
+    public string OverlayStyle
+    {
+        get => _overlayStyle;
+        set { if (value == _overlayStyle) return; _overlayStyle = value; Changed(nameof(OverlayStyle)); MarkDirty(); }
+    }
+
+    public string OverlayCorner
+    {
+        get => _overlayCorner;
+        set { if (value == _overlayCorner) return; _overlayCorner = value; Changed(nameof(OverlayCorner)); MarkDirty(); }
+    }
+
+    public double OverlayHideSeconds
+    {
+        get => _overlayHide;
+        set { if (Math.Abs(value - _overlayHide) < 0.01) return; _overlayHide = value; Changed(nameof(OverlayHideSeconds)); MarkDirty(); }
+    }
+
+    /// <summary>Whether the settings drawer is open. It is not a setting, so it never marks changes.</summary>
+    public bool SettingsOpen
+    {
+        get => _settingsOpen;
+        set { if (value == _settingsOpen) return; _settingsOpen = value; Changed(nameof(SettingsOpen)); }
+    }
+
+    /// <summary>Unhides the given names (for example the selected entries of the hidden list).</summary>
+    public void UnhideNames(IEnumerable<string> names)
+    {
+        bool any = false;
+        foreach (string n in names.ToList())
+            any |= _hidden.Remove(n);
+        if (any)
+        {
+            MarkDirty();
+            _ = RefreshAppsAsync();
+        }
+    }
+
+    private void Changed(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
     /// <summary>Shows the knob level on screen for a moment after each change.</summary>
     public bool ShowOverlay
@@ -368,6 +433,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.KnownApps = _known.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
         _config.ReverseKnobOrder = _reverseKnobOrder;
         _config.ShowOverlay = _showOverlay;
+        _config.OverlayStyle = _overlayStyle;
+        _config.OverlayCorner = _overlayCorner;
+        _config.OverlayHideSeconds = _overlayHide;
         _config.Theme = _mode.Name;
         _config.Accent = _accent.Name;
 
@@ -388,10 +456,16 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _reverseKnobOrder = _config.ReverseKnobOrder;
         ReverseKnobOrderRuntime = _reverseKnobOrder;
         _showOverlay = _config.ShowOverlay;
+        _overlayStyle = _config.OverlayStyle;
+        _overlayCorner = _config.OverlayCorner;
+        _overlayHide = _config.OverlayHideSeconds;
         _known.Clear();
         foreach (string known in _config.KnownApps) _known.Add(known);
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReverseKnobOrder)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowOverlay)));
+        Changed(nameof(OverlayStyle));
+        Changed(nameof(OverlayCorner));
+        Changed(nameof(OverlayHideSeconds));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedMode)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedAccent)));
         BuildKnobs();

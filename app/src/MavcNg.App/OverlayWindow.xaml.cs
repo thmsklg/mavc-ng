@@ -1,14 +1,30 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Threading;
+
+// WinForms is imported implicitly; these names exist in both libraries.
+using Point = System.Windows.Point;
+using Size = System.Windows.Size;
 
 namespace MavcNg.App;
 
 /// <summary>
-/// The small on-screen level display. It appears when a knob moves, sits in a chosen corner above other windows,
-/// and hides again after a short pause. It never takes focus or mouse clicks.
+/// The on-screen level display. It appears when a knob moves, sits in a chosen corner above other windows,
+/// and hides after a short pause. It never takes focus or mouse clicks.
+/// The style decides what is shown: a potentiometer dial, an open ring, a bar, a percentage, or percentage with bar.
 /// </summary>
 public partial class OverlayWindow : Window
 {
+    private const double DialSize = 128;
+    private const double Radius = 50;
+    private const double Center = DialSize / 2;
+
+    // A potentiometer travels 270 degrees: from the lower left, over the top, to the lower right.
+    private const double StartAngle = 225;
+    private const double Sweep = 270;
+
     private readonly DispatcherTimer _hideTimer = new();
 
     public OverlayWindow()
@@ -19,14 +35,19 @@ public partial class OverlayWindow : Window
             _hideTimer.Stop();
             Hide();
         };
+        TrackPath.Data = Arc(100);
     }
 
-    /// <summary>Shows a knob level in the given corner. "Focus" and clicks go through to the window below.</summary>
-    public void ShowLevel(int knobNumber, int level, string corner, double hideSeconds)
+    /// <summary>Shows a knob level in the chosen corner and style, and hides again after the delay.</summary>
+    public void ShowLevel(int knobNumber, int level, string corner, string style, double hideSeconds)
     {
+        ApplyStyle(style);
         TitleText.Text = $"Knob {knobNumber}";
         LevelText.Text = $"{level}%";
         LevelBar.Value = level;
+        DialText.Text = $"{level}";
+        ValuePath.Data = Arc(level);
+        PointerPath.Data = Pointer(level);
 
         PositionIn(corner);
         if (!IsVisible) Show();
@@ -36,19 +57,78 @@ public partial class OverlayWindow : Window
         _hideTimer.Start();
     }
 
+    /// <summary>Shows only the parts the style asks for.</summary>
+    private void ApplyStyle(string style)
+    {
+        bool dial = style is "dial" or "ring";
+        bool pointer = style == "dial";
+        bool text = style is "percent" or "both";
+        bool bar = style is "bar" or "both";
+
+        DialPanel.Visibility = dial ? Visibility.Visible : Visibility.Collapsed;
+        PointerPath.Visibility = pointer ? Visibility.Visible : Visibility.Collapsed;
+        DialText.Visibility = style == "dial" ? Visibility.Visible : Visibility.Collapsed;
+        TitleText.Visibility = dial ? Visibility.Collapsed : Visibility.Visible;
+        LevelText.Visibility = text ? Visibility.Visible : Visibility.Collapsed;
+        LevelBar.Visibility = bar ? Visibility.Visible : Visibility.Collapsed;
+
+        // The ring is slimmer and shows no number; the dial shows the number in the middle.
+        double width = style == "ring" ? 4 : 9;
+        TrackPath.StrokeThickness = width;
+        ValuePath.StrokeThickness = width;
+        if (style == "ring")
+            DialPanel.Height = DialSize;
+    }
+
+    /// <summary>The arc from the start of travel to the given level, as a path in the dial's coordinates.</summary>
+    private static Geometry Arc(double level)
+    {
+        double clamped = Math.Clamp(level, 0, 100);
+        if (clamped <= 0.5)
+            return Geometry.Empty;
+
+        Point start = PointOnCircle(StartAngle);
+        double sweep = Sweep * clamped / 100.0;
+        Point end = PointOnCircle(StartAngle - sweep);
+
+        var figure = new PathFigure { StartPoint = start, IsClosed = false };
+        figure.Segments.Add(new ArcSegment
+        {
+            Point = end,
+            Size = new Size(Radius, Radius),
+            IsLargeArc = sweep > 180,
+            SweepDirection = SweepDirection.Clockwise,
+        });
+        return new PathGeometry(new[] { figure });
+    }
+
+    /// <summary>A short line from the centre toward the current level, like a pointer on a dial.</summary>
+    private static Geometry Pointer(double level)
+    {
+        double angle = StartAngle - Sweep * Math.Clamp(level, 0, 100) / 100.0;
+        Point from = new(Center + (Radius * 0.35) * Math.Cos(Radians(angle)), Center - (Radius * 0.35) * Math.Sin(Radians(angle)));
+        Point to = PointOnCircle(angle, Radius - 6);
+        var figure = new PathFigure { StartPoint = from, IsClosed = false };
+        figure.Segments.Add(new LineSegment(to, true));
+        return new PathGeometry(new[] { figure });
+    }
+
+    private static Point PointOnCircle(double degrees, double radius = Radius) =>
+        new(Center + radius * Math.Cos(Radians(degrees)), Center - radius * Math.Sin(Radians(degrees)));
+
+    private static double Radians(double degrees) => degrees * Math.PI / 180.0;
+
     private void PositionIn(string corner)
     {
         Rect area = SystemParameters.WorkArea;
-        // Wait for the size to be known before placing the window.
         UpdateLayout();
-        double w = ActualWidth > 0 ? ActualWidth : 260;
+        double w = ActualWidth > 0 ? ActualWidth : 180;
         double h = ActualHeight > 0 ? ActualHeight : 120;
 
-        bool left = corner.StartsWith("Left", StringComparison.OrdinalIgnoreCase)
-                    || corner.StartsWith("TopLeft", StringComparison.OrdinalIgnoreCase);
+        bool left = corner.Contains("Left", StringComparison.OrdinalIgnoreCase);
         bool top = corner.StartsWith("Top", StringComparison.OrdinalIgnoreCase);
 
-        Left = left ? area.Left + 16 : area.Right - w - 16;
-        Top = top ? area.Top + 16 : area.Bottom - h - 16;
+        Left = left ? area.Left + 8 : area.Right - w - 8;
+        Top = top ? area.Top + 8 : area.Bottom - h - 8;
     }
 }

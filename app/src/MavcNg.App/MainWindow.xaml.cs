@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Input;
 using MavcNg.App.ViewModels;
 
 namespace MavcNg.App;
@@ -16,12 +17,15 @@ public partial class MainWindow : Window
         _viewModel = new MainViewModel(Dispatcher);
         DataContext = _viewModel;
         _viewModel.CalibrationRequested += (_, knob) => OpenCalibration(knob);
+
         _overlay = new OverlayWindow();
         _viewModel.LevelShown += (_, e) =>
         {
             if (!_viewModel.ShowOverlay) return;
-            _overlay.ShowLevel(e.Knob + 1, e.Level, _viewModel.OverlayCorner, _viewModel.OverlayHideSeconds);
+            _overlay.ShowLevel(e.Knob + 1, e.Level, _viewModel.OverlayCorner, _viewModel.OverlayStyle, _viewModel.OverlayHideSeconds);
         };
+
+        _viewModel.PropertyChanged += OnViewModelChanged;
         Closing += OnClosing;
         Closed += (_, _) =>
         {
@@ -31,8 +35,46 @@ public partial class MainWindow : Window
         };
     }
 
+    /// <summary>The settings drawer is shown or hidden by the view model's SettingsOpen flag.</summary>
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.SettingsOpen))
+            SettingsLayer.Visibility = _viewModel.SettingsOpen ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void Settings_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = true;
+
+    private void SettingsClose_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = false;
+
+    /// <summary>A click on the dimmed area outside the drawer closes it.</summary>
+    protected override void OnPreviewMouseDown(MouseButtonEventArgs e)
+    {
+        base.OnPreviewMouseDown(e);
+        if (_viewModel.SettingsOpen && IsOutsideDrawer(e))
+            _viewModel.SettingsOpen = false;
+    }
+
+    private bool IsOutsideDrawer(MouseButtonEventArgs e)
+    {
+        if (Drawer.ActualWidth <= 0) return false;
+        var point = e.GetPosition(Drawer);
+        return point.X < 0 || point.Y < 0 || point.X > Drawer.ActualWidth || point.Y > Drawer.ActualHeight;
+    }
+
+    private void ShowSelected_Click(object sender, RoutedEventArgs e)
+    {
+        var names = HiddenList.SelectedItems.Cast<string>().ToList();
+        _viewModel.UnhideNames(names);
+    }
+
+    private void HideTyped_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModel.AddHidden(NewHiddenBox.Text);
+        NewHiddenBox.Clear();
+    }
+
     /// <summary>Opens the calibration tool for one knob, or brings it forward if it is already open.</summary>
-    private void OpenCalibration(ViewModels.KnobViewModel knob)
+    private void OpenCalibration(KnobViewModel knob)
     {
         if (_calibration is null || !_calibration.IsLoaded)
         {
@@ -52,12 +94,6 @@ public partial class MainWindow : Window
         if (App.IsExiting) return;
         e.Cancel = true;
         Hide();
-    }
-
-    private void HideTypedName_Click(object sender, RoutedEventArgs e)
-    {
-        _viewModel.AddHidden(NewHiddenBox.Text);
-        NewHiddenBox.Clear();
     }
 
     /// <summary>Brings the window back from the tray.</summary>
