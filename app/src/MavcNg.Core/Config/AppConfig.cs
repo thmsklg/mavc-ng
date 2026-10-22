@@ -86,7 +86,7 @@ public sealed class AppConfig
     public string OverlayStyle { get; set; } = "dial";
 
     /// <summary>Overlay parts: the needle, the number and the dark background. Size: "small", "medium" or "large".</summary>
-    public bool OverlayNeedle { get; set; } = true;
+    public bool OverlayNeedle { get; set; } = false;
 
     public bool OverlayNumber { get; set; } = true;
 
