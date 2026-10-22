@@ -23,7 +23,7 @@ public partial class MainWindow : Window
         {
             if (!_viewModel.ShowOverlay) return;
             _overlay.ShowLevel(e.Knob + 1, e.Level, _viewModel.OverlayCorner, _viewModel.OverlayStyle, _viewModel.OverlayHideSeconds,
-                _viewModel.OverlayNeedle, _viewModel.OverlayNumber, _viewModel.OverlayBackground, _viewModel.OverlaySize, _viewModel.OverlayOpacity);
+                _viewModel.OverlayNeedle, _viewModel.OverlayNumber, _viewModel.OverlayIndicator, _viewModel.OverlayBackground, _viewModel.OverlaySize, _viewModel.OverlayOpacity);
         };
 
         _viewModel.PropertyChanged += OnViewModelChanged;

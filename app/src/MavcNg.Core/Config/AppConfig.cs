@@ -90,6 +90,9 @@ public sealed class AppConfig
 
     public bool OverlayNumber { get; set; } = true;
 
+    /// <summary>A white dot on the arc that marks the current position.</summary>
+    public bool OverlayIndicator { get; set; } = true;
+
     public bool OverlayBackground { get; set; } = true;
 
     public string OverlaySize { get; set; } = "small";

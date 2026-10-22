@@ -80,6 +80,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private bool _settingsOpen;
     private bool _ovNeedle = true;
     private bool _ovNumber = true;
+    private bool _ovIndicator = true;
     private bool _ovBackground = true;
     private string _ovSize = "small";
     private double _ovOpacity = 0.6;
@@ -107,6 +108,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _overlayHide = _config.OverlayHideSeconds;
         _ovNeedle = _config.OverlayNeedle;
         _ovNumber = _config.OverlayNumber;
+        _ovIndicator = _config.OverlayIndicator;
         _ovBackground = _config.OverlayBackground;
         _ovSize = _config.OverlaySize;
         _ovOpacity = _config.OverlayOpacity;
@@ -264,6 +266,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public bool OverlayNeedle { get => _ovNeedle; set { if (value == _ovNeedle) return; _ovNeedle = value; Changed(nameof(OverlayNeedle)); MarkDirty(); } }
 
     public bool OverlayNumber { get => _ovNumber; set { if (value == _ovNumber) return; _ovNumber = value; Changed(nameof(OverlayNumber)); MarkDirty(); } }
+
+    public bool OverlayIndicator { get => _ovIndicator; set { if (value == _ovIndicator) return; _ovIndicator = value; Changed(nameof(OverlayIndicator)); MarkDirty(); } }
 
     public bool OverlayBackground { get => _ovBackground; set { if (value == _ovBackground) return; _ovBackground = value; Changed(nameof(OverlayBackground)); MarkDirty(); } }
 
@@ -550,6 +554,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.OverlayHideSeconds = _overlayHide;
         _config.OverlayNeedle = _ovNeedle;
         _config.OverlayNumber = _ovNumber;
+        _config.OverlayIndicator = _ovIndicator;
         _config.OverlayBackground = _ovBackground;
         _config.OverlaySize = _ovSize;
         _config.OverlayOpacity = _ovOpacity;
@@ -578,6 +583,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _overlayHide = _config.OverlayHideSeconds;
         _ovNeedle = _config.OverlayNeedle;
         _ovNumber = _config.OverlayNumber;
+        _ovIndicator = _config.OverlayIndicator;
+        Changed(nameof(OverlayIndicator));
         _ovBackground = _config.OverlayBackground;
         _ovSize = _config.OverlaySize;
         _ovOpacity = _config.OverlayOpacity;

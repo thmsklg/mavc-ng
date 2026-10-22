@@ -351,6 +351,8 @@
                                               ToolTip="The pointer line inside the dial" Margin="0,0,0,8" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Percentage number" IsChecked="{Binding OverlayNumber}"
                                               ToolTip="The number in the middle of the dial" Margin="0,0,0,8" HorizontalAlignment="Left" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="White position dot" IsChecked="{Binding OverlayIndicator}"
+                                              ToolTip="A small white dot on the arc that marks the current position" Margin="0,0,0,8" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Dark background" IsChecked="{Binding OverlayBackground}"
                                               ToolTip="Off: only the dial itself is drawn, on the desktop" HorizontalAlignment="Left" />
 
