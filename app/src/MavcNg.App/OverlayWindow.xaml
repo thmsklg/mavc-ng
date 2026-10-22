@@ -11,7 +11,7 @@
                 <Path x:Name="TrackPath" Stroke="#44FFFFFF" StrokeThickness="9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                 <Path x:Name="ValuePath" Stroke="#7DAE5C" StrokeThickness="9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                 <Path x:Name="PointerPath" Stroke="#FFFFFF" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                <TextBlock x:Name="DialText" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                <TextBlock x:Name="DialText" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" Margin="0,6,0,0"
                            FontSize="22" FontWeight="SemiBold" Foreground="White" />
             </Grid>
 
