@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="MAVC-NG"
-        Height="620" Width="1080" MinHeight="520" MinWidth="860"
+        Width="1080" MinWidth="860" SizeToContent="Height"
         WindowStartupLocation="CenterScreen">
 
     <Window.Resources>
@@ -94,7 +94,7 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
@@ -159,7 +159,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Border Margin="8,4" Padding="16" CornerRadius="14" Background="{DynamicResource BrushSurface}"
+                    <Border Margin="8,4" Padding="16,14" CornerRadius="14" Background="{DynamicResource BrushSurface}"
                             BorderThickness="2" BorderBrush="{DynamicResource BrushSurface}">
                         <Border.Style>
                             <Style TargetType="Border">
@@ -170,48 +170,28 @@
                                 </Style.Triggers>
                             </Style>
                         </Border.Style>
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
+                        <StackPanel>
+                            <!-- Name -->
+                            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" />
 
-                            <!-- Name and calibration state -->
-                            <DockPanel Grid.Row="0">
-                                <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding CalibrationBadge}" FontSize="11" Foreground="{DynamicResource BrushMuted}"
-                                           HorizontalAlignment="Right" VerticalAlignment="Center"
-                                           ToolTip="Whether this knob's range has been measured" />
-                            </DockPanel>
+                            <!-- Volume: the big number is what this knob sets -->
+                            <TextBlock Text="{Binding LevelText}" FontSize="40" FontWeight="Light" Margin="0,6,0,0"
+                                       ToolTip="The volume this knob sets" />
+                            <TextBlock Text="VOLUME" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}" Margin="0,4,0,4"
+                                       ToolTip="Drag to set the volume without turning the knob" />
+                            <Slider Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" ToolTip="Drag to set the volume" />
 
-                            <!-- Level -->
-                            <TextBlock Grid.Row="1" Text="{Binding LevelText}" FontSize="40" FontWeight="Light" Margin="0,4,0,0"
-                                       ToolTip="The volume this knob sets. Drag the slider to set it without turning the knob." />
+                            <!-- Where the physical knob is -->
+                            <TextBlock Text="{Binding HardwareText}" FontSize="11" Foreground="{DynamicResource BrushMuted}" Margin="0,8,0,0"
+                                       ToolTip="Position of the real potentiometer on the board" />
 
-                            <!-- Hardware position and slider -->
-                            <StackPanel Grid.Row="2" Margin="0,4,0,0">
-                                <ProgressBar Height="4" Minimum="0" Maximum="100" Value="{Binding Raw, Mode=OneWay}"
-                                             Foreground="{DynamicResource BrushAccentAlt}" Background="{DynamicResource BrushTrack}" BorderThickness="0"
-                                             ToolTip="Where the real potentiometer is" />
-                                <TextBlock Text="{Binding HardwareText}" FontSize="11" Foreground="{DynamicResource BrushMuted}" Margin="0,4,0,8" />
-                                <Slider Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" />
-                            </StackPanel>
-
-                            <!-- Target: what this knob controls -->
-                            <StackPanel Grid.Row="3" VerticalAlignment="Top" Margin="0,14,0,0">
-                                <DockPanel>
-                                    <TextBlock Text="CONTROLS" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}"
-                                               VerticalAlignment="Center" />
-                                    
-                                </DockPanel>
-                                <ComboBox Margin="0,6,0,0" FontSize="14" FontWeight="SemiBold"
-                                          ToolTip="Choose the app, the device or the function this knob controls"
-                                          ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedTarget, Mode=TwoWay}" />
-                            </StackPanel>
-                        </Grid>
+                            <!-- What the knob controls -->
+                            <TextBlock Text="SETS THE VOLUME OF" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}"
+                                       Margin="0,16,0,6" ToolTip="Choose the app, the device or a function that this knob controls" />
+                            <ComboBox FontSize="14" FontWeight="SemiBold"
+                                      ToolTip="Choose what this knob controls"
+                                      ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedTarget, Mode=TwoWay}" />
+                        </StackPanel>
                     </Border>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
