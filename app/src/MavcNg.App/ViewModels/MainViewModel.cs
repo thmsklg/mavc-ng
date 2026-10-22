@@ -365,7 +365,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         for (int i = 0; i < _config.Knobs.Count; i++)
         {
             var knob = new KnobViewModel(i, _config.Knobs[i], Targets);
-            knob.PropertyChanged += (_, _) => MarkDirty();
+            // Live readings are not edits: only the settings count as unsaved changes.
+            knob.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(KnobViewModel.Raw) or nameof(KnobViewModel.RawText) or nameof(KnobViewModel.HardwareText)
+                    or nameof(KnobViewModel.Level) or nameof(KnobViewModel.LevelText)) return;
+                MarkDirty();
+            };
             knob.LevelChangedByUser += (_, level) => _work.Writer.TryWrite(new Work(knob.Index, level, FromHardware: false));
             Knobs.Add(knob);
         }
