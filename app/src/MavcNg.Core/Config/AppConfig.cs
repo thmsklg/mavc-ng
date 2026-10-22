@@ -92,7 +92,7 @@ public sealed class AppConfig
 
     public bool OverlayBackground { get; set; } = true;
 
-    public string OverlaySize { get; set; } = "medium";
+    public string OverlaySize { get; set; } = "small";
 
     /// <summary>Seconds the overlay stays visible after the last change.</summary>
     public double OverlayHideSeconds { get; set; } = 1.5;

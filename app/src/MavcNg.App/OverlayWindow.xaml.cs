@@ -75,7 +75,7 @@ public partial class OverlayWindow : Window
             ? new SolidColorBrush(Color.FromArgb(0xE6, 0x20, 0x20, 0x20))
             : Brushes.Transparent;
         Card.BorderThickness = background ? new Thickness(1) : new Thickness(0);
-        double scale = size switch { "small" => 0.7, "large" => 1.35, _ => 1.0 };
+        double scale = size switch { "small" => 0.55, "large" => 1.1, _ => 0.8 };
         Card.LayoutTransform = new ScaleTransform(scale, scale);
     }
 
