@@ -16,8 +16,8 @@ public:
 
     /// alpha: EMA weight of the newest sample (0..1).
     /// hysteresis: raw ADC counts the reading must move before the output changes (about 0.2% of travel).
-    /// This keeps resting jitter out without swallowing 1% steps, which are about 41 counts apart.
-    KnobFilter(float alpha = 0.25f, int hysteresis = 8)
+    /// Measured: cheap pots jitter by up to about 20 counts at rest. Still well under the 41 counts of one percent.
+    KnobFilter(float alpha = 0.25f, int hysteresis = 24)
         : alpha_(alpha), hysteresis_(hysteresis) {}
 
     /// Feed one raw ADC sample. Returns the current mapped output.
