@@ -15,8 +15,9 @@ public:
     static constexpr int OUT_MAX = 100;
 
     /// alpha: EMA weight of the newest sample (0..1).
-    /// hysteresis: mapped steps needed to change output. 2 stops the ±1 flicker seen on real pots at rest.
-    KnobFilter(float alpha = 0.25f, int hysteresis = 2)
+    /// hysteresis: raw ADC counts the reading must move before the output changes (about 0.2% of travel).
+    /// This keeps resting jitter out without swallowing 1% steps, which are about 41 counts apart.
+    KnobFilter(float alpha = 0.25f, int hysteresis = 8)
         : alpha_(alpha), hysteresis_(hysteresis) {}
 
     /// Feed one raw ADC sample. Returns the current mapped output.
@@ -31,9 +32,10 @@ public:
             filtered_ += alpha_ * (raw - filtered_);
         }
 
-        int mapped = map(static_cast<int>(filtered_ + 0.5f));
-        if (!hasOutput_ || (mapped - output_ >= hysteresis_) || (output_ - mapped >= hysteresis_)) {
-            output_ = mapped;
+        int rounded = static_cast<int>(filtered_ + 0.5f);
+        if (!hasOutput_ || (rounded - lastRaw_ >= hysteresis_) || (lastRaw_ - rounded >= hysteresis_)) {
+            lastRaw_ = rounded;
+            output_ = map(rounded);
             hasOutput_ = true;
         }
         return output_;
@@ -55,6 +57,7 @@ private:
     int hysteresis_;
     float filtered_ = 0.0f;
     int output_ = 0;
+    int lastRaw_ = 0;
     bool primed_ = false;
     bool hasOutput_ = false;
 };

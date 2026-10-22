@@ -27,12 +27,24 @@ void test_out_of_range_input_is_clamped() {
 }
 
 void test_hysteresis_suppresses_jitter() {
-    KnobFilter f(1.0f, 2);  // no smoothing, need 2 steps to change
+    KnobFilter f(1.0f, 8);  // no smoothing; a move must be at least 8 raw counts
     TEST_ASSERT_EQUAL(50, f.update(2048));
-    // one step of jitter should not change the output
-    TEST_ASSERT_EQUAL(50, f.update(2048 + 30));  // +0.7 steps
-    // a real move should
-    TEST_ASSERT_EQUAL(80, f.update(KnobFilter::MAX_RAW * 4 / 5));
+    TEST_ASSERT_EQUAL(50, f.update(2048 + 4));   // jitter: no change
+    TEST_ASSERT_EQUAL(50, f.update(2048 - 4));
+    TEST_ASSERT_EQUAL(51, f.update(2048 + 50));  // a real move: about one percent
+}
+
+void test_one_percent_steps_are_visible() {
+    // One percent of travel is about 41 raw counts: every percent must be reachable.
+    KnobFilter f(1.0f, 8);
+    int last = f.update(0);
+    for (int raw = 0; raw <= KnobFilter::MAX_RAW; raw += 41) {
+        int v = f.update(raw);
+        TEST_ASSERT_TRUE(v == last || v == last + 1);
+        last = v;
+    }
+    last = f.update(KnobFilter::MAX_RAW);
+    TEST_ASSERT_EQUAL(100, last);
 }
 
 void test_smoothing_moves_gradually() {
@@ -43,12 +55,12 @@ void test_smoothing_moves_gradually() {
 }
 
 void test_resting_knob_does_not_flicker() {
-    // Real pots at rest jitter by about one ADC step, which maps to ±1 on the output.
+    // A resting pot jitters by a few counts; the output must not move.
     KnobFilter f;  // default hysteresis
     f.update(2048);
     int first = f.output();
     for (int i = 0; i < 200; i++) {
-        f.update((i % 2) ? 2048 + 40 : 2048 - 40);
+        f.update((i % 2) ? 2048 + 5 : 2048 - 5);
         TEST_ASSERT_EQUAL(first, f.output());
     }
 }
@@ -74,6 +86,7 @@ int main(int, char**) {
     RUN_TEST(test_first_sample_is_taken_directly);
     RUN_TEST(test_out_of_range_input_is_clamped);
     RUN_TEST(test_hysteresis_suppresses_jitter);
+    RUN_TEST(test_one_percent_steps_are_visible);
     RUN_TEST(test_smoothing_moves_gradually);
     RUN_TEST(test_resting_knob_does_not_flicker);
     RUN_TEST(test_frame_encoding);
