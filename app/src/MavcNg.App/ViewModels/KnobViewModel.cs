@@ -42,7 +42,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged
     public int Raw
     {
         get => _raw;
-        private set => SetField(ref _raw, value, nameof(Raw), nameof(RawText));
+        private set => SetField(ref _raw, value, nameof(Raw), nameof(RawText), nameof(HardwareText));
     }
 
     public string RawText => $"{Raw}%";
