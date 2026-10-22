@@ -8,6 +8,7 @@
 #include <Arduino.h>
 #include "knob_filter.h"
 #include "protocol.h"
+#include "temporal_lock.h"
 
 // ADC1 pins only (see Espressif note: ADC2 is unusable while Wi-Fi is active).
 constexpr int KNOB_PINS[] = {36, 39, 34, 35, 32};
@@ -18,6 +19,8 @@ constexpr uint32_t SAMPLE_INTERVAL_MS = 10;     // ~100 Hz sampling
 constexpr uint32_t MIN_SEND_INTERVAL_MS = 20;   // cap on frames per second
 
 KnobFilter filters[KNOB_COUNT];
+// Same rule as the original MAVC: a move of 2% opens the gate for 2 s, and jitter below 2% is ignored.
+TemporalLock locks[KNOB_COUNT] = {TemporalLock(2, 2000), TemporalLock(2, 2000), TemporalLock(2, 2000), TemporalLock(2, 2000), TemporalLock(2, 2000)};
 int lastSent[KNOB_COUNT];
 
 void setup() {
@@ -47,7 +50,7 @@ void loop() {
 
     for (int i = 0; i < KNOB_COUNT; i++) {
         int value = filters[i].update(analogRead(KNOB_PINS[i]));
-        if (!filters[i].hasOutput() || value == lastSent[i]) {
+        if (!filters[i].hasOutput() || value == lastSent[i] || !locks[i].allow(value, now)) {
             continue;
         }
         if (now - lastSendMs < MIN_SEND_INTERVAL_MS) {
