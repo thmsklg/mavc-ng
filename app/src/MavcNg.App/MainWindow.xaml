@@ -175,7 +175,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemContainerStyle>
                         <Style TargetType="ContentPresenter">
-                            <Setter Property="VerticalAlignment" Value="Top" />
+                            <Setter Property="VerticalAlignment" Value="Stretch" />
                         </Style>
                     </ItemsControl.ItemContainerStyle>
                     <ItemsControl.ItemTemplate>
