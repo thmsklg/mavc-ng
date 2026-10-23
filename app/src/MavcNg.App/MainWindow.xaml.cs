@@ -57,7 +57,7 @@ public partial class MainWindow : Window
         MinWidth = Math.Max(740, need.Width + chromeW);
         MinHeight = need.Height + chromeH;
         Width = Math.Max(Width, MinWidth);
-        Height = Math.Max(Height, MinHeight);
+        Height = MinHeight;   // open at the height the cards need: no empty space above or below
 
         var area = SystemParameters.WorkArea;
         Left = area.Left + (area.Width - Width) / 2;

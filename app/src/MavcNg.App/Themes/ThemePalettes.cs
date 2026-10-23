@@ -117,7 +117,8 @@ public static class ThemePalettes
         res["BrushTrack"] = Brush(b.Track);
         res["BrushAccent"] = Brush(accentHex);
         res["BrushAccentAlt"] = Brush(accentHex);
-        res["BrushPrimary"] = Brush(Darker(accentHex, 0.28));   // calmer than the accent, for Save and other primary buttons
+        res["BrushPrimary"] = Brush(Darker(accentHex, 0.28));
+        res["BrushAccentSoft"] = Tinted(accentHex, 0x24);   // the accent, faint, for chips and buttons that belong to a knob   // calmer than the accent, for Save and other primary buttons
         res["BrushText"] = Brush(b.Text);
         res["BrushMuted"] = Brush(b.Muted);
         res["BrushDanger"] = Brush(b.Danger);
@@ -141,6 +142,15 @@ public static class ThemePalettes
         int r = Convert.ToInt32(hex.Substring(1, 2), 16), g = Convert.ToInt32(hex.Substring(3, 2), 16), b = Convert.ToInt32(hex.Substring(5, 2), 16);
         double k = 1 - amount;
         return $"#{(int)(r * k):X2}{(int)(g * k):X2}{(int)(b * k):X2}";
+    }
+
+    /// <summary>The colour with a low alpha, so it tints the surface behind it.</summary>
+    private static SolidColorBrush Tinted(string hex, byte alpha)
+    {
+        var c = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
+        var brush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(alpha, c.R, c.G, c.B));
+        brush.Freeze();
+        return brush;
     }
 
     private static SolidColorBrush Brush(string hex)

@@ -100,7 +100,7 @@
 
     <Grid Background="{DynamicResource BrushBackground}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="56" />
+            <ColumnDefinition Width="44" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
@@ -141,7 +141,7 @@
             </Grid.RowDefinitions>
 
             <!-- Top bar: title on the left, Save and Discard in a fixed slot on the right (no movement) -->
-            <Grid Grid.Row="0" Margin="16,6,14,0" Height="40">
+            <Grid Grid.Row="0" Margin="14,4,12,0" Height="32">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="170" />
@@ -193,14 +193,8 @@
                                     <TextBlock Text="VOLUME" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}" Margin="0,2,0,6" />
                                     <Slider Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" ToolTip="Drag to set the volume" />
 
-                                    <TextBlock Text="{Binding HardwareText}" FontSize="11" Foreground="{DynamicResource BrushMuted}" Margin="0,8,0,0"
-                                               ToolTip="Left: where the knob is on the board. Right: the volume sent to Windows." />
-
                                     <!-- Targets: a list of up to four rows visible, scrolls beyond that -->
-                                    <local:TargetButton Content="+ Add target" Style="{StaticResource ButtonBase}" Margin="0,14,0,8"
-                                                        HorizontalContentAlignment="Center" HorizontalAlignment="Stretch" Padding="12,8"
-                                                        ToolTip="Choose apps, devices or functions for this knob. You can choose several." />
-                                    <ListBox ItemsSource="{Binding Chosen}" Height="172" Background="Transparent" BorderThickness="0"
+                                    <ListBox ItemsSource="{Binding Chosen}" MaxHeight="176" Background="Transparent" BorderThickness="0"
                                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                         <ListBox.ItemContainerStyle>
                                             <Style TargetType="ListBoxItem">
@@ -218,9 +212,9 @@
                                         </ListBox.ItemContainerStyle>
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
-                                                <Border CornerRadius="10" Padding="12,6,6,6" Background="{DynamicResource BrushTrack}">
+                                                <Border x:Name="Row" CornerRadius="10" Padding="12,6,6,6" Background="{DynamicResource BrushAccentSoft}" BorderBrush="{DynamicResource BrushAccent}" BorderThickness="0,0,0,0">
                                                     <DockPanel LastChildFill="True">
-                                                        <Button DockPanel.Dock="Right" Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                                                        <Button x:Name="RemoveBtn" Visibility="Hidden" DockPanel.Dock="Right" Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10"
                                                                 Width="26" Height="26" MinWidth="0" Padding="0" Margin="8,0,0,0"
                                                                 Background="Transparent" BorderThickness="0" Foreground="{DynamicResource BrushMuted}"
                                                                 ToolTip="Remove this target from the knob"
@@ -229,9 +223,20 @@
                                                         <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                                     </DockPanel>
                                                 </Border>
+                                            <DataTemplate.Triggers>
+                                                <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="RemoveBtn" Property="Visibility" Value="Visible" />
+                                                </Trigger>
+                                            </DataTemplate.Triggers>
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
                                     </ListBox>
+
+                                    <local:TargetButton Content="+ Add target" Style="{StaticResource ButtonBase}" Margin="0,8,0,0"
+                                                        HorizontalContentAlignment="Center" HorizontalAlignment="Stretch" Padding="12,8"
+                                                        Background="{DynamicResource BrushAccentSoft}" BorderBrush="{DynamicResource BrushAccent}" BorderThickness="1"
+                                                        Foreground="{DynamicResource BrushAccent}"
+                                                        ToolTip="Add an app, device or function to this knob. You can add several." />
                                 </StackPanel>
                             </Border>
                         </DataTemplate>
@@ -365,6 +370,17 @@
                             <StackPanel x:Name="PageHardware" Visibility="Collapsed">
                                 <TextBlock Text="Hardware" Style="{StaticResource PageTitle}" />
                                 <TextBlock Text="The knob box connected to this computer." Style="{StaticResource Hint}" />
+
+                                <TextBlock Text="LIVE POSITIONS" Style="{StaticResource SettingsHeading}" />
+                                <TextBlock Text="Left: where each knob is on the board. Right: the volume sent to Windows."
+                                           Style="{StaticResource Hint}" Margin="0,0,0,8" />
+                                <ItemsControl ItemsSource="{Binding Knobs}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding HardwareText, StringFormat={}{0}}" Margin="0,0,0,4" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
 
                                 <TextBlock Text="CONNECTION" Style="{StaticResource SettingsHeading}" />
                                 <TextBlock Text="{Binding ConnectionText}" FontWeight="SemiBold" FontSize="14" />
