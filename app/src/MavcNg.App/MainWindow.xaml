@@ -45,9 +45,9 @@
 
         <!-- Icon button: visible border and a clear hover, for the gear, close and back buttons -->
         <Style x:Key="IconButton" TargetType="Button">
-            <Setter Property="Width" Value="38" />
-            <Setter Property="Height" Value="38" />
-            <Setter Property="Background" Value="{DynamicResource BrushTrack}" />
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Background" Value="{DynamicResource BrushSurface}" />
             <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
@@ -56,7 +56,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="10">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="18">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -113,7 +113,7 @@
                 <TextBlock Text="MAVC-NG" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
             </StackPanel>
 
-            <Border Grid.Column="1" CornerRadius="18" Padding="14,7" Background="{DynamicResource BrushSurface}"
+            <Border Grid.Column="1" CornerRadius="18" Padding="14,0" Height="36" Background="{DynamicResource BrushSurface}"
                     VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="{Binding StatusText}">
                 <StackPanel Orientation="Horizontal">
                     <Ellipse Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,9,0">
@@ -164,7 +164,7 @@
         </Grid>
 
         <!-- Knob cards -->
-        <ItemsControl Grid.Row="1" ItemsSource="{Binding Knobs}" Margin="12,0,12,0">
+        <ItemsControl Grid.Row="1" ItemsSource="{Binding Knobs}" Margin="12,0,12,14">
             <ItemsControl.ItemContainerStyle>
                 <Style TargetType="ContentPresenter">
                     <Setter Property="VerticalAlignment" Value="Top" />

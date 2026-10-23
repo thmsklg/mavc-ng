@@ -74,7 +74,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged
         get => _level;
         set
         {
-            if (!SetField(ref _level, Math.Clamp(value, 0, 100), nameof(Level), nameof(LevelText)))
+            if (!SetField(ref _level, Math.Clamp(value, 0, 100), nameof(Level), nameof(LevelText), nameof(HardwareText)))
                 return;
             LevelChangedByUser?.Invoke(this, _level);
         }
@@ -95,7 +95,8 @@ public sealed class KnobViewModel : INotifyPropertyChanged
         }
     }
 
-    public string HardwareText => $"Hardware {Raw}%";
+    /// <summary>One line: the knob's position on the left, the volume sent to Windows on the right.</summary>
+    public string HardwareText => $"{Raw}%  →  {Level}%";
 
 
     /// <summary>Raised when the user moves the on-screen slider.</summary>
@@ -139,6 +140,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged
         _level = level;
         OnPropertyChanged(nameof(Level));
         OnPropertyChanged(nameof(LevelText));
+        OnPropertyChanged(nameof(HardwareText));
     }
 
     public void StartCalibration()
