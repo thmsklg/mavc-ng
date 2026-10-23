@@ -3,16 +3,16 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:MavcNg.App"
         Title="MAVC-NG"
-        Width="1080" MinWidth="860"
+        Width="1000" Height="600" MinWidth="880" MinHeight="460"
         WindowStartupLocation="Manual">
 
     <Window.Resources>
-        <!-- Thin scrollbars, so they never crowd the content -->
+        <!-- Thin scrollbars that stay visible and easy to grab -->
         <Style TargetType="ScrollBar">
-            <Setter Property="Width" Value="6" />
+            <Setter Property="Width" Value="8" />
         </Style>
 
-        <!-- Switch: a rounded track with a sliding knob, in the accent colour when on -->
+        <!-- Switch -->
         <Style x:Key="Switch" TargetType="ToggleButton">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
@@ -30,12 +30,9 @@
                         </StackPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource BrushAccent}" />
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource BrushPrimary}" />
                                 <Setter TargetName="Knob" Property="Margin" Value="21,0,0,0" />
-                                <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource BrushOnAccent}" />
-                            </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Track" Property="Opacity" Value="0.85" />
+                                <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource BrushText}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -43,11 +40,11 @@
             </Setter>
         </Style>
 
-        <!-- Icon button: visible border and a clear hover, for the gear, close and back buttons -->
+        <!-- Round icon button (settings, remove) -->
         <Style x:Key="IconButton" TargetType="Button">
             <Setter Property="Width" Value="36" />
             <Setter Property="Height" Value="36" />
-            <Setter Property="Background" Value="{DynamicResource BrushSurface}" />
+            <Setter Property="Background" Value="{DynamicResource BrushSurfaceHover}" />
             <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
@@ -69,202 +66,234 @@
             </Setter>
         </Style>
 
-        <!-- Small caps label above a group of settings -->
+        <!-- A section name in the settings list -->
+        <Style x:Key="SectionButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Foreground" Value="{DynamicResource BrushMuted}" />
+        </Style>
+
+        <!-- Heading inside a settings page -->
+        <Style x:Key="PageTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+
         <Style x:Key="SettingsHeading" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource BrushAccent}" />
-            <Setter Property="Margin" Value="0,20,0,8" />
+            <Setter Property="Margin" Value="0,22,0,8" />
         </Style>
 
-        <!-- Helper text under a control -->
         <Style x:Key="Hint" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Foreground" Value="{DynamicResource BrushMuted}" />
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Margin" Value="0,4,0,0" />
         </Style>
-
-        <!-- A settings row: label on the left, control on the right -->
-        <Style x:Key="RowLabel" TargetType="TextBlock">
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="FontSize" Value="13" />
-        </Style>
     </Window.Resources>
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+    <Grid Background="{DynamicResource BrushBackground}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="64" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-        <!-- Header: name, connection status, settings -->
-        <Grid Grid.Row="0" Margin="20,12,14,8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" />
+        <!-- Sidebar: status dot at the top, settings at the bottom -->
+        <Border Grid.Column="0" Background="{DynamicResource BrushSurface}">
+            <Grid Margin="0,14,0,14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-            <Border Grid.Column="1" CornerRadius="18" Padding="14,0" Height="36" Background="{DynamicResource BrushSurface}"
-                    VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="{Binding StatusText}">
-                <StackPanel Orientation="Horizontal">
-                    <Ellipse Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,9,0">
-                        <Ellipse.Style>
-                            <Style TargetType="Ellipse">
-                                <Setter Property="Fill" Value="{DynamicResource BrushDanger}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Connected}" Value="True">
-                                        <Setter Property="Fill" Value="{DynamicResource BrushAccent}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Ellipse.Style>
-                    </Ellipse>
-                    <TextBlock FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Text" Value="Not connected" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Connected}" Value="True">
-                                        <Setter Property="Text" Value="Connected" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                <!-- Connection: a dot. Hover for the words. -->
+                <Ellipse Grid.Row="0" Width="12" Height="12" HorizontalAlignment="Center" Margin="0,8,0,0"
+                         ToolTip="{Binding StatusText}">
+                    <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                            <Setter Property="Fill" Value="{DynamicResource BrushDanger}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Connected}" Value="True">
+                                    <Setter Property="Fill" Value="{DynamicResource BrushAccent}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Ellipse.Style>
+                </Ellipse>
+
+                <!-- Settings: bottom left -->
+                <Button Grid.Row="2" Style="{StaticResource IconButton}" Content="&#xE713;" ToolTip="Settings"
+                        HorizontalAlignment="Center" Click="Settings_Click" />
+            </Grid>
+        </Border>
+
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Top bar: title on the left, Save and Discard in a fixed slot on the right (no movement) -->
+            <Grid Grid.Row="0" Margin="20,10,16,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="170" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="HeaderTitle" Text="Knobs" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Hidden" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Dirty}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <Button Content="Discard" Command="{Binding RevertCommand}" Padding="12,6" MinWidth="0" Margin="0,0,8,0"
+                            ToolTip="Go back to the last saved state" />
+                    <Button Style="{StaticResource PrimaryButton}" Content="Save" Command="{Binding SaveCommand}" Padding="14,6" MinWidth="0" Margin="0"
+                            ToolTip="Keep these changes" />
                 </StackPanel>
-            </Border>
+            </Grid>
 
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
-                <StackPanel.Style>
-                    <Style TargetType="StackPanel">
-                        <Setter Property="Visibility" Value="Hidden" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Dirty}" Value="True">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </StackPanel.Style>
-                <Button Content="Discard" Command="{Binding RevertCommand}" Margin="0,0,8,0" Padding="12,6" MinWidth="0"
-                        ToolTip="Go back to the last saved state" />
-                <Button Style="{StaticResource PrimaryButton}" Content="Save" Command="{Binding SaveCommand}" Padding="14,6" MinWidth="0"
-                        ToolTip="Keep these changes" />
-            </StackPanel>
-            <Button Grid.Column="3" Style="{StaticResource IconButton}" Content="&#xE713;" ToolTip="Settings"
-                    Click="Settings_Click" />
-        </Grid>
+            <!-- Cards: the knobs -->
+            <Grid x:Name="CardsView" Grid.Row="1" Margin="12,0,12,12">
+                <ItemsControl ItemsSource="{Binding Knobs}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemContainerStyle>
+                        <Style TargetType="ContentPresenter">
+                            <Setter Property="VerticalAlignment" Value="Top" />
+                        </Style>
+                    </ItemsControl.ItemContainerStyle>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Margin="6,4" Padding="16,14" CornerRadius="14" Background="{DynamicResource BrushSurface}"
+                                    BorderThickness="1.5" BorderBrush="{DynamicResource BrushTrack}">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.45" Color="Black" />
+                                </Border.Effect>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" />
 
-        <!-- Knob cards -->
-        <ItemsControl Grid.Row="1" ItemsSource="{Binding Knobs}" Margin="12,0,12,14">
-            <ItemsControl.ItemContainerStyle>
-                <Style TargetType="ContentPresenter">
-                    <Setter Property="VerticalAlignment" Value="Top" />
-                </Style>
-            </ItemsControl.ItemContainerStyle>
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <UniformGrid Rows="1" />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <Border Margin="8,4" Padding="16,14" CornerRadius="14" Background="{DynamicResource BrushSurface}"
-                            BorderThickness="1.5" BorderBrush="{DynamicResource BrushTrack}">
-                        <Border.Effect>
-                            <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.45" Color="Black" />
-                        </Border.Effect>
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsAssigned}" Value="True">
-                                        <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <StackPanel>
-                            <!-- Name -->
-                            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding LevelText}" FontSize="40" FontWeight="Light" Margin="0,6,0,0"
+                                               Foreground="{DynamicResource BrushAccent}" ToolTip="The volume this knob sets" />
+                                    <TextBlock Text="VOLUME" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}" Margin="0,2,0,6" />
+                                    <Slider Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" ToolTip="Drag to set the volume" />
 
-                            <!-- Volume: the big number is what this knob sets -->
-                            <TextBlock Text="{Binding LevelText}" FontSize="40" FontWeight="Light" Margin="0,6,0,0" Foreground="{DynamicResource BrushAccent}"
-                                       ToolTip="The volume this knob sets" />
-                            <TextBlock Text="VOLUME" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}" Margin="0,4,0,4"
-                                       ToolTip="Drag to set the volume without turning the knob" />
-                            <Slider Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" ToolTip="Drag to set the volume" />
+                                    <TextBlock Text="{Binding HardwareText}" FontSize="11" Foreground="{DynamicResource BrushMuted}" Margin="0,8,0,0"
+                                               ToolTip="Left: where the knob is on the board. Right: the volume sent to Windows." />
 
-                            <!-- Where the physical knob is -->
-                            <TextBlock Text="{Binding HardwareText}" FontSize="11" Foreground="{DynamicResource BrushMuted}" Margin="0,8,0,0"
-                                       ToolTip="Position of the real potentiometer on the board" />
+                                    <!-- Targets: a list of up to four rows visible, scrolls beyond that -->
+                                    <local:TargetButton Content="+ Add target" Style="{StaticResource ButtonBase}" Margin="0,14,0,8"
+                                                        HorizontalContentAlignment="Center" HorizontalAlignment="Stretch" Padding="12,8"
+                                                        ToolTip="Choose apps, devices or functions for this knob. You can choose several." />
+                                    <ListBox ItemsSource="{Binding Chosen}" Height="172" Background="Transparent" BorderThickness="0"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem">
+                                                <Setter Property="Focusable" Value="False" />
+                                                <Setter Property="Padding" Value="0" />
+                                                <Setter Property="Margin" Value="0,0,0,6" />
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="ListBoxItem">
+                                                            <ContentPresenter />
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="10" Padding="12,6,6,6" Background="{DynamicResource BrushTrack}">
+                                                    <DockPanel LastChildFill="True">
+                                                        <Button DockPanel.Dock="Right" Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                                                                Width="26" Height="26" MinWidth="0" Padding="0" Margin="8,0,0,0"
+                                                                Background="Transparent" BorderThickness="0" Foreground="{DynamicResource BrushMuted}"
+                                                                ToolTip="Remove this target from the knob"
+                                                                Command="{Binding DataContext.RemoveTargetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                CommandParameter="{Binding}" />
+                                                        <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    </DockPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
 
-                            <!-- What the knob controls: a list of targets, four rows visible, scrolls beyond that -->
-                            <local:TargetButton Content="+ Add target" Style="{StaticResource ButtonBase}" Margin="0,16,0,8"
-                                                HorizontalContentAlignment="Center" HorizontalAlignment="Stretch" Padding="12,8"
-                                                ToolTip="Choose apps, devices or functions for this knob. You can choose several." />
-                            <ListBox ItemsSource="{Binding Chosen}" Height="172" Background="Transparent" BorderThickness="0"
-                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                                <ListBox.ItemContainerStyle>
-                                    <Style TargetType="ListBoxItem">
-                                        <Setter Property="Focusable" Value="False" />
-                                        <Setter Property="Padding" Value="0" />
-                                        <Setter Property="Margin" Value="0,0,0,6" />
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="ListBoxItem">
-                                                    <ContentPresenter />
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </Style>
-                                </ListBox.ItemContainerStyle>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border CornerRadius="10" Padding="12,7" Background="{DynamicResource BrushTrack}">
-                                            <DockPanel>
-                                                <Button DockPanel.Dock="Right" Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="11"
-                                                        Style="{StaticResource IconButton}" Width="24" Height="24" Padding="0"
-                                                        ToolTip="Remove this target from the knob"
-                                                        Command="{Binding DataContext.RemoveTargetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                        CommandParameter="{Binding}" />
-                                                <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                            </DockPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </StackPanel>
-                    </Border>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <!-- Settings drawer: slides in over the cards from the right -->
-        <Grid x:Name="SettingsLayer" Grid.RowSpan="3" Visibility="Collapsed" Background="#88000000">
-            <Border x:Name="Drawer" HorizontalAlignment="Right" Width="380" Background="{DynamicResource BrushSurface}"
-                    CornerRadius="16,0,0,16" Padding="22,16,14,16">
-                <DockPanel>
-                    <!-- Main page -->
-                    <DockPanel x:Name="MainPage" DockPanel.Dock="Top">
-                        <DockPanel DockPanel.Dock="Top" Margin="0,0,8,0">
-                            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE8BB;" ToolTip="Close settings"
-                                    Click="SettingsClose_Click" />
-                            <TextBlock Text="Settings" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        </DockPanel>
+            <!-- Settings: a section list on the left, the chosen section on the right -->
+            <Grid x:Name="SettingsView" Grid.Row="1" Visibility="Collapsed" Margin="12,0,12,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="170" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
 
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,6,0">
-                            <StackPanel Margin="0,0,8,0">
-                                <TextBlock Text="APPEARANCE" Style="{StaticResource SettingsHeading}" Margin="0,8,0,8" />
-                                <TextBlock Text="Colours" Style="{StaticResource Hint}" Margin="0,0,0,4" />
-                                <ComboBox ItemsSource="{Binding ModeOptions}" DisplayMemberPath="DisplayName"
-                                          ToolTip="Follow Windows, or always use the dark or light colours"
-                                          SelectedItem="{Binding SelectedMode, Mode=TwoWay}" />
-                                <TextBlock Text="Accent colour" Style="{StaticResource Hint}" Margin="0,12,0,4" />
-                                <ComboBox ItemsSource="{Binding AccentOptions}" SelectedItem="{Binding SelectedAccent, Mode=TwoWay}"
-                                          ToolTip="Colour of the knob arcs and the icon">
+                <Border Grid.Column="0" Background="{DynamicResource BrushSurface}" CornerRadius="14" Padding="8,10" Margin="0,0,12,0" VerticalAlignment="Stretch">
+                    <StackPanel>
+                        <Button Style="{StaticResource SectionButton}" Content="General" Click="Section_Click" Tag="general" />
+                        <Button Style="{StaticResource SectionButton}" Content="Appearance" Click="Section_Click" Tag="appearance" />
+                        <Button Style="{StaticResource SectionButton}" Content="Overlay" Click="Section_Click" Tag="overlay" />
+                        <Button Style="{StaticResource SectionButton}" Content="Apps" Click="Section_Click" Tag="apps" />
+                        <Button Style="{StaticResource SectionButton}" Content="Hardware" Click="Section_Click" Tag="hardware" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Background="{DynamicResource BrushSurface}" CornerRadius="14" Padding="24,20">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,10,0">
+                        <Grid>
+                            <!-- General: reverse directions and calibration -->
+                            <StackPanel x:Name="PageGeneral">
+                                <TextBlock Text="General" Style="{StaticResource PageTitle}" />
+                                <TextBlock Text="Direction and calibration of each knob." Style="{StaticResource Hint}" />
+
+                                <TextBlock Text="REVERSE DIRECTION" Style="{StaticResource SettingsHeading}" />
+                                <ItemsControl ItemsSource="{Binding Knobs}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <ToggleButton Style="{StaticResource Switch}" Content="{Binding Title}" IsChecked="{Binding Reverse}"
+                                                          ToolTip="Turns this knob's direction around: up becomes down" Margin="0,0,0,10" HorizontalAlignment="Left" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <ToggleButton Style="{StaticResource Switch}" Content="Knob 1 is on the right (reverse order of all knobs)"
+                                              IsChecked="{Binding ReverseKnobOrder}" ToolTip="Use this if the knobs on the board are numbered from the other side" Margin="0,4,0,0" HorizontalAlignment="Left" />
+
+                                <TextBlock Text="CALIBRATION" Style="{StaticResource SettingsHeading}" />
+                                <TextBlock Text="Measure each knob's range, and set its dead zone and curve so the knobs feel alike."
+                                           Style="{StaticResource Hint}" Margin="0,0,0,10" />
+                                <Button Content="Calibrate knobs…" HorizontalAlignment="Left" Padding="16,9" Click="CalibrateFromSettings_Click" />
+                            </StackPanel>
+
+                            <!-- Appearance -->
+                            <StackPanel x:Name="PageAppearance" Visibility="Collapsed">
+                                <TextBlock Text="Appearance" Style="{StaticResource PageTitle}" />
+                                <TextBlock Text="Colours and accent of the window and the icon." Style="{StaticResource Hint}" />
+
+                                <TextBlock Text="COLOURS" Style="{StaticResource SettingsHeading}" />
+                                <ComboBox ItemsSource="{Binding ModeOptions}" DisplayMemberPath="DisplayName" MaxWidth="320" HorizontalAlignment="Left"
+                                          SelectedItem="{Binding SelectedMode, Mode=TwoWay}" ToolTip="Follow Windows, or always dark or light" />
+
+                                <TextBlock Text="ACCENT" Style="{StaticResource SettingsHeading}" />
+                                <ComboBox ItemsSource="{Binding AccentOptions}" SelectedItem="{Binding SelectedAccent, Mode=TwoWay}" MaxWidth="320" HorizontalAlignment="Left"
+                                          ToolTip="Colour of the volume numbers and the icon">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal">
@@ -274,115 +303,78 @@
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
-
-                                <TextBlock Text="KNOBS" Style="{StaticResource SettingsHeading}" />
-                                <TextBlock Text="Reverse direction, for each knob" Style="{StaticResource Hint}" Margin="0,0,0,8" />
-                                <ItemsControl ItemsSource="{Binding Knobs}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <ToggleButton Style="{StaticResource Switch}" Content="{Binding Title}"
-                                                          ToolTip="Turns this knob's direction around: up becomes down"
-                                                          IsChecked="{Binding Reverse}" Margin="0,0,0,8" HorizontalAlignment="Left" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <ToggleButton Style="{StaticResource Switch}" Content="Knob 1 is on the right (reverse order)"
-                                              ToolTip="Use this if the knobs on the board are numbered from the other side"
-                                              IsChecked="{Binding ReverseKnobOrder}" Margin="0,4,0,0" />
-
-                                <TextBlock Text="LEVEL OVERLAY" Style="{StaticResource SettingsHeading}" />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Show the level when a knob moves"
-                                              ToolTip="A small display that appears when a knob moves"
-                                              IsChecked="{Binding ShowOverlay}" />
-                                <Button Content="Overlay appearance  ›" Margin="0,12,0,0" HorizontalAlignment="Stretch" Padding="10,8"
-                                        ToolTip="Style, position, size, and what is shown"
-                                        Click="OpenOverlayPage_Click" />
-                                <TextBlock Text="CALIBRATION" Style="{StaticResource SettingsHeading}" />
-                                <Button Content="Calibrate knobs…" HorizontalAlignment="Stretch" Padding="10,8"
-                                        ToolTip="Measure each knob's range and set its dead zone and curve"
-                                        Click="CalibrateFromSettings_Click" />
-
-                                <TextBlock Text="APPS" Style="{StaticResource SettingsHeading}" />
-                                <TextBlock Text="Every app is remembered here, and appears in every dropdown. Switch an app off to ignore it for the Other apps function."
-                                           Style="{StaticResource Hint}" Margin="0,0,0,8" />
-                                <ComboBox ItemsSource="{Binding AppEntries}" DisplayMemberPath="Name"
-                                          SelectedItem="{Binding SelectedAppEntry, Mode=TwoWay}"
-                                          ToolTip="Pick an app to change how it is listed" />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Controlled by Other apps" Margin="0,10,0,0"
-                                              IsChecked="{Binding SelectedAppEntry.Visible}"
-                                              ToolTip="Off: Other apps leaves this app alone. The app still appears in every dropdown." />
-                                <TextBlock Text="Add an app by its process name" Style="{StaticResource Hint}" Margin="0,14,0,6" />
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Right" Content="Add" Margin="8,0,0,0" MinWidth="0" Padding="14,8" Click="AddApp_Click" />
-                                    <TextBox x:Name="NewAppBox" ToolTip="For example Discord, or Discord.exe" />
-                                </DockPanel>
-                                <Button Content="Refresh" Margin="0,10,0,0" HorizontalAlignment="Left" Padding="14,6"
-                                        ToolTip="Look for apps that are playing sound now"
-                                        Command="{Binding RefreshAppsCommand}" />
-
-                                <TextBlock Text="BOARD AND UPDATES" Style="{StaticResource SettingsHeading}" />
-                                <TextBlock Text="{Binding PortText}" Style="{StaticResource Hint}" />
-                                <TextBlock Text="{Binding StatusText}" Style="{StaticResource Hint}" Margin="0,4,0,10" />
-                                <Button Content="Check for updates" HorizontalAlignment="Stretch" Padding="10,8"
-                                        ToolTip="Look for a newer version. Nothing is installed automatically."
-                                        Command="{Binding CheckUpdatesCommand}" />
                             </StackPanel>
-                        </ScrollViewer>
-                    </DockPanel>
 
-                    <!-- Overlay page: slides in from the main page -->
-                    <DockPanel x:Name="OverlayPage" DockPanel.Dock="Top" Visibility="Collapsed">
-                        <DockPanel DockPanel.Dock="Top" Margin="0,0,8,0">
-                            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE8BB;" ToolTip="Close settings"
-                                    Click="SettingsClose_Click" />
-                            <Button Style="{StaticResource IconButton}" Content="&#xE72B;" ToolTip="Back to settings"
-                                    Click="BackToMain_Click" Margin="0,0,10,0" />
-                            <TextBlock Text="Level overlay" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        </DockPanel>
+                            <!-- Overlay -->
+                            <StackPanel x:Name="PageOverlay" Visibility="Collapsed">
+                                <TextBlock Text="Overlay" Style="{StaticResource PageTitle}" />
+                                <TextBlock Text="The small level display that appears when a knob moves." Style="{StaticResource Hint}" />
 
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,6,0">
-                            <StackPanel Margin="0,0,8,0">
-                                <TextBlock Text="SHOWN AS" Style="{StaticResource SettingsHeading}" Margin="0,8,0,8" />
-                                <ComboBox ItemsSource="{Binding OverlayStyles}" SelectedValue="{Binding OverlayStyle, Mode=TwoWay}"
-                                          SelectedValuePath="Name" DisplayMemberPath="Label"
-                                          ToolTip="The overall look: a dial, an open ring, a bar, or text" />
-
-                                <TextBlock Text="PARTS" Style="{StaticResource SettingsHeading}" />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Needle" IsChecked="{Binding OverlayNeedle}"
-                                              ToolTip="The pointer line inside the dial" Margin="0,0,0,8" HorizontalAlignment="Left" />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Percentage number" IsChecked="{Binding OverlayNumber}"
-                                              ToolTip="The number in the middle of the dial" Margin="0,0,0,8" HorizontalAlignment="Left" />
+                                <TextBlock Text="SHOWING" Style="{StaticResource SettingsHeading}" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Show the overlay when a knob moves" IsChecked="{Binding ShowOverlay}" Margin="0,0,0,10" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Clickable (a click opens the window)" IsChecked="{Binding OverlayClickable}"
-                                              ToolTip="Off: clicks go through the overlay to whatever is underneath. On: a click opens MAVC-NG." Margin="0,0,0,8" HorizontalAlignment="Left" />
-                                <ToggleButton Style="{StaticResource Switch}" Content="White position dot" IsChecked="{Binding OverlayIndicator}"
-                                              ToolTip="A small white dot on the arc that marks the current position" Margin="0,0,0,8" HorizontalAlignment="Left" />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Dark background" IsChecked="{Binding OverlayBackground}"
-                                              ToolTip="Off: only the dial itself is drawn, on the desktop" HorizontalAlignment="Left" />
+                                              ToolTip="Off: clicks go through the overlay to what is underneath. On: a click opens MAVC-NG." Margin="0,0,0,10" HorizontalAlignment="Left" />
+
+                                <TextBlock Text="LOOK" Style="{StaticResource SettingsHeading}" />
+                                <ComboBox ItemsSource="{Binding OverlayStyles}" SelectedValue="{Binding OverlayStyle, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Needle" IsChecked="{Binding OverlayNeedle}" Margin="0,10,0,8" HorizontalAlignment="Left" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Percentage number" IsChecked="{Binding OverlayNumber}" Margin="0,0,0,8" HorizontalAlignment="Left" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="White position dot on the arc" IsChecked="{Binding OverlayIndicator}" Margin="0,0,0,8" HorizontalAlignment="Left" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Dark background" IsChecked="{Binding OverlayBackground}" Margin="0,0,0,8" HorizontalAlignment="Left" />
 
                                 <TextBlock Text="BACKGROUND OPACITY" Style="{StaticResource SettingsHeading}" />
-                                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4"
-                                           Text="{Binding OverlayOpacity, StringFormat='Opacity {0:P0}'}" />
-                                <Slider Minimum="0.2" Maximum="1" Value="{Binding OverlayOpacity, Mode=TwoWay}"
-                                        ToolTip="0% is almost clear, 100% is solid" />
+                                <TextBlock Style="{StaticResource Hint}" Text="{Binding OverlayOpacity, StringFormat='Opacity {0:P0}'}" />
+                                <Slider Minimum="0.2" Maximum="1" Value="{Binding OverlayOpacity, Mode=TwoWay}" MaxWidth="320" HorizontalAlignment="Left" />
 
-                                <TextBlock Text="SIZE" Style="{StaticResource SettingsHeading}" />
-                                <ComboBox ItemsSource="{Binding OverlaySizes}" SelectedValue="{Binding OverlaySize, Mode=TwoWay}"
-                                          SelectedValuePath="Name" DisplayMemberPath="Label" ToolTip="How big the overlay is on screen" />
-
-                                <TextBlock Text="POSITION" Style="{StaticResource SettingsHeading}" />
-                                <ComboBox ItemsSource="{Binding OverlayCorners}" SelectedValue="{Binding OverlayCorner, Mode=TwoWay}"
-                                          SelectedValuePath="Name" DisplayMemberPath="Label" ToolTip="The corner of the screen it appears in" />
+                                <TextBlock Text="SIZE AND PLACE" Style="{StaticResource SettingsHeading}" />
+                                <ComboBox ItemsSource="{Binding OverlaySizes}" SelectedValue="{Binding OverlaySize, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Margin="0,0,0,10" />
+                                <ComboBox ItemsSource="{Binding OverlayCorners}" SelectedValue="{Binding OverlayCorner, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" />
 
                                 <TextBlock Text="TIMING" Style="{StaticResource SettingsHeading}" />
-                                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4"
-                                           Text="{Binding OverlayHideSeconds, StringFormat='Hide after {0:0.0} seconds'}" />
-                                <Slider Minimum="0.5" Maximum="5" TickFrequency="0.5" Value="{Binding OverlayHideSeconds, Mode=TwoWay}"
-                                        ToolTip="How long it stays visible after the last change" />
+                                <TextBlock Style="{StaticResource Hint}" Text="{Binding OverlayHideSeconds, StringFormat='Hide after {0:0.0} seconds'}" />
+                                <Slider Minimum="0.5" Maximum="5" TickFrequency="0.5" Value="{Binding OverlayHideSeconds, Mode=TwoWay}" MaxWidth="320" HorizontalAlignment="Left" />
                             </StackPanel>
-                        </ScrollViewer>
-                    </DockPanel>
-                </DockPanel>
-            </Border>
+
+                            <!-- Apps -->
+                            <StackPanel x:Name="PageApps" Visibility="Collapsed">
+                                <TextBlock Text="Apps" Style="{StaticResource PageTitle}" />
+                                <TextBlock Text="Every app that has played sound is remembered, and appears in every target list."
+                                           Style="{StaticResource Hint}" />
+
+                                <TextBlock Text="CHOOSE AN APP" Style="{StaticResource SettingsHeading}" />
+                                <ComboBox ItemsSource="{Binding AppEntries}" DisplayMemberPath="Name" MaxWidth="320" HorizontalAlignment="Left"
+                                          SelectedItem="{Binding SelectedAppEntry, Mode=TwoWay}" ToolTip="Pick an app to change how the Other apps function treats it" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Controlled by ‘Other apps’" Margin="0,12,0,0" HorizontalAlignment="Left"
+                                              IsChecked="{Binding SelectedAppEntry.Visible}"
+                                              ToolTip="Off: the Other apps function leaves this app alone. It still appears in every target list." />
+
+                                <TextBlock Text="ADD AN APP" Style="{StaticResource SettingsHeading}" />
+                                <TextBlock Text="Type its process name, for example Discord. Use this for apps that have not played sound yet."
+                                           Style="{StaticResource Hint}" Margin="0,0,0,8" />
+                                <DockPanel MaxWidth="420" HorizontalAlignment="Left">
+                                    <Button DockPanel.Dock="Right" Content="Add" Margin="8,0,0,0" Padding="16,8" Click="AddApp_Click" />
+                                    <TextBox x:Name="NewAppBox" ToolTip="For example Discord, or Discord.exe" />
+                                </DockPanel>
+
+                                <TextBlock Text="LIST" Style="{StaticResource SettingsHeading}" />
+                                <Button Content="Look for apps playing sound now" Padding="16,8" HorizontalAlignment="Left"
+                                        Command="{Binding RefreshAppsCommand}" />
+                            </StackPanel>
+
+                            <!-- Hardware -->
+                            <StackPanel x:Name="PageHardware" Visibility="Collapsed">
+                                <TextBlock Text="Hardware" Style="{StaticResource PageTitle}" />
+                                <TextBlock Text="The knob box connected to this computer." Style="{StaticResource Hint}" />
+
+                                <TextBlock Text="CONNECTION" Style="{StaticResource SettingsHeading}" />
+                                <TextBlock Text="{Binding ConnectionText}" FontWeight="SemiBold" FontSize="14" />
+                                <TextBlock Text="{Binding PortText}" Style="{StaticResource Hint}" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding StatusText}" Style="{StaticResource Hint}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
         </Grid>
     </Grid>
 </Window>

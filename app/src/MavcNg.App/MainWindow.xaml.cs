@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using MavcNg.App.ViewModels;
 
 namespace MavcNg.App;
@@ -20,33 +19,16 @@ public partial class MainWindow : Window
         _viewModel.CalibrationRequested += (_, knob) => OpenCalibration(knob);
 
         _overlay = new OverlayWindow();
+        _overlay.Clicked += () => ShowFromTray();
         _viewModel.LevelShown += (_, e) =>
         {
             if (!_viewModel.ShowOverlay) return;
             _overlay.ShowLevel(e.Knob + 1, e.Level, _viewModel.OverlayCorner, _viewModel.OverlayStyle, _viewModel.OverlayHideSeconds,
-                _viewModel.OverlayNeedle, _viewModel.OverlayNumber, _viewModel.OverlayIndicator, _viewModel.OverlayBackground, _viewModel.OverlayClickable, _viewModel.OverlaySize, _viewModel.OverlayOpacity);
+                _viewModel.OverlayNeedle, _viewModel.OverlayNumber, _viewModel.OverlayIndicator, _viewModel.OverlayBackground,
+                _viewModel.OverlayClickable, _viewModel.OverlaySize, _viewModel.OverlayOpacity);
         };
 
-        _overlay.Clicked += () => ShowFromTray();
         _viewModel.PropertyChanged += OnViewModelChanged;
-        _overlay.Clicked += () => ShowFromTray();
-        _viewModel.PropertyChanged += OnViewModelChanged;
-        // Fit the window to its content once it has loaded, so no empty area is left below the cards.
-        Loaded += (_, _) =>
-        {
-            SizeToContent = SizeToContent.Manual;
-            Height = double.NaN;
-            SizeToContent = SizeToContent.Height;
-            // Never shorter than the cards: squashing the window must not cut them off.
-            UpdateLayout();
-            var content = (FrameworkElement)Content;
-            content.Measure(new System.Windows.Size(ActualWidth, double.PositiveInfinity));
-            double frame = ActualHeight - content.ActualHeight;   // title bar and borders
-            MinHeight = Math.Max(390, content.DesiredSize.Height + frame);
-            SizeToContent = SizeToContent.Manual;
-            Height = Math.Max(Height, MinHeight);
-        };
-        // Open at exactly the size the content needs, and never smaller than that.
         Loaded += (_, _) => FitToContent();
         Closing += OnClosing;
         Closed += (_, _) =>
@@ -57,24 +39,26 @@ public partial class MainWindow : Window
         };
     }
 
-    /// <summary>The settings drawer is shown or hidden by the view model's SettingsOpen flag.</summary>
-    /// <summary>Sizes the window to its content: the smallest size that shows everything, opened at that size.</summary>
+    /// <summary>
+    /// Opens at the size the cards need, and never smaller than that. The window can still be made bigger.
+    /// The settings view is not counted, so it scrolls instead of forcing a bigger window.
+    /// </summary>
     private void FitToContent()
     {
         if (Content is not FrameworkElement content) return;
+        CardsView.Visibility = Visibility.Visible;
         content.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
         var need = content.DesiredSize;
         UpdateLayout();
-        double chromeW = ActualWidth - content.ActualWidth;      // window borders
-        double chromeH = ActualHeight - content.ActualHeight;    // title bar and borders
+        double chromeW = ActualWidth - content.ActualWidth;
+        double chromeH = ActualHeight - content.ActualHeight;
 
         SizeToContent = SizeToContent.Manual;
-        MinWidth = need.Width + chromeW;
+        MinWidth = Math.Max(880, need.Width + chromeW);
         MinHeight = need.Height + chromeH;
-        Width = MinWidth;
-        Height = MinHeight;
+        Width = Math.Max(Width, MinWidth);
+        Height = Math.Max(Height, MinHeight);
 
-        // Centred on the main screen, near the top, so it never opens off-screen.
         var area = SystemParameters.WorkArea;
         Left = area.Left + (area.Width - Width) / 2;
         Top = area.Top + 60;
@@ -83,15 +67,34 @@ public partial class MainWindow : Window
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.SettingsOpen))
-        {
-            SettingsLayer.Visibility = _viewModel.SettingsOpen ? Visibility.Visible : Visibility.Collapsed;
-            if (!_viewModel.SettingsOpen) ShowSettingsPage("main");
-        }
+            ShowSettings(_viewModel.SettingsOpen);
     }
 
-    private void Settings_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = true;
+    /// <summary>Switches the main area between the knob cards and the settings.</summary>
+    private void ShowSettings(bool open)
+    {
+        CardsView.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+        SettingsView.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        HeaderTitle.Text = open ? "Settings" : "Knobs";
+        if (open) ShowSection("general");
+    }
 
-    private void SettingsClose_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = false;
+    private void Settings_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = !_viewModel.SettingsOpen;
+
+    private void Section_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button b && b.Tag is string name) ShowSection(name);
+    }
+
+    /// <summary>Shows one settings section and hides the others.</summary>
+    private void ShowSection(string name)
+    {
+        PageGeneral.Visibility = name == "general" ? Visibility.Visible : Visibility.Collapsed;
+        PageAppearance.Visibility = name == "appearance" ? Visibility.Visible : Visibility.Collapsed;
+        PageOverlay.Visibility = name == "overlay" ? Visibility.Visible : Visibility.Collapsed;
+        PageApps.Visibility = name == "apps" ? Visibility.Visible : Visibility.Collapsed;
+        PageHardware.Visibility = name == "hardware" ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     private void CalibrateFromSettings_Click(object sender, RoutedEventArgs e)
     {
@@ -103,32 +106,6 @@ public partial class MainWindow : Window
     {
         _viewModel.AddKnownApp(NewAppBox.Text);
         NewAppBox.Clear();
-    }
-
-    private void OpenOverlayPage_Click(object sender, RoutedEventArgs e) => ShowSettingsPage("overlay");
-
-    private void BackToMain_Click(object sender, RoutedEventArgs e) => ShowSettingsPage("main");
-
-    /// <summary>Slides between the main settings page and a sub-page inside the drawer.</summary>
-    private void ShowSettingsPage(string page)
-    {
-        MainPage.Visibility = page == "main" ? Visibility.Visible : Visibility.Collapsed;
-        OverlayPage.Visibility = page == "overlay" ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    /// <summary>A click on the dimmed area outside the drawer closes it.</summary>
-    protected override void OnPreviewMouseDown(MouseButtonEventArgs e)
-    {
-        base.OnPreviewMouseDown(e);
-        if (_viewModel.SettingsOpen && IsOutsideDrawer(e))
-            _viewModel.SettingsOpen = false;
-    }
-
-    private bool IsOutsideDrawer(MouseButtonEventArgs e)
-    {
-        if (Drawer.ActualWidth <= 0) return false;
-        var point = e.GetPosition(Drawer);
-        return point.X < 0 || point.Y < 0 || point.X > Drawer.ActualWidth || point.Y > Drawer.ActualHeight;
     }
 
     /// <summary>Opens the calibration tool for one knob, or brings it forward if it is already open.</summary>
