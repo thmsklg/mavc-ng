@@ -54,7 +54,7 @@ public partial class MainWindow : Window
         double chromeH = ActualHeight - content.ActualHeight;
 
         SizeToContent = SizeToContent.Manual;
-        MinWidth = Math.Max(860, need.Width + chromeW);
+        MinWidth = Math.Max(740, need.Width + chromeW);
         MinHeight = need.Height + chromeH;
         Width = Math.Max(Width, MinWidth);
         Height = Math.Max(Height, MinHeight);
@@ -75,7 +75,6 @@ public partial class MainWindow : Window
     {
         CardsView.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
         SettingsView.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        HeaderTitle.Text = open ? "Settings" : "Knobs";
         if (open) ShowSection("general");
     }
 
