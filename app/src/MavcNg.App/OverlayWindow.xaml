@@ -20,7 +20,7 @@
                 <Ellipse x:Name="IndicatorDot" Width="9" Height="9" Fill="White" />
                 <TextBlock x:Name="DialText" FontSize="30" FontWeight="SemiBold" Foreground="White" Effect="{StaticResource TextHalo}" />
                 <!-- Which knob, as its number: sits in the open gap at the bottom of the arc, between its two ends -->
-                <TextBlock x:Name="DialName" FontSize="16" FontWeight="SemiBold" Foreground="#DDDDDD" Effect="{StaticResource TextHalo}" />
+                <TextBlock x:Name="DialName" FontSize="19" FontWeight="SemiBold" Foreground="#DDDDDD" Effect="{StaticResource TextHalo}" />
             </Canvas>
 
             <!-- Bar styles: the knob name on the left and, for the bar, the percentage on the right, above the bar -->

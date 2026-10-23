@@ -226,10 +226,12 @@ public partial class OverlayWindow : Window
         Width = w;
         Height = h;
 
-        // A small gap keeps the card off the very edge: 8 px at the sides and top, 2 px above the taskbar.
+        // The same gap on every side, to the screen edges and to the taskbar: the window sits Edge px in,
+        // and the card has its own 6 px margin inside the window, so the visible gap is 12 px everywhere.
+        const double Edge = 6;
         double fx = Math.Clamp(x, 0, 100) / 100.0;
         double fy = Math.Clamp(y, 0, 100) / 100.0;
-        Left = area.Left + 8 + fx * Math.Max(0, area.Width - w - 16);
-        Top = area.Top + 8 + fy * Math.Max(0, area.Height - h - 10);
+        Left = area.Left + Edge + fx * Math.Max(0, area.Width - w - 2 * Edge);
+        Top = area.Top + Edge + fy * Math.Max(0, area.Height - h - 2 * Edge);
     }
 }

@@ -170,7 +170,11 @@
                             </Ellipse.Style>
                         </Ellipse>
 
-                        <Canvas x:Name="UsbIcon" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+                        <Canvas x:Name="UsbIcon" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0">
+                            <!-- Sits low in its square and is clipped 4 px below its top, so it is centred between the window top and the next icon -->
+                            <Canvas.Clip>
+                                <RectangleGeometry Rect="0,4,24,20" />
+                            </Canvas.Clip>
                             <Canvas.Style>
                                 <Style TargetType="Canvas">
                                     <Style.Triggers>
@@ -181,44 +185,35 @@
                                 </Style>
                             </Canvas.Style>
 
-                            <!-- The socket on the board: an oval with its tongue. Red while disconnected. -->
-                            <Rectangle Canvas.Left="3" Canvas.Top="13" Width="18" Height="8.5" RadiusX="4.25" RadiusY="4.25" StrokeThickness="1.6">
+                            <!-- The socket on the board, seen from the front: the USB-C oval with its tongue inside. Red while
+                                 disconnected. Once the plug is in, the rim dims and the plug fills the oval. -->
+                            <Rectangle Canvas.Left="3" Canvas.Top="14" Width="18" Height="7.6" RadiusX="3.8" RadiusY="3.8" StrokeThickness="1.6">
                                 <Rectangle.Style>
                                     <Style TargetType="Rectangle">
                                         <Setter Property="Stroke" Value="{DynamicResource BrushDanger}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Connected}" Value="True">
-                                                <Setter Property="Stroke" Value="{DynamicResource BrushText}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource BrushMuted}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Rectangle.Style>
                             </Rectangle>
-                            <Rectangle Canvas.Left="7.5" Canvas.Top="16" Width="9" Height="2.5" RadiusX="1.25" RadiusY="1.25">
-                                <Rectangle.Style>
-                                    <Style TargetType="Rectangle">
-                                        <Setter Property="Fill" Value="{DynamicResource BrushDanger}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Connected}" Value="True">
-                                                <Setter Property="Fill" Value="{DynamicResource BrushText}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Rectangle.Style>
-                            </Rectangle>
+                            <Rectangle Canvas.Left="7.5" Canvas.Top="17" Width="9" Height="1.6" RadiusX="0.8" RadiusY="0.8" Fill="{DynamicResource BrushDanger}" />
 
-                            <!-- The plug: cable, housing and metal shell. It slides down from the top edge (the icon clips it) until
-                                 the shell sits exactly over the socket, so the socket disappears behind it. -->
+                            <!-- The plug: the cable and the metal tip. It comes down from the top and ends inside the oval,
+                                 covering the tongue. -->
                             <Canvas x:Name="PlugGroup" Width="24" Height="24" Opacity="0">
                                 <Canvas.RenderTransform>
-                                    <TranslateTransform x:Name="PlugMove" Y="-14" />
+                                    <TranslateTransform x:Name="PlugMove" Y="-18" />
                                 </Canvas.RenderTransform>
-                                <Rectangle Canvas.Left="9.5" Canvas.Top="-8" Width="5" Height="13" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource BrushText}" />
-                                <Rectangle Canvas.Left="4.5" Canvas.Top="4" Width="15" Height="9" RadiusX="3" RadiusY="3" Fill="{DynamicResource BrushText}" />
-                                <Rectangle Canvas.Left="2.2" Canvas.Top="12.2" Width="19.6" Height="10.1" RadiusX="5" RadiusY="5" Fill="{DynamicResource BrushMuted}" />
+                                <!-- cable, housing (narrower than the socket), and the metal tip that goes into the oval -->
+                                <Rectangle Canvas.Left="10.5" Canvas.Top="-12" Width="3" Height="22" RadiusX="1" RadiusY="1" Fill="{DynamicResource BrushText}" />
+                                <Rectangle Canvas.Left="6" Canvas.Top="8.6" Width="12" Height="5.4" RadiusX="2" RadiusY="2" Fill="{DynamicResource BrushText}" />
+                                <Rectangle Canvas.Left="7" Canvas.Top="13.4" Width="10" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource BrushMuted}" />
                             </Canvas>
-                            <!-- Fully in: only a thin line of light between housing and socket shows they are together -->
-                            <Rectangle x:Name="PlugSeam" Canvas.Left="4.5" Canvas.Top="12.4" Width="15" Height="1.2" RadiusX="0.6" RadiusY="0.6"
+                            <!-- Fully in: a thin line of light where the housing meets the socket shows they are together -->
+                            <Rectangle x:Name="PlugSeam" Canvas.Left="6.4" Canvas.Top="13.6" Width="11.2" Height="0.8" RadiusX="0.4" RadiusY="0.4"
                                        Fill="{DynamicResource BrushAccent}" Opacity="0" />
                         </Canvas>
                     </Grid>

@@ -162,7 +162,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void PlayPlug(bool connected)
     {
-        const double Out = -14;   // the plug's place above the socket, mostly outside the clipped icon
+        const double Out = -18;   // the plug's place above the socket, outside the clipped icon
         if (DateTime.UtcNow - _startedAt < TimeSpan.FromSeconds(3))
         {
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);
