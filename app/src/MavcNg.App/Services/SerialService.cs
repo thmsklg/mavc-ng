@@ -32,7 +32,27 @@ public sealed class SerialService : IDisposable
     /// <summary>Raised on the reader thread: status text and whether the board is connected.</summary>
     public event Action<string, bool>? StatusChanged;
 
+    /// <summary>Raised on the reader thread with the protocol version the firmware reports ("V,1#" gives "1").</summary>
+    public event Action<string>? VersionReceived;
+
+    private readonly System.Text.StringBuilder _identity = new();
+
+    private volatile SerialPort? _open;
+
+    /// <summary>The port the board is connected on right now, or null while disconnected.</summary>
+    public string? ConnectedPort => _open?.PortName;
+
     public void Start() => _thread.Start();
+
+    /// <summary>Asks a connected board to send every knob's position again. Does nothing while disconnected.</summary>
+    public void RequestPositions()
+    {
+        try { _open?.Write("?#"); }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or TimeoutException)
+        {
+            // the board went away; the reader reconnects and asks again
+        }
+    }
 
     private void Run()
     {
@@ -52,7 +72,9 @@ public sealed class SerialService : IDisposable
                     StatusChanged?.Invoke($"Connected to {port}", true);
                     // Ask the board to send every knob's current position, so the app starts in sync.
                     serial.Write("?#");
-                    ReadUntilClosed(serial);
+                    _open = serial;
+                    try { ReadUntilClosed(serial); }
+                    finally { _open = null; }
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
@@ -85,12 +107,32 @@ public sealed class SerialService : IDisposable
                 }
                 foreach (KnobFrame frame in _parser.Feed(chunk))
                     FrameReceived?.Invoke(frame);
+                ReadIdentity(chunk);
             }
             catch (TimeoutException)
             {
                 // no data within the timeout window; keep reading
             }
         }
+    }
+
+    /// <summary>Picks the identity reply "V,&lt;version&gt;#" out of the stream. Knob frames never start with V.</summary>
+    private void ReadIdentity(string chunk)
+    {
+        _identity.Append(chunk);
+        string text = _identity.ToString();
+        int start = text.LastIndexOf("V,", StringComparison.Ordinal);
+        if (start >= 0)
+        {
+            int end = text.IndexOf('#', start);
+            if (end > start)
+            {
+                VersionReceived?.Invoke(text[(start + 2)..end]);
+                _identity.Clear();
+                return;
+            }
+        }
+        if (_identity.Length > 64) _identity.Remove(0, _identity.Length - 16);
     }
 
     /// <summary>

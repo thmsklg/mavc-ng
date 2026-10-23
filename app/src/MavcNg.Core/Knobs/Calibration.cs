@@ -5,9 +5,10 @@ namespace MavcNg.Core.Knobs;
 /// gets its own correction, applied in this order:
 ///   1. Range: the measured minimum and maximum are stretched to 0..1 (so a pot that stops at 3 or 97 still reaches both ends).
 ///   2. Dead zone: a small slice at each end is removed, so the knob reaches exactly 0 and 100 without needing the last millimetre.
+///      DeadZonePercent is the start; DeadZoneEndPercent is the end, or null for "the same as the start".
 ///   3. Curve: a response exponent bends the travel (below 1 = more sensitive at the start, above 1 = finer at the start).
 /// </summary>
-public readonly record struct Calibration(int Min, int Max, int DeadZonePercent = 0, double Curve = 1.0)
+public readonly record struct Calibration(int Min, int Max, int DeadZonePercent = 0, double Curve = 1.0, int? DeadZoneEndPercent = null)
 {
     public const double MinCurve = 0.5;
     public const double MaxCurve = 2.0;
@@ -18,10 +19,21 @@ public readonly record struct Calibration(int Min, int Max, int DeadZonePercent 
     /// <summary>True when the measured range is at least 10 steps wide and inside 0..100.</summary>
     public bool IsValid => Min >= KnobMath.RawMin && Max <= KnobMath.RawMax && Max - Min >= 10;
 
+    /// <summary>The dead zone at the end of travel, in percent.</summary>
+    public int EndDeadZone => Math.Clamp(DeadZoneEndPercent ?? DeadZonePercent, 0, MaxDeadZonePercent);
+
+    /// <summary>True when the end dead zone follows the start one.</summary>
+    public bool DeadZonesLinked => DeadZoneEndPercent is null;
+
+    /// <summary>True when anything differs from the plain full range: a measured range, a dead zone or a curve.</summary>
+    public bool IsCustomized => IsValid && (Min != KnobMath.RawMin || Max != KnobMath.RawMax
+        || DeadZonePercent > 0 || EndDeadZone > 0 || Math.Abs(Curve - 1.0) > 0.005);
+
     /// <summary>Returns a copy with all values kept inside their allowed ranges.</summary>
     public Calibration Clamped() => this with
     {
         DeadZonePercent = Math.Clamp(DeadZonePercent, 0, MaxDeadZonePercent),
+        DeadZoneEndPercent = DeadZoneEndPercent is int end ? Math.Clamp(end, 0, MaxDeadZonePercent) : null,
         Curve = Math.Clamp(Curve, MinCurve, MaxCurve),
     };
 
@@ -34,9 +46,10 @@ public readonly record struct Calibration(int Min, int Max, int DeadZonePercent 
         double t = (raw - Min) / (double)(Max - Min);
         t = Math.Clamp(t, 0.0, 1.0);
 
-        double dz = Math.Clamp(DeadZonePercent, 0, MaxDeadZonePercent) / 100.0;
-        if (dz > 0)
-            t = Math.Clamp((t - dz) / (1.0 - 2 * dz), 0.0, 1.0);
+        double start = Math.Clamp(DeadZonePercent, 0, MaxDeadZonePercent) / 100.0;
+        double end = EndDeadZone / 100.0;
+        if (start > 0 || end > 0)
+            t = Math.Clamp((t - start) / (1.0 - start - end), 0.0, 1.0);
 
         double c = Math.Clamp(Curve, MinCurve, MaxCurve);
         if (Math.Abs(c - 1.0) > 1e-6)

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using MavcNg.App.ViewModels;
+using MavcNg.Core.Knobs;
 
 namespace MavcNg.App;
 
@@ -11,30 +12,57 @@ public partial class MainWindow : Window
     private CalibrationWindow? _calibration;
     private readonly OverlayWindow _overlay;
 
-    public MainWindow()
+    public MainWindow(string? configPath = null)
     {
         InitializeComponent();
-        _viewModel = new MainViewModel(Dispatcher);
+        _viewModel = new MainViewModel(Dispatcher, configPath);
         DataContext = _viewModel;
         _viewModel.CalibrationRequested += (_, knob) => OpenCalibration(knob);
+        _viewModel.AppsRefreshed += (_, _) => Dropdown.Rebuild();
 
         _overlay = new OverlayWindow();
         _overlay.Clicked += () => ShowFromTray();
         _viewModel.LevelShown += (_, e) =>
         {
             if (!_viewModel.ShowOverlay) return;
-            _overlay.ShowLevel(e.Knob + 1, e.Level, _viewModel.OverlayCorner, _viewModel.OverlayStyle, _viewModel.OverlayHideSeconds,
+            _overlay.ShowLevel(e.Knob + 1, e.Level, _viewModel.OverlayX, _viewModel.OverlayY, _viewModel.OverlayStyle, _viewModel.OverlayHideSeconds,
                 _viewModel.OverlayNeedle, _viewModel.OverlayNumber, _viewModel.OverlayIndicator, _viewModel.OverlayBackground,
-                _viewModel.OverlayClickable, _viewModel.OverlaySize, _viewModel.OverlayOpacity);
+                _viewModel.OverlayClickable, _viewModel.OverlayScale / 100.0, _viewModel.OverlayOpacity, _viewModel.OverlayName);
         };
 
         _viewModel.PropertyChanged += OnViewModelChanged;
         Loaded += (_, _) => FitToContent();
         Closing += OnClosing;
+        Deactivated += (_, _) => Dropdown.Close();
+        PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            if (e.OriginalSource is DependencyObject origin && !IsWithin<System.Windows.Controls.ListBoxItem>(origin)) UnselectAllTargets();
+        };
+        // Escape always leads home: it closes a dropdown, clears the target selection, and leaves settings or presets.
+        // It runs after the focused control, so a box that uses Escape itself (the hotkey box, a value box) keeps it.
+        KeyDown += (_, e) =>
+        {
+            if (e.Key != System.Windows.Input.Key.Escape) return;
+            GoHome();
+            e.Handled = true;
+        };
+        SourceInitialized += (_, _) =>
+        {
+            _hotkeys = new HotkeyHost(this, RunPreset);
+            RegisterHotkeys();
+        };
+        _viewModel.HotkeysChanged += (_, _) => RegisterHotkeys();
+        PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            // A click anywhere outside the box being typed in takes focus away, which applies the typed value.
+            if (System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.TextBox box && e.OriginalSource is DependencyObject origin && !IsInside(origin, box))
+                System.Windows.Input.Keyboard.ClearFocus();
+        };
         Closed += (_, _) =>
         {
             _calibration?.Close();
             _overlay.Close();
+            _hotkeys?.Dispose();
             _viewModel.Dispose();
         };
     }
@@ -64,18 +92,131 @@ public partial class MainWindow : Window
         Top = area.Top + 60;
     }
 
+    /// <summary>Shows the overlay for about a second after an overlay setting changes, so you can see the result.</summary>
+    private void FlashOverlay()
+    {
+        if (_viewModel.Knobs.Count == 0) return;
+        _overlay.ShowLevel(1, _viewModel.Knobs[0].Level, _viewModel.OverlayX, _viewModel.OverlayY, _viewModel.OverlayStyle, 1.0,
+            _viewModel.OverlayNeedle, _viewModel.OverlayNumber, _viewModel.OverlayIndicator, _viewModel.OverlayBackground,
+            _viewModel.OverlayClickable, _viewModel.OverlayScale / 100.0, _viewModel.OverlayOpacity, _viewModel.OverlayName);
+    }
+
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.SettingsOpen))
             ShowSettings(_viewModel.SettingsOpen);
+        if (e.PropertyName is { } name && name.StartsWith("Overlay", StringComparison.Ordinal) && name != nameof(MainViewModel.OverlayClickable))
+            FlashOverlay();
+        if (e.PropertyName == nameof(MainViewModel.Connected))
+            PlayPlug(_viewModel.Connected);
     }
+
+    private static bool IsInside(DependencyObject start, DependencyObject container)
+    {
+        for (DependencyObject? d = start; d is not null; d = System.Windows.Media.VisualTreeHelper.GetParent(d))
+            if (ReferenceEquals(d, container)) return true;
+        return false;
+    }
+
+    /// <summary>Clears the selection in every target list.</summary>
+    private void UnselectAllTargets()
+    {
+        foreach (System.Windows.Controls.ListBox list in VisualChildren<System.Windows.Controls.ListBox>(CardsView))
+            list.UnselectAll();
+    }
+
+    private static bool IsWithin<T>(DependencyObject start) where T : DependencyObject
+    {
+        for (DependencyObject? d = start; d is not null; d = System.Windows.Media.VisualTreeHelper.GetParent(d))
+            if (d is T) return true;
+        return false;
+    }
+
+    private static IEnumerable<T> VisualChildren<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T match) yield return match;
+            foreach (T nested in VisualChildren<T>(child)) yield return nested;
+        }
+    }
+
+    /// <summary>The sidebar refresh icon turns once when it is clicked.</summary>
+    private void Refresh_Click(object sender, RoutedEventArgs e)
+    {
+        var turn = new System.Windows.Media.Animation.DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(600))
+        {
+            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut },
+        };
+        var rotate = new System.Windows.Media.RotateTransform();
+        RefreshGlyph.RenderTransform = rotate;
+        rotate.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, turn);
+    }
+
+    private readonly DateTime _startedAt = DateTime.UtcNow;
+
+    /// <summary>
+    /// The plug slides in when the board connects and out when it disconnects. Nothing plays for the
+    /// state the app starts in, so a board that is already plugged in does not animate.
+    /// </summary>
+    private void PlayPlug(bool connected)
+    {
+        const double Out = -14;   // the plug's place above the socket, mostly outside the clipped icon
+        if (DateTime.UtcNow - _startedAt < TimeSpan.FromSeconds(3))
+        {
+            PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);
+            PlugGroup.BeginAnimation(UIElement.OpacityProperty, null);
+            PlugSeam.BeginAnimation(UIElement.OpacityProperty, null);
+            PlugMove.Y = connected ? 0 : Out;
+            PlugGroup.Opacity = connected ? 1 : 0;
+            PlugSeam.Opacity = connected ? 1 : 0;
+            return;
+        }
+
+        static System.Windows.Media.Animation.DoubleAnimation Anim(double from, double to, int ms, int delay = 0,
+            System.Windows.Media.Animation.EasingMode? ease = null) => new(from, to, TimeSpan.FromMilliseconds(ms))
+        {
+            BeginTime = TimeSpan.FromMilliseconds(delay),
+            FillBehavior = System.Windows.Media.Animation.FillBehavior.HoldEnd,
+            EasingFunction = ease is { } mode ? new System.Windows.Media.Animation.QuadraticEase { EasingMode = mode } : null,
+        };
+
+        if (connected)
+        {
+            // Plugging in: the plug appears at the top, speeds up into the socket, and stops flush. Then the seam lights.
+            PlugGroup.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 120));
+            PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(Out, 0, 420, 0, System.Windows.Media.Animation.EasingMode.EaseIn));
+            PlugSeam.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 200, 420));
+        }
+        else
+        {
+            // Unplugging: the seam goes dark, then the plug pulls out upward and fades.
+            PlugSeam.BeginAnimation(UIElement.OpacityProperty, Anim(1, 0, 100));
+            PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(0, Out, 380, 80, System.Windows.Media.Animation.EasingMode.EaseOut));
+            PlugGroup.BeginAnimation(UIElement.OpacityProperty, Anim(1, 0, 160, 300));
+        }
+}
 
     /// <summary>Switches the main area between the knob cards and the settings.</summary>
     private void ShowSettings(bool open)
     {
         CardsView.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+        if (open) PresetsView.Visibility = Visibility.Collapsed;
         SettingsView.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         if (open) ShowSection("general");
+    }
+
+    /// <summary>Back to the knob cards from anywhere, with nothing selected.</summary>
+    private void GoHome()
+    {
+        Dropdown.Close();
+        UnselectAllTargets();
+        _viewModel.SettingsOpen = false;
+        PresetsView.Visibility = Visibility.Collapsed;
+        SettingsView.Visibility = Visibility.Collapsed;
+        CardsView.Visibility = Visibility.Visible;
+        System.Windows.Input.Keyboard.ClearFocus();
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = !_viewModel.SettingsOpen;
@@ -90,17 +231,116 @@ public partial class MainWindow : Window
     /// <summary>Shows one settings section and hides the others.</summary>
     private void ShowSection(string name)
     {
+foreach (NavItem item in SettingsItems) item.IsSelected = item.Tag == name;
         PageGeneral.Visibility = name == "general" ? Visibility.Visible : Visibility.Collapsed;
         PageAppearance.Visibility = name == "appearance" ? Visibility.Visible : Visibility.Collapsed;
         PageOverlay.Visibility = name == "overlay" ? Visibility.Visible : Visibility.Collapsed;
         PageApps.Visibility = name == "apps" ? Visibility.Visible : Visibility.Collapsed;
         PageHardware.Visibility = name == "hardware" ? Visibility.Visible : Visibility.Collapsed;
+        SettingsScroll.ScrollToTop();   // each section starts at its top
     }
 
     private void CalibrateFromSettings_Click(object sender, RoutedEventArgs e)
     {
         _viewModel.SettingsOpen = false;
         _viewModel.OpenCalibrationFromSettings();
+    }
+
+    /// <summary>Asks first, then writes the bundled firmware to the board.</summary>
+    private async void Flash_Click(object sender, RoutedEventArgs e)
+    {
+        string? port = _viewModel.FlashPort();
+        if (port is null)
+        {
+            System.Windows.MessageBox.Show(this, "More than one COM port is available. Choose the knob box's port under Connection first.",
+                "Flash firmware", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var answer = System.Windows.MessageBox.Show(this,
+            $"Write the MAVC-NG firmware to the knob box on {port}?\n\nIt takes about half a minute. Keep the board plugged in until it is done.",
+            "Flash firmware", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
+        if (answer == MessageBoxResult.OK)
+            await _viewModel.FlashFirmwareAsync(port);
+    }
+
+    private async void Driver_Click(object sender, RoutedEventArgs e) => await _viewModel.InstallDriverAsync();
+
+    private HotkeyHost? _hotkeys;
+
+    /// <summary>The sections of the settings side menu.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<NavItem> SettingsItems { get; } = new()
+    {
+        new NavItem("general", "General"),
+        new NavItem("appearance", "Appearance"),
+        new NavItem("overlay", "Overlay"),
+        new NavItem("apps", "Apps"),
+        new NavItem("hardware", "Hardware"),
+    };
+
+    /// <summary>Registers every preset's hotkey, in preset order.</summary>
+    /// <summary>The presets, for the tray menu.</summary>
+    public IReadOnlyList<ViewModels.PresetViewModel> Presets => _viewModel.Presets;
+
+    /// <summary>Turns a preset on or off from the tray menu. Its hotkey follows at once.</summary>
+    public void SetPresetEnabled(ViewModels.PresetViewModel preset, bool enabled)
+    {
+        preset.Enabled = enabled;
+        RegisterHotkeys();
+    }
+
+    public void RegisterHotkeys()
+    {
+        if (_hotkeys is null) return;
+        _hotkeys.Register(_viewModel.Presets.Select(p => p.Enabled ? p.Hotkey : "").ToList());
+    }
+
+    /// <summary>A preset hotkey was pressed.</summary>
+    private void RunPreset(int index)
+    {
+        if (index >= 0 && index < _viewModel.Presets.Count)
+            _viewModel.ApplyPreset(_viewModel.Presets[index]);
+    }
+
+    /// <summary>Shows or hides the presets page. It replaces the knob cards while open.</summary>
+    private void Presets_Click(object sender, RoutedEventArgs e)
+    {
+        bool open = PresetsView.Visibility != Visibility.Visible;
+        _viewModel.SettingsOpen = false;   // presets replace the settings, so settings must not count as open
+        if (open && _viewModel.SelectedPreset is null) _viewModel.SelectedPreset = _viewModel.Presets.FirstOrDefault();
+        PresetsView.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        CardsView.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+        SettingsView.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>The hotkey box: the next key combination pressed becomes the hotkey. Escape clears it.</summary>
+    private void Hotkey_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (sender is not FrameworkElement box || box.DataContext is not PresetViewModel preset) return;
+        System.Windows.Input.Key key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
+        if (key == System.Windows.Input.Key.Escape)
+        {
+            preset.Hotkey = "";
+            e.Handled = true;
+            return;
+        }
+        // Only a real key combination is captured; anything else, such as Tab or a bare modifier, keeps its normal use.
+        string? gesture = HotkeyHost.FromKey(key, System.Windows.Input.Keyboard.Modifiers);
+        if (gesture is null) return;
+        preset.Hotkey = gesture;
+        e.Handled = true;
+    }
+
+    private void AddBlacklist_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModel.AddHidden(NewBlacklistBox.Text);
+        NewBlacklistBox.Clear();
+    }
+
+    /// <summary>Opens a link from the settings in the default browser.</summary>
+    private void Link_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+    {
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+        e.Handled = true;
     }
 
     private void AddApp_Click(object sender, RoutedEventArgs e)
@@ -127,9 +367,208 @@ public partial class MainWindow : Window
     /// <summary>Closing the window hides it to the tray. The tray menu's Exit really closes the app.</summary>
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        if (_viewModel.Dirty)
+        {
+            var answer = System.Windows.MessageBox.Show(this, "You have unsaved changes. Save them before closing?",
+                "MAVC-NG", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+            if (answer == MessageBoxResult.Cancel)
+            {
+                e.Cancel = true;
+                return;
+            }
+            if (answer == MessageBoxResult.Yes) _viewModel.SaveCommand.Execute(null);
+            else _viewModel.RevertCommand.Execute(null);
+        }
+
         if (App.IsExiting) return;
         e.Cancel = true;
         Hide();
+    }
+
+    /// <summary>The targets being dragged from one knob, and the knob they come from.</summary>
+    private sealed record DragPayload(KnobViewModel Source, KnobTarget[] Targets);
+
+    private const string DragFormat = "MavcNg.Targets";
+    private System.Windows.Point _dragStart;
+
+    // A press on a target that is already selected keeps the whole selection, so a drag can move all of it.
+    // If the mouse is released without a drag, the selection shrinks to that one target (a plain click).
+    private KnobTarget? _plainClickTarget;
+    private System.Windows.Controls.Primitives.Popup? _dragPopup;
+
+    private bool _deselectOnRelease;
+
+    /// <summary>
+    /// A plain press on a target that is already selected: it is kept for a drag, and on release without a drag
+    /// it is selected alone, or deselected when it was the only one selected.
+    /// </summary>
+    private void Targets_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        _dragStart = e.GetPosition(null);
+        _plainClickTarget = null;
+        if (sender is not System.Windows.Controls.ListBox list) return;
+        if (System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.None) return;
+
+        var item = FindAncestor<System.Windows.Controls.ListBoxItem>(e.OriginalSource as DependencyObject);
+        if (item is null || !item.IsSelected || item.DataContext is not KnobTarget target) return;
+
+        _plainClickTarget = target;
+        _deselectOnRelease = list.SelectedItems.Count == 1;
+        e.Handled = true;
+    }
+
+    private void Targets_PreviewMouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (_plainClickTarget is null || sender is not System.Windows.Controls.ListBox list) return;
+        if (_deselectOnRelease)
+        {
+            list.SelectedItems.Remove(_plainClickTarget);
+        }
+        else
+        {
+            list.SelectedItems.Clear();
+            list.SelectedItem = _plainClickTarget;
+        }
+        _plainClickTarget = null;
+    }
+
+    /// <summary>Starts dragging the selected targets once the mouse has moved far enough.</summary>
+    private void Targets_PreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) return;
+        if (sender is not System.Windows.Controls.ListBox list || list.DataContext is not KnobViewModel knob) return;
+
+        System.Windows.Point p = e.GetPosition(null);
+        if (Math.Abs(p.X - _dragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(p.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+
+        KnobTarget[] picked = list.SelectedItems.OfType<KnobTarget>().ToArray();
+        if (picked.Length == 0) return;
+        _plainClickTarget = null;
+
+        // The floating label under the mouse: the names of everything being dragged.
+        _dragPopup = new System.Windows.Controls.Primitives.Popup
+        {
+            AllowsTransparency = true,
+            IsHitTestVisible = false,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Absolute,
+            Child = new Border
+            {
+                Background = (System.Windows.Media.Brush)FindResource("BrushSurface"),
+                BorderBrush = (System.Windows.Media.Brush)FindResource("BrushAccent"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(10, 6, 10, 6),
+                Child = new TextBlock { Text = string.Join(", ", picked.Select(t => t.ToString())) },
+            },
+        };
+        _dragPopup.IsOpen = true;
+        MoveDragPopup();
+
+        DragDrop.DoDragDrop(list, new System.Windows.DataObject(DragFormat, new DragPayload(knob, picked)), System.Windows.DragDropEffects.Move);
+
+        _dragPopup.IsOpen = false;
+        _dragPopup = null;
+    }
+
+    private void Targets_GiveFeedback(object sender, System.Windows.GiveFeedbackEventArgs e) => MoveDragPopup();
+
+    /// <summary>Escape clears the target selection.</summary>
+    private void Targets_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Escape || sender is not System.Windows.Controls.ListBox list) return;
+        list.UnselectAll();
+        e.Handled = true;
+        return;
+    }
+
+    /// <summary>Puts the floating label just below and right of the mouse, in device-independent units.</summary>
+    private void MoveDragPopup()
+    {
+        if (_dragPopup is null || !GetCursorPos(out POINT cursor)) return;
+        double scale = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
+        _dragPopup.HorizontalOffset = cursor.X / scale + 14;
+        _dragPopup.VerticalOffset = cursor.Y / scale + 14;
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? start) where T : DependencyObject
+    {
+        for (DependencyObject? d = start; d is not null; d = System.Windows.Media.VisualTreeHelper.GetParent(d))
+            if (d is T match) return match;
+        return null;
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct POINT { public int X; public int Y; }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out POINT point);
+
+    /// <summary>Drop on a target list: reorders within the knob, or inserts at the row dropped on.</summary>
+    private void Targets_Drop(object sender, System.Windows.DragEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.ListBox list || list.DataContext is not KnobViewModel target) return;
+        if (e.Data.GetData(DragFormat) is not DragPayload payload) return;
+        e.Handled = true;
+
+        int index = RowIndexAt(list, e.OriginalSource as DependencyObject);
+        if (ReferenceEquals(payload.Source, target))
+        {
+            target.MoveTargets(payload.Targets, index);
+            return;
+        }
+        foreach (KnobTarget t in payload.Targets)
+        {
+            target.InsertTarget(t, index++);
+            payload.Source.RemoveTarget(t);
+        }
+    }
+
+    private void Targets_DragOver(object sender, System.Windows.DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(DragFormat) ? System.Windows.DragDropEffects.Move : System.Windows.DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    /// <summary>The position of the row under the mouse; the end of the list when it is below the last row.</summary>
+    private static int RowIndexAt(System.Windows.Controls.ListBox list, DependencyObject? origin)
+    {
+        for (DependencyObject? d = origin; d is not null && d != list; d = System.Windows.Media.VisualTreeHelper.GetParent(d))
+        {
+            if (d is System.Windows.Controls.ListBoxItem item)
+                return list.ItemContainerGenerator.IndexFromContainer(item);
+        }
+        return list.Items.Count;
+    }
+
+    /// <summary>Enter applies a typed percentage on a card and leaves the box.</summary>
+    private void Level_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter || sender is not System.Windows.Controls.TextBox box) return;
+        box.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource();
+        System.Windows.Input.Keyboard.ClearFocus();
+        e.Handled = true;
+    }
+
+    private void Card_DragOver(object sender, System.Windows.DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(DragFormat) ? System.Windows.DragDropEffects.Move : System.Windows.DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    /// <summary>Moves the dragged targets onto the knob the card belongs to.</summary>
+    private void Card_Drop(object sender, System.Windows.DragEventArgs e)
+    {
+        if (sender is not FrameworkElement card || card.DataContext is not KnobViewModel target) return;
+        if (e.Data.GetData(DragFormat) is not DragPayload payload) return;
+        e.Handled = true;
+        if (ReferenceEquals(payload.Source, target)) return;
+
+        foreach (KnobTarget t in payload.Targets)
+        {
+            if (!target.Chosen.Contains(t)) target.ToggleTarget(t);
+            payload.Source.RemoveTarget(t);
+        }
     }
 
     /// <summary>Brings the window back from the tray.</summary>

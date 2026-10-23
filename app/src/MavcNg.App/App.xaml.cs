@@ -9,6 +9,8 @@ namespace MavcNg.App;
 public partial class App : System.Windows.Application
 {
     private const string MutexName = "MAVC-NG-SingleInstance";
+    private const string ShowEventName = "MAVC-NG-Show";
+    private EventWaitHandle? _showEvent;
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string RunValue = "MAVC-NG";
 
@@ -27,21 +29,49 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        if (e.Args.Length >= 2 && e.Args[0] == "--overlay-test")
+        {
+            base.OnStartup(e);
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            OverlayTest.Run(this, e.Args[1]);
+            return;
+        }
+
         _mutex = new Mutex(initiallyOwned: true, MutexName, out bool createdNew);
         if (!createdNew)
         {
-            // A second copy was started: tell the user where the running one is, then leave.
-            System.Windows.MessageBox.Show("MAVC-NG is already running. Look for its icon in the tray.", "MAVC-NG",
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            // A second copy was started: ask the running one to show its window, then leave quietly.
+            try
+            {
+                using var show = EventWaitHandle.OpenExisting(ShowEventName);
+                show.Set();
+            }
+            catch (WaitHandleCannotBeOpenedException)
+            {
+                System.Windows.MessageBox.Show("MAVC-NG is already running. Look for its icon in the tray.", "MAVC-NG",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
             Shutdown();
             return;
         }
+
+        // Listen for a second launch, which asks this copy to come to the front.
+        _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        var listener = new Thread(() =>
+        {
+            while (_showEvent.WaitOne())
+                Dispatcher.BeginInvoke(() => _window?.ShowFromTray());
+        }) { IsBackground = true, Name = "SecondLaunchListener" };
+        listener.Start();
 
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
 
-        _window = new MainWindow();
+        // --config <file> uses another config file, so development never touches the real settings.
+        int configArg = Array.IndexOf(e.Args, "--config");
+        string? configPath = configArg >= 0 && configArg + 1 < e.Args.Length ? e.Args[configArg + 1] : null;
+        _window = new MainWindow(configPath);
         _window.Show();
         if (e.Args.Contains("--minimized"))
             _window.Hide();
@@ -98,14 +128,10 @@ public partial class App : System.Windows.Application
     {
         var menu = new WinForms.ContextMenuStrip();
         menu.Items.Add("Show", null, (_, _) => Dispatcher.Invoke(() => _window?.ShowFromTray()));
-
-        var autostart = new WinForms.ToolStripMenuItem("Start with Windows")
-        {
-            Checked = IsAutostartEnabled(),
-            CheckOnClick = true,
-        };
-        autostart.CheckedChanged += (_, _) => SetAutostart(autostart.Checked);
-        menu.Items.Add(autostart);
+        // Presets: one tick per preset. A ticked preset's hotkey is active; an unticked one is kept but silent.
+        var presetsMenu = new WinForms.ToolStripMenuItem("Presets");
+        presetsMenu.DropDownOpening += (_, _) => RebuildPresetsMenu(presetsMenu);
+        menu.Items.Add(presetsMenu);
 
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => Dispatcher.Invoke(ExitApp));
@@ -118,6 +144,24 @@ public partial class App : System.Windows.Application
         };
         _tray.DoubleClick += (_, _) => Dispatcher.Invoke(() => _window?.ShowFromTray());
         Refresh();
+    }
+
+    /// <summary>Fills the tray Presets submenu from the presets currently in the window.</summary>
+    private void RebuildPresetsMenu(WinForms.ToolStripMenuItem item)
+    {
+        item.DropDownItems.Clear();
+        var presets = _window?.Presets ?? Array.Empty<ViewModels.PresetViewModel>();
+        if (presets.Count == 0)
+        {
+            item.DropDownItems.Add(new WinForms.ToolStripMenuItem("No presets yet") { Enabled = false });
+            return;
+        }
+        foreach (ViewModels.PresetViewModel preset in presets)
+        {
+            var entry = new WinForms.ToolStripMenuItem(preset.Name) { Checked = preset.Enabled, CheckOnClick = true };
+            entry.CheckedChanged += (_, _) => Dispatcher.Invoke(() => _window?.SetPresetEnabled(preset, entry.Checked));
+            item.DropDownItems.Add(entry);
+        }
     }
 
     private void ExitApp()
@@ -140,13 +184,13 @@ public partial class App : System.Windows.Application
         base.OnExit(e);
     }
 
-    private static bool IsAutostartEnabled()
+    public static bool IsAutostartEnabled()
     {
         using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: false);
         return key?.GetValue(RunValue) is string;
     }
 
-    private static void SetAutostart(bool enabled)
+    public static void SetAutostart(bool enabled)
     {
         using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true) ?? Registry.CurrentUser.CreateSubKey(RunKey);
         if (enabled)

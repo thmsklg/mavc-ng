@@ -41,6 +41,18 @@ public sealed class AudioMixer : IDisposable
                 var taken = claimed ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 return SetSessions(name => !taken.Contains(name), level);
 
+            case TargetKind.Microphone:
+                try
+                {
+                    using var mic = _enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
+                    mic.AudioEndpointVolume.MasterVolumeLevelScalar = level;
+                    return 1;
+                }
+                catch (COMException)
+                {
+                    return 0; // no recording device
+                }
+
             default:
                 return 0;
         }
@@ -55,13 +67,25 @@ public sealed class AudioMixer : IDisposable
         for (int i = 0; i < sessions.Count; i++)
         {
             using var session = sessions[i];
-            if (session.GetProcessID == 0)
-                continue;
-            string? name = ProcessName((int)session.GetProcessID);
+            string? name = SessionName(session);
             if (!string.IsNullOrEmpty(name))
                 names.Add(name);
         }
         return names.ToList();
+    }
+
+    /// <summary>
+    /// The name Windows sounds use as a target. That session belongs to no process (its process ID is 0),
+    /// so it gets this fixed name, the same idea as "Systemsounds" in the Windows volume mixer.
+    /// </summary>
+    public const string SystemSoundsName = "System sounds";
+
+    /// <summary>The target name of a session: its process name, or "System sounds" for the Windows sounds.</summary>
+    private static string? SessionName(AudioSessionControl session)
+    {
+        if (session.IsSystemSoundsSession) return SystemSoundsName;
+        uint pid = session.GetProcessID;
+        return pid == 0 ? null : ProcessName((int)pid);
     }
 
     /// <summary>The process name of the window the user is working in, or null when there is none.</summary>
@@ -81,9 +105,7 @@ public sealed class AudioMixer : IDisposable
         for (int i = 0; i < sessions.Count; i++)
         {
             using var session = sessions[i];
-            if (session.GetProcessID == 0)
-                continue;
-            string? name = ProcessName((int)session.GetProcessID);
+            string? name = SessionName(session);
             if (name is null || !matches(name))
                 continue;
             session.SimpleAudioVolume.Volume = level;

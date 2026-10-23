@@ -13,7 +13,7 @@ using Size = System.Windows.Size;
 namespace MavcNg.App;
 
 /// <summary>
-/// The on-screen level display. It appears when a knob moves, sits in a chosen corner above other windows,
+/// The on-screen level display. It appears when a knob moves, sits at a chosen place above other windows,
 /// and hides after a short pause. It never takes focus or mouse clicks.
 /// The dial covers the whole 270 degree travel of a potentiometer: 0% at the lower left, 100% at the lower right.
 /// </summary>
@@ -78,26 +78,29 @@ public partial class OverlayWindow : Window
         TrackPath.Data = Arc(100);
     }
 
-    /// <summary>Shows a knob level in the chosen corner and style, and hides again after the delay.</summary>
-    public void ShowLevel(int knobNumber, int level, string corner, string style, double hideSeconds,
+    /// <summary>Shows a knob level at the chosen position (x and y 0..100) and style, and hides again after the delay.</summary>
+    public void ShowLevel(int knobNumber, int level, double x, double y, string style, double hideSeconds,
         bool needle = false, bool number = true, bool indicator = true, bool background = true, bool clickable = false,
-        string size = "small", double opacity = 0.6)
+        double scale = 0.6, double opacity = 0.6, bool name = true)
     {
+        if (style == "percent") style = "both";   // the old number-only style now always has its bar
         Clickable = clickable;
         ApplyClickThrough();
-        ApplyStyle(style);
-        ApplyParts(needle, number, indicator, background, size, opacity);
+        ApplyStyle(style, number, name);
+        ApplyParts(needle, indicator, background, scale, opacity);
 
         TitleText.Text = $"Knob {knobNumber}";
+        DialName.Text = $"{knobNumber}";   // the arc's gap is narrow: the number alone reads well there
+        BarPercentText.Text = $"{level}%";
         LevelText.Text = $"{level}%";
-        LevelBar.Value = level;
+        LevelFill.Width = LevelBar.Width * Math.Clamp(level, 0, 100) / 100.0;
         DialText.Text = $"{level}";
         ValuePath.Data = Arc(level);
         PointerPath.Data = Pointer(level);
         PlaceIndicator(level);
         CentreNumber();
 
-        PositionIn(corner);
+        PositionAt(x, y);
         if (!IsVisible) Show();
 
         _hideTimer.Interval = TimeSpan.FromSeconds(Math.Max(0.5, hideSeconds));
@@ -105,30 +108,36 @@ public partial class OverlayWindow : Window
         _hideTimer.Start();
     }
 
-    /// <summary>Which parts the style asks for: the dial and number, the bar, or only text.</summary>
-    private void ApplyStyle(string style)
+    /// <summary>
+    /// Every style shows three things: the level as a picture (arc or bar), the percentage, and which knob it is.
+    /// The percentage and the knob name can each be switched off.
+    /// </summary>
+    private void ApplyStyle(string style, bool number, bool name)
     {
         bool dial = style is "dial" or "ring";
-        DialPanel.Visibility = dial ? Visibility.Visible : Visibility.Collapsed;
-        PointerPath.Visibility = style == "dial" ? Visibility.Visible : Visibility.Collapsed;
-        DialText.Visibility = style == "dial" ? Visibility.Visible : Visibility.Collapsed;
-        TitleText.Visibility = dial ? Visibility.Collapsed : Visibility.Visible;
-        LevelText.Visibility = style is "percent" or "both" ? Visibility.Visible : Visibility.Collapsed;
-        LevelBar.Visibility = style is "bar" or "both" ? Visibility.Visible : Visibility.Collapsed;
+        bool bar = style == "bar";
+        DialPanel.Visibility = Show(dial);
+        DialText.Visibility = Show(dial && number);
+        DialName.Visibility = Show(dial && name);
 
-        // The ring is slimmer and shows no number, so the dial stays readable at a glance.
+        TitleRow.Visibility = Show(!dial && (name || (bar && number)));
+        TitleText.Visibility = Show(name);
+        BarPercentText.Visibility = Show(bar && number);
+        LevelText.Visibility = Show(style == "both" && number);
+        LevelBar.Visibility = Show(!dial);
+
+        // The ring is the slimmer arc.
         double width = style == "ring" ? 5 : 9;
         TrackPath.StrokeThickness = width;
         ValuePath.StrokeThickness = width;
     }
 
-    /// <summary>Needle, number, indicator, background, size and opacity, as chosen in the settings.</summary>
-    private void ApplyParts(bool needle, bool number, bool indicator, bool background, string size, double opacity)
+    private static Visibility Show(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>Needle, indicator, background, size and opacity, as chosen in the settings.</summary>
+    private void ApplyParts(bool needle, bool indicator, bool background, double scale, double opacity)
     {
-        if (PointerPath.Visibility == Visibility.Visible)
-            PointerPath.Visibility = needle ? Visibility.Visible : Visibility.Collapsed;
-        if (DialText.Visibility == Visibility.Visible)
-            DialText.Visibility = number ? Visibility.Visible : Visibility.Collapsed;
+        PointerPath.Visibility = Show(DialPanel.Visibility == Visibility.Visible && needle);
         IndicatorDot.Visibility = indicator ? Visibility.Visible : Visibility.Collapsed;
 
         Card.Background = background
@@ -136,7 +145,6 @@ public partial class OverlayWindow : Window
             : Brushes.Transparent;
         Card.BorderThickness = background ? new Thickness(1) : new Thickness(0);
 
-        double scale = size switch { "small" => 0.55, "large" => 1.1, _ => 0.8 };
         Card.LayoutTransform = new ScaleTransform(scale, scale);
     }
 
@@ -147,6 +155,13 @@ public partial class OverlayWindow : Window
         Size size = DialText.DesiredSize;
         Canvas.SetLeft(DialText, Center - size.Width / 2);
         Canvas.SetTop(DialText, Center - size.Height / 2 - 2);  // optically centred: digits sit low in their line box
+
+        // The knob name: centred in the gap between the arc's two ends, level with them.
+        DialName.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Size nameSize = DialName.DesiredSize;
+        double endsY = PointOnCircle(StartAngle).Y;
+        Canvas.SetLeft(DialName, Center - nameSize.Width / 2);
+        Canvas.SetTop(DialName, endsY - nameSize.Height / 2);
     }
 
     /// <summary>Moves the white dot onto the arc at the current level.</summary>
@@ -183,7 +198,7 @@ public partial class OverlayWindow : Window
     private static Geometry Pointer(double level)
     {
         double angle = StartAngle - Sweep * Math.Clamp(level, 0, 100) / 100.0;
-        Point from = PointOnCircle(angle, Radius * 0.35);
+        Point from = PointOnCircle(angle, Radius * 0.62);   // starts outside the number, so the two never overlap
         Point to = PointOnCircle(angle, Radius - 6);
         var figure = new PathFigure { StartPoint = from, IsClosed = false };
         figure.Segments.Add(new LineSegment(to, true));
@@ -195,17 +210,26 @@ public partial class OverlayWindow : Window
 
     private static double Radians(double degrees) => degrees * Math.PI / 180.0;
 
-    private void PositionIn(string corner)
+    /// <summary>
+    /// Places the overlay at x and y, each 0..100 across the work area (the screen without the taskbar).
+    /// 0 puts the overlay's left or top edge at the screen edge, 100 its right or bottom edge, so it never leaves the screen.
+    /// </summary>
+    private void PositionAt(double x, double y)
     {
         Rect area = SystemParameters.WorkArea;
-        UpdateLayout();
-        double w = ActualWidth > 0 ? ActualWidth : 180;
-        double h = ActualHeight > 0 ? ActualHeight : 120;
 
-        bool left = corner.Contains("Left", StringComparison.OrdinalIgnoreCase);
-        bool top = corner.StartsWith("Top", StringComparison.OrdinalIgnoreCase);
+        // Measure the card itself. Its desired size includes its margin and its scale transform, and measuring
+        // works before the window is shown, so the window is never sized from a stale or empty layout.
+        Card.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        double w = Math.Max(1, Math.Ceiling(Card.DesiredSize.Width));
+        double h = Math.Max(1, Math.Ceiling(Card.DesiredSize.Height));
+        Width = w;
+        Height = h;
 
-        Left = left ? area.Left + 8 : area.Right - w - 8;
-        Top = top ? area.Top + 8 : area.Bottom - h - 8;
+        // A small gap keeps the card off the very edge: 8 px at the sides and top, 2 px above the taskbar.
+        double fx = Math.Clamp(x, 0, 100) / 100.0;
+        double fy = Math.Clamp(y, 0, 100) / 100.0;
+        Left = area.Left + 8 + fx * Math.Max(0, area.Width - w - 16);
+        Top = area.Top + 8 + fy * Math.Max(0, area.Height - h - 10);
     }
 }

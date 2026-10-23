@@ -10,7 +10,7 @@ namespace MavcNg.App.ViewModels;
 /// UI state for one knob card. A knob has two inputs: the physical potentiometer (Raw)
 /// and the on-screen slider (Level). Both drive the same target, and each keeps the other in sync.
 /// </summary>
-public sealed class KnobViewModel : INotifyPropertyChanged
+public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
 {
     private int _raw;
     private int _level;
@@ -30,6 +30,13 @@ public sealed class KnobViewModel : INotifyPropertyChanged
     }
 
     public int Index { get; }
+
+    private int _onlineTick;
+
+    /// <summary>Changes whenever the presence table is refreshed, so the target dots redraw.</summary>
+    public int OnlineTick { get => _onlineTick; private set => SetField(ref _onlineTick, value, nameof(OnlineTick)); }
+
+    public void NotifyPresence() => OnlineTick = _onlineTick + 1;
 
     /// <summary>The shared list of targets. Every card points at the same list.</summary>
     public ObservableCollection<KnobTarget> Options { get; }
@@ -64,6 +71,26 @@ public sealed class KnobViewModel : INotifyPropertyChanged
         Changed(nameof(IsAssigned), nameof(ChosenText));
     }
 
+    /// <summary>Adds a target at a given position, unless it is already chosen.</summary>
+    public void InsertTarget(KnobTarget target, int index)
+    {
+        if (target.Kind == TargetKind.None || _chosen.Contains(target)) return;
+        _chosen.Insert(Math.Clamp(index, 0, _chosen.Count), target);
+        Changed(nameof(IsAssigned), nameof(ChosenText));
+    }
+
+    /// <summary>Moves the given targets, keeping their order, so they start at the position index.</summary>
+    public void MoveTargets(IReadOnlyList<KnobTarget> items, int index)
+    {
+        var moving = items.Where(_chosen.Contains).ToList();
+        if (moving.Count == 0) return;
+        int before = moving.Count(t => _chosen.IndexOf(t) < index);
+        foreach (KnobTarget t in moving) _chosen.Remove(t);
+        index = Math.Clamp(index - before, 0, _chosen.Count);
+        for (int i = 0; i < moving.Count; i++) _chosen.Insert(index + i, moving[i]);
+        Changed(nameof(ChosenText));
+    }
+
     private void Changed(params string[] names)
     {
         foreach (string n in names)
@@ -85,7 +112,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged
         get => _level;
         set
         {
-            if (!SetField(ref _level, Math.Clamp(value, 0, 100), nameof(Level), nameof(LevelText), nameof(HardwareText)))
+            if (!SetField(ref _level, Math.Clamp(value, 0, 100), nameof(Level), nameof(LevelText), nameof(LevelEdit), nameof(HardwareText)))
                 return;
             LevelChangedByUser?.Invoke(this, _level);
         }
@@ -93,16 +120,28 @@ public sealed class KnobViewModel : INotifyPropertyChanged
 
     public string LevelText => $"{Level}%";
 
+    /// <summary>The percentage as typed on the card: "60" or "60%". Setting it moves the volume to that value.</summary>
+    public string LevelEdit
+    {
+        get => LevelText;
+        set
+        {
+            if (int.TryParse(value.Trim().TrimEnd('%').Trim(), out int typed)) Level = typed;
+            Changed(nameof(LevelEdit));
+        }
+    }
+
     /// <summary>Short badge for the card: whether a range was measured and which extras are set.</summary>
     public string CalibrationBadge
     {
         get
         {
-            if (!Calibration.IsValid) return "default";
+            if (!Calibration.IsCustomized) return "not calibrated";
             var extras = new List<string>();
-            if (Calibration.DeadZonePercent > 0) extras.Add($"dead {Calibration.DeadZonePercent}%");
+            int start = Calibration.DeadZonePercent, end = Calibration.EndDeadZone;
+            if (start > 0 || end > 0) extras.Add(start == end ? $"dead {start}%" : $"dead {start}/{end}%");
             if (Math.Abs(Calibration.Curve - 1.0) > 0.01) extras.Add($"curve {Calibration.Curve:0.0}");
-            return extras.Count == 0 ? "calibrated" : "calibrated · " + string.Join(", ", extras);
+            return extras.Count == 0 ? "calibrated" : string.Join(", ", extras);
         }
     }
 
@@ -123,8 +162,11 @@ public sealed class KnobViewModel : INotifyPropertyChanged
     public Calibration Calibration
     {
         get => _calibration;
-        private set => SetField(ref _calibration, value, nameof(Calibration), nameof(CalibrationText));
+        private set => SetField(ref _calibration, value, nameof(Calibration), nameof(CalibrationText), nameof(CalibrationBadge), nameof(IsCalibrated));
     }
+
+    /// <summary>True when this knob has its own range, dead zone or curve. Drives the tick in the calibration list.</summary>
+    public bool IsCalibrated => Calibration.IsCustomized;
 
     public string CalibrationText => Calibration.IsValid
         ? $"range {Calibration.Min}–{Calibration.Max}"
@@ -145,12 +187,20 @@ public sealed class KnobViewModel : INotifyPropertyChanged
         SetLevelFromHardware(Calibration.Apply(raw));
     }
 
+    /// <summary>Takes over another card's reading and level, so rebuilding the cards does not show 0% until the knob moves.</summary>
+    public void CopyReadingFrom(KnobViewModel other)
+    {
+        Raw = other.Raw;
+        SetLevelFromHardware(other.Level);
+    }
+
     private void SetLevelFromHardware(int level)
     {
         if (_level == level) return;
         _level = level;
         OnPropertyChanged(nameof(Level));
         OnPropertyChanged(nameof(LevelText));
+        OnPropertyChanged(nameof(LevelEdit));
         OnPropertyChanged(nameof(HardwareText));
     }
 
@@ -171,7 +221,12 @@ public sealed class KnobViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(CalibrateButtonText));
         if (!result.IsValid) return false;
         // Keep the dead zone and curve the user already chose; only the measured range changes.
-        Calibration = result with { DeadZonePercent = _calibration.DeadZonePercent, Curve = _calibration.Curve };
+        Calibration = result with
+        {
+            DeadZonePercent = _calibration.DeadZonePercent,
+            DeadZoneEndPercent = _calibration.DeadZoneEndPercent,
+            Curve = _calibration.Curve,
+        };
         return true;
     }
 

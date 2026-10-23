@@ -108,4 +108,49 @@ public class CalibrationTests
         Assert.Equal(0, r.Min);
         Assert.Equal(100, r.Max);
     }
+
+    [Fact]
+    public void EndDeadZoneCanDifferFromTheStart()
+    {
+        // 2% at the start, 8% at the end: 0..2 reads 0, 92..100 reads 100.
+        var c = new Calibration(0, 100, DeadZonePercent: 2, DeadZoneEndPercent: 8);
+        Assert.Equal(0, c.Apply(2));
+        Assert.Equal(100, c.Apply(92));
+        Assert.True(c.Apply(91) < 100);
+        Assert.Equal(8, c.EndDeadZone);
+        Assert.False(c.DeadZonesLinked);
+    }
+
+    [Fact]
+    public void MissingEndDeadZoneFollowsTheStart()
+    {
+        var c = new Calibration(0, 100, DeadZonePercent: 5);
+        Assert.True(c.DeadZonesLinked);
+        Assert.Equal(5, c.EndDeadZone);
+        Assert.Equal(100, c.Apply(95));
+    }
+
+    [Fact]
+    public void FullRangeWithNothingSetIsNotCalibrated()
+    {
+        Assert.False(Calibration.Identity.IsCustomized);
+        Assert.True(new Calibration(4, 96).IsCustomized);
+        Assert.True(new Calibration(0, 100, DeadZonePercent: 1).IsCustomized);
+        Assert.True(new Calibration(0, 100, Curve: 1.5).IsCustomized);
+        Assert.True(new Calibration(0, 100, DeadZoneEndPercent: 3).IsCustomized);
+    }
+
+    [Fact]
+    public void EndDeadZoneSurvivesSaveAndLoad()
+    {
+        var source = new MavcNg.Core.Config.AppConfig();
+        source.Knobs[2].Calibration = new Calibration(5, 95, DeadZonePercent: 1, DeadZoneEndPercent: 6);
+        source.Knobs[3].Calibration = new Calibration(5, 95, DeadZonePercent: 4);
+
+        var loaded = MavcNg.Core.Config.AppConfig.FromJson(source.ToJson());
+
+        Assert.Equal(6, loaded.Knobs[2].Calibration.EndDeadZone);
+        Assert.False(loaded.Knobs[2].Calibration.DeadZonesLinked);
+        Assert.True(loaded.Knobs[3].Calibration.DeadZonesLinked);
+    }
 }

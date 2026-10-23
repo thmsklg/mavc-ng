@@ -18,6 +18,7 @@ public sealed class TargetEntry
         TargetKind.Application => KnobTarget.ForApplication(Name),
         TargetKind.Focused => KnobTarget.Focused,
         TargetKind.OtherApps => KnobTarget.OtherApps,
+        TargetKind.Microphone => KnobTarget.Microphone,
         _ => KnobTarget.None,
     };
 
@@ -46,8 +47,11 @@ public sealed class KnobSettings
 
     public int CalibrationMax { get; set; } = 100;
 
-    /// <summary>Dead zone at each end of travel, in percent (0..10).</summary>
+    /// <summary>Dead zone at the start of travel, in percent (0..10). Also the end's, unless CalibrationDeadZoneEnd is set.</summary>
     public int CalibrationDeadZone { get; set; } = 0;
+
+    /// <summary>Dead zone at the end of travel, in percent (0..10). Missing means the same as the start.</summary>
+    public int? CalibrationDeadZoneEnd { get; set; }
 
     /// <summary>Response curve exponent (0.5..2, 1 = linear).</summary>
     public double CalibrationCurve { get; set; } = 1.0;
@@ -55,13 +59,14 @@ public sealed class KnobSettings
     [JsonIgnore]
     public Knobs.Calibration Calibration
     {
-        get => new(CalibrationMin, CalibrationMax, CalibrationDeadZone, CalibrationCurve);
+        get => new(CalibrationMin, CalibrationMax, CalibrationDeadZone, CalibrationCurve, CalibrationDeadZoneEnd);
         set
         {
             var c = value.Clamped();
             CalibrationMin = c.Min;
             CalibrationMax = c.Max;
             CalibrationDeadZone = c.DeadZonePercent;
+            CalibrationDeadZoneEnd = c.DeadZoneEndPercent;
             CalibrationCurve = c.Curve;
         }
     }
@@ -93,6 +98,12 @@ public sealed class AppConfig
 {
     public const int DefaultKnobCount = 5;
 
+    /// <summary>The protocol has knob letters A to P.</summary>
+    public const int MaxKnobCount = 16;
+
+    /// <summary>How many knobs the box has. The cards, calibration and settings follow this number.</summary>
+    public int KnobCount { get; set; } = DefaultKnobCount;
+
     public string SerialPort { get; set; } = "COM3";
 
     public int BaudRate { get; set; } = 115200;
@@ -108,19 +119,37 @@ public sealed class AppConfig
     /// <summary>Shows the knob level on screen for a moment after each change.</summary>
     public bool ShowOverlay { get; set; } = true;
 
-    /// <summary>Overlay corner: "TopLeft", "TopRight", "BottomLeft" or "BottomRight".</summary>
+    /// <summary>Legacy overlay corner: "TopLeft", "TopRight", "BottomLeft" or "BottomRight". Read once into OverlayX and OverlayY.</summary>
     public string OverlayCorner { get; set; } = "BottomRight";
 
     /// <summary>
-    /// What the overlay shows: "dial" (a potentiometer arc with the percentage in the middle),
-    /// "ring" (an open ring, like a potentiometer's range), "bar", "percent" or "both" (percentage and bar).
+    /// Overlay position across the screen, 0 (left edge) to 100 (right edge). The overlay always stays on screen.
+    /// Missing in older files: then it comes from OverlayCorner.
+    /// </summary>
+    public double? OverlayX { get; set; }
+
+    /// <summary>Overlay position down the screen, 0 (top) to 100 (bottom, just above the taskbar).</summary>
+    public double? OverlayY { get; set; }
+
+    /// <summary>The X and Y (0..100) that put the overlay in a named corner.</summary>
+    public static (double X, double Y) CornerPosition(string corner) => (
+        corner.Contains("Left", StringComparison.OrdinalIgnoreCase) ? 0 : 100,
+        corner.StartsWith("Top", StringComparison.OrdinalIgnoreCase) ? 0 : 100);
+
+    /// <summary>
+    /// What the overlay looks like: "dial" (a potentiometer arc), "ring" (a slimmer arc), "bar", or "both" (a large
+    /// number over a bar). Every style shows the level, the percentage and the knob. The old "percent" is read as "both".
     /// </summary>
     public string OverlayStyle { get; set; } = "dial";
 
     /// <summary>Overlay parts: the needle, the number and the dark background. Size: "small", "medium" or "large".</summary>
     public bool OverlayNeedle { get; set; } = false;
 
+    /// <summary>Shows the percentage on the overlay.</summary>
     public bool OverlayNumber { get; set; } = true;
+
+    /// <summary>Shows which knob moved ("Knob 2") on the overlay.</summary>
+    public bool OverlayName { get; set; } = true;
 
     /// <summary>A white dot on the arc that marks the current position.</summary>
     public bool OverlayIndicator { get; set; } = true;
@@ -132,6 +161,12 @@ public sealed class AppConfig
 
     public string OverlaySize { get; set; } = "small";
 
+    /// <summary>Overlay size in percent. Scales the whole overlay: dial, number, bar and text together.</summary>
+    public int OverlayScale { get; set; } = 60;
+
+    /// <summary>How the connection is shown in the sidebar: "plug" (animated when it changes) or "dot".</summary>
+    public string ConnectionIndicator { get; set; } = "dot";
+
     /// <summary>Opacity of the overlay's dark background, 0.2 (almost clear) to 1 (solid).</summary>
     public double OverlayOpacity { get; set; } = 0.6;
 
@@ -140,6 +175,12 @@ public sealed class AppConfig
 
     /// <summary>Process names to hide from the target lists.</summary>
     public List<string> HiddenApps { get; set; } = new();
+
+    /// <summary>Version of the built-in blacklist that has been added. Bumped when the defaults change, so each change is added once.</summary>
+    public int SystemAppsVersion { get; set; }
+
+    /// <summary>Volume presets, each with its own hotkey.</summary>
+    public List<PresetConfig> Presets { get; set; } = new();
 
     /// <summary>Mode: "system", "dark" or "light". Follow Windows when "system".</summary>
     public string Theme { get; set; } = "system";
@@ -162,13 +203,20 @@ public sealed class AppConfig
     {
         var config = JsonSerializer.Deserialize<AppConfig>(json, Options) ?? new AppConfig();
         config.Knobs ??= new List<KnobSettings>();
-        while (config.Knobs.Count < DefaultKnobCount)
+        config.KnobCount = Math.Clamp(config.KnobCount, 1, MaxKnobCount);
+        while (config.Knobs.Count < config.KnobCount)
             config.Knobs.Add(new KnobSettings());
+        if (config.Knobs.Count > config.KnobCount)
+            config.Knobs.RemoveRange(config.KnobCount, config.Knobs.Count - config.KnobCount);
         foreach (var knob in config.Knobs)
         {
             knob.Targets ??= new List<TargetEntry>();
             knob.MigrateLegacyTarget();
         }
+        var (x, y) = CornerPosition(config.OverlayCorner ?? "BottomRight");
+        config.OverlayX = Math.Clamp(config.OverlayX ?? x, 0, 100);
+        config.OverlayY = Math.Clamp(config.OverlayY ?? y, 0, 100);
+        if (config.OverlayStyle == "percent") config.OverlayStyle = "both";   // every style now has its bar or dial
         return config;
     }
 

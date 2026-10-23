@@ -59,7 +59,205 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly Dispatcher _dispatcher;
     private readonly string _configPath;
     private readonly AudioMixer _mixer = new();
-    private readonly SerialService _serial;
+    private SerialService _serial = null!;
+    private string _firmwareVersion = "";
+
+    /// <summary>Opens the serial connection on the configured port, replacing any running one.</summary>
+    private void StartSerial()
+    {
+        _serial?.Dispose();
+        _firmwareVersion = "";
+        Changed(nameof(FirmwareText));
+        _serial = new SerialService(_config.SerialPort, _config.BaudRate);
+        _serial.FrameReceived += frame => _work.Writer.TryWrite(new Work(frame.KnobIndex, frame.Value, FromHardware: true));
+        _serial.StatusChanged += (status, connected) => Post(() =>
+        {
+            StatusText = status;
+            Connected = connected;
+        });
+        _serial.VersionReceived += version => Post(() =>
+        {
+            _firmwareVersion = version;
+            Changed(nameof(FirmwareText));
+        });
+        _serial.Start();
+    }
+
+    // ---------------------------------------------------------------- firmware and USB driver
+
+    private bool _deviceBusy;
+    private string _deviceStatus = "";
+    private double _flashFraction;
+
+    /// <summary>True while flashing or installing the driver. The buttons wait meanwhile.</summary>
+    public bool DeviceBusy
+    {
+        get => _deviceBusy;
+        private set { _deviceBusy = value; Changed(nameof(DeviceBusy), nameof(DeviceIdle)); }
+    }
+
+    public bool DeviceIdle => !_deviceBusy;
+
+    /// <summary>What flashing or the driver install is doing, or how it ended.</summary>
+    public string DeviceStatus
+    {
+        get => _deviceStatus;
+        private set { _deviceStatus = value; Changed(nameof(DeviceStatus)); }
+    }
+
+    /// <summary>How much of the firmware is written, 0..1. Drives the progress bar.</summary>
+    public double FlashFraction
+    {
+        get => _flashFraction;
+        private set { _flashFraction = value; Changed(nameof(FlashFraction)); }
+    }
+
+    private bool _flashing;
+
+    /// <summary>Shows the progress bar only while writing.</summary>
+    public bool Flashing
+    {
+        get => _flashing;
+        private set { _flashing = value; Changed(nameof(Flashing)); }
+    }
+
+    public string DriverText
+    {
+        get
+        {
+            string? version = DeviceTools.InstalledDriverVersion();
+            string board = DeviceTools.IsCp2102Present() ? " A CP2102 board is plugged in." : "";
+            return version is null
+                ? "No CP2102 driver found. Install it when Windows shows no COM port for the board." + board
+                : $"CP2102 driver {version} is installed.{board}";
+        }
+    }
+
+    public string DriverButtonText => DeviceTools.IsDriverInstalled() ? "Reinstall CP2102 driver" : "Install CP2102 driver";
+
+    /// <summary>
+    /// The port to flash: the board's current connection, else the chosen port, else the only COM port there is.
+    /// Null when that is unclear; then the user picks the port above.
+    /// </summary>
+    public string? FlashPort()
+    {
+        if (_serial.ConnectedPort is { } connected) return connected;
+        if (_config.SerialPort != SerialService.AutoPort) return _config.SerialPort;
+        var ports = SerialService.AvailablePorts();
+        return ports.Count == 1 ? ports[0] : null;
+    }
+
+    /// <summary>Writes the bundled firmware. The app's own connection lets go of the port meanwhile, then reconnects.</summary>
+    public async Task FlashFirmwareAsync(string port)
+    {
+        DeviceBusy = true;
+        Flashing = true;
+        FlashFraction = 0;
+        _serial.Dispose();
+        Connected = false;
+        StatusText = $"Flashing the board on {port}";
+        try
+        {
+            await DeviceTools.FlashAsync(port, new Progress<string>(s => DeviceStatus = s),
+                new Progress<int>(p => FlashFraction = p / 100.0), CancellationToken.None);
+            DeviceStatus = "Done. The board runs the new firmware.";
+        }
+        catch (Exception ex)
+        {
+            DeviceStatus = ex.Message;
+        }
+        finally
+        {
+            Flashing = false;
+            await Task.Delay(1500);   // the board restarts after writing
+            StartSerial();
+            DeviceBusy = false;
+        }
+    }
+
+    /// <summary>Downloads and installs the CP2102 driver. Windows asks for permission.</summary>
+    public async Task InstallDriverAsync()
+    {
+        DeviceBusy = true;
+        try
+        {
+            bool installed = await DeviceTools.InstallDriverAsync(new Progress<string>(s => DeviceStatus = s), CancellationToken.None);
+            DeviceStatus = installed
+                ? "Driver installed. Unplug the board and plug it in again if it does not show up."
+                : "Not installed: Windows did not get permission.";
+        }
+        catch (Exception ex)
+        {
+            DeviceStatus = ex.Message;
+        }
+        finally
+        {
+            DeviceBusy = false;
+            Changed(nameof(DriverText), nameof(DriverButtonText));
+        }
+    }
+
+    /// <summary>The app version, for the About section.</summary>
+    public string VersionText => $"Version {typeof(MainViewModel).Assembly.GetName().Version?.ToString(3)}";
+
+    /// <summary>
+    /// How many knobs the box has. Fewer removes the last cards, more adds new ones. Knobs beyond what the
+    /// firmware reads still work from their on-screen slider.
+    /// </summary>
+    private readonly Stack<KnobSettings> _removedKnobs = new();
+
+    public int KnobCount
+    {
+        get => _config.KnobCount;
+        set
+        {
+            int count = Math.Clamp(value, 1, AppConfig.MaxKnobCount);
+            if (count == _config.KnobCount) return;
+            WriteToConfig();   // keep the current knobs' settings before the list changes
+            // Removed knobs are kept aside, so lowering the count and raising it again brings their targets back.
+            while (_config.Knobs.Count > count)
+            {
+                _removedKnobs.Push(_config.Knobs[^1]);
+                _config.Knobs.RemoveAt(_config.Knobs.Count - 1);
+            }
+            while (_config.Knobs.Count < count)
+                _config.Knobs.Add(_removedKnobs.Count > 0 ? _removedKnobs.Pop() : new KnobSettings());
+            _config.KnobCount = count;
+            BuildKnobs();
+            _serial.RequestPositions();   // new cards pick up their knob's position straight away
+            RebuildTargets(Array.Empty<string>());
+            Changed(nameof(KnobCount));
+            MarkDirty();
+        }
+    }
+
+    /// <summary>What the firmware reported about itself.</summary>
+    public string FirmwareText => _firmwareVersion.Length > 0
+        ? $"MAVC-NG firmware, protocol version {_firmwareVersion}"
+        : "Firmware not identified yet";
+
+    /// <summary>"Automatic" plus every COM port Windows lists right now.</summary>
+    public IReadOnlyList<Choice> PortChoices =>
+        new[] { new Choice(SerialService.AutoPort, "Automatic (find the board)") }
+            .Concat(SerialService.AvailablePorts().Select(p => new Choice(p, p)))
+            .Concat(_config.SerialPort != SerialService.AutoPort && !SerialService.AvailablePorts().Contains(_config.SerialPort)
+                ? new[] { new Choice(_config.SerialPort, $"{_config.SerialPort} (not present)") }
+                : Array.Empty<Choice>())
+            .ToList();
+
+    /// <summary>The COM port to use. Applies at once and is saved with the other settings.</summary>
+    public string SerialPortChoice
+    {
+        get => _config.SerialPort;
+        set
+        {
+            if (string.IsNullOrEmpty(value) || value == _config.SerialPort) return;
+            _config.SerialPort = value;
+            Changed(nameof(SerialPortChoice), nameof(PortText), nameof(PortChoices));
+            StartSerial();
+            MarkDirty();
+        }
+    }
     private readonly Channel<Work> _work = Channel.CreateUnbounded<Work>(
         new UnboundedChannelOptions { SingleReader = true });
     private readonly CancellationTokenSource _cts = new();
@@ -75,13 +273,17 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private bool _reverseKnobOrder;
     private bool _showOverlay = true;
     private string _overlayStyle = "dial";
-    private string _overlayCorner = "BottomRight";
+    private double _overlayX = 100;
+    private double _overlayY = 100;
     private double _overlayHide = 1.5;
     private bool _settingsOpen;
     private bool _ovNeedle = true;
     private bool _ovNumber = true;
+    private bool _ovName = true;
     private bool _ovIndicator = true;
     private bool _ovClickable;
+    private int _ovScale = 60;
+    private string _connIndicator = "dot";
     private bool _ovBackground = true;
     private string _ovSize = "small";
     private double _ovOpacity = 0.6;
@@ -95,7 +297,47 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _configPath = configPath ?? AppConfig.DefaultPath;
         _config = AppConfig.Load(_configPath, out string? error);
         _savedJson = _config.ToJson();
+        _lastState = _savedJson;
         _hidden = new HiddenApps(_config.HiddenApps);
+        // One-time updates of the saved config, in order. Each runs once; the file is saved when any ran.
+        int startVersion = _config.SystemAppsVersion;
+        if (_config.SystemAppsVersion < 2)
+        {
+            foreach (string system in HiddenApps.SystemDefaults) _hidden.Add(system);
+            _config.HiddenApps = _hidden.Names.ToList();
+            _config.SystemAppsVersion = 2;
+        }
+        if (_config.SystemAppsVersion < 3)
+        {
+            _config.ConnectionIndicator = "dot";
+            _config.SystemAppsVersion = 3;
+        }
+        if (_config.SystemAppsVersion < 4)
+        {
+            _config.Presets.Add(new PresetConfig { Name = "Knob positions", FromKnobs = true });
+            _config.SystemAppsVersion = 4;
+        }
+        if (_config.SystemAppsVersion < 6)
+        {
+            // Version 5 briefly turned the overlay background off; the background is the default look again.
+            _config.OverlayBackground = true;
+            _config.SystemAppsVersion = 6;
+        }
+        if (_config.SystemAppsVersion < 7)
+        {
+            // The Windows sounds session has no process; it is now listed as "System sounds".
+            _hidden.Remove("Systemsounds");
+            _hidden.Remove("audiodg");
+            _hidden.Add(MavcNg.Audio.AudioMixer.SystemSoundsName);
+            _config.HiddenApps = _hidden.Names.ToList();
+            _config.SystemAppsVersion = 7;
+        }
+        if (_config.SystemAppsVersion != startVersion)
+        {
+            try { _config.Save(_configPath); }
+            catch (Exception) { /* the next save writes it */ }
+            _savedJson = _config.ToJson();
+        }
         foreach (string known in _config.KnownApps) _known.Add(known);
 
         _mode = ThemePalettes.ModeByName(_config.Theme);
@@ -105,40 +347,45 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         ReverseKnobOrderRuntime = _reverseKnobOrder;
         _showOverlay = _config.ShowOverlay;
         _overlayStyle = _config.OverlayStyle;
-        _overlayCorner = _config.OverlayCorner;
+        _overlayX = _config.OverlayX ?? 100;
+        _overlayY = _config.OverlayY ?? 100;
         _overlayHide = _config.OverlayHideSeconds;
         _ovNeedle = _config.OverlayNeedle;
         _ovNumber = _config.OverlayNumber;
+        _ovName = _config.OverlayName;
         _ovIndicator = _config.OverlayIndicator;
         _ovClickable = _config.OverlayClickable;
         _ovBackground = _config.OverlayBackground;
         _ovSize = _config.OverlaySize;
+        _ovScale = _config.OverlayScale;
+        _connIndicator = _config.ConnectionIndicator;
         _ovOpacity = _config.OverlayOpacity;
 
         Targets.Add(KnobTarget.None);
         Targets.Add(KnobTarget.Master);
         BuildKnobs();
+        BuildPresets();
         RefreshClaimed();
 
         RefreshAppsCommand = new RelayCommand(() => _ = RefreshAppsAsync());
         SaveCommand = new RelayCommand(Save, () => _dirty);
         RevertCommand = new RelayCommand(Revert, () => _dirty);
+        InitPresetCommands();
+        StartPresence();
+        // The migrations above change the loaded config, not the user's edits: start clean, so Save only shows after a real change.
+        Dirty = false;
+        _savedJson = StateJson();
+        _lastState = _savedJson;
+        UndoCommand = new RelayCommand(Undo, () => _undo.Count > 0);
+        RedoCommand = new RelayCommand(Redo, () => _redo.Count > 0);
         ResetCalibrationCommand = new RelayCommand<KnobViewModel>(k => { k?.ResetCalibration(); MarkDirty(); });
         CalibrateCommand = new RelayCommand<KnobViewModel>(k => { if (k is not null) CalibrationRequested?.Invoke(this, k); });
         UnhideAppCommand = new RelayCommand<string>(UnhideApp);
         HideTargetCommand = new RelayCommand<KnobTarget>(HideTarget);
         CheckUpdatesCommand = new RelayCommand(() => _ = CheckUpdatesAsync());
 
-        _serial = new SerialService(_config.SerialPort, _config.BaudRate);
-        _serial.FrameReceived += frame => _work.Writer.TryWrite(new Work(frame.KnobIndex, frame.Value, FromHardware: true));
-        _serial.StatusChanged += (status, connected) => Post(() =>
-        {
-            StatusText = status;
-            Connected = connected;
-        });
-
         _ = Task.Run(ProcessAsync);
-        _serial.Start();
+        StartSerial();
         _ = RefreshAppsAsync();
 
         StatusText = string.IsNullOrEmpty(error)
@@ -167,9 +414,21 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public ICommand RefreshAppsCommand { get; }
 
+    private string _appsStatus = "";
+
+    /// <summary>Raised after the app list was rebuilt, so an open dropdown can show the new apps.</summary>
+    public event EventHandler? AppsRefreshed;
+
+    /// <summary>Shown under the refresh button, so the user can see that the list was updated.</summary>
+    public string AppsStatus { get => _appsStatus; private set { _appsStatus = value; Changed(nameof(AppsStatus)); } }
+
     public ICommand SaveCommand { get; }
 
     public ICommand RevertCommand { get; }
+
+    public ICommand UndoCommand { get; }
+
+    public ICommand RedoCommand { get; }
 
     public ICommand CalibrateCommand { get; }
 
@@ -232,31 +491,85 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public IReadOnlyList<Choice> OverlayStyles { get; } = new[]
     {
-        new Choice("dial", "Dial with number"),
-        new Choice("ring", "Open ring"),
+        new Choice("dial", "Dial"),
+        new Choice("ring", "Slim ring"),
         new Choice("bar", "Bar"),
-        new Choice("percent", "Percentage"),
-        new Choice("both", "Percentage and bar"),
+        new Choice("both", "Large number and bar"),
     };
 
-    public IReadOnlyList<Choice> OverlayCorners { get; } = new[]
+    /// <summary>Quick positions for the overlay. Each sets X and Y; any other X and Y shows as Custom.</summary>
+    private static readonly (string Name, string Label, double X, double Y)[] PositionPresets =
     {
-        new Choice("TopLeft", "Top left"),
-        new Choice("TopRight", "Top right"),
-        new Choice("BottomLeft", "Bottom left"),
-        new Choice("BottomRight", "Bottom right"),
+        ("TopLeft", "Top left", 0, 0),
+        ("TopCentre", "Top centre", 50, 0),
+        ("TopRight", "Top right", 100, 0),
+        ("Centre", "Centre", 50, 50),
+        ("BottomLeft", "Bottom left", 0, 100),
+        ("BottomCentre", "Bottom centre", 50, 100),
+        ("BottomRight", "Bottom right", 100, 100),
     };
+
+    private const string CustomPosition = "Custom";
+
+    public IReadOnlyList<Choice> OverlayPositions { get; } =
+        PositionPresets.Select(p => new Choice(p.Name, p.Label)).Append(new Choice(CustomPosition, "Custom")).ToList();
+
+    /// <summary>The preset that matches X and Y, or Custom. Choosing a preset moves the overlay there.</summary>
+    public string OverlayPosition
+    {
+        get
+        {
+            foreach (var p in PositionPresets)
+                if (Math.Abs(p.X - _overlayX) < 0.5 && Math.Abs(p.Y - _overlayY) < 0.5) return p.Name;
+            return CustomPosition;
+        }
+        set
+        {
+            foreach (var p in PositionPresets)
+            {
+                if (p.Name != value) continue;
+                _overlayX = p.X;
+                _overlayY = p.Y;
+                Changed(nameof(OverlayX), nameof(OverlayY), nameof(OverlayPosition));
+                MarkDirty();
+                return;
+            }
+            Changed(nameof(OverlayPosition));   // Custom: nothing to move; keep showing the match
+        }
+    }
+
+    /// <summary>Overlay position across the screen, 0 (left) to 100 (right).</summary>
+    public double OverlayX
+    {
+        get => _overlayX;
+        set
+        {
+            value = Math.Clamp(Math.Round(value), 0, 100);
+            if (value == _overlayX) return;
+            _overlayX = value;
+            Changed(nameof(OverlayX), nameof(OverlayPosition));
+            MarkDirty();
+        }
+    }
+
+    /// <summary>Overlay position down the screen, 0 (top) to 100 (bottom).</summary>
+    public double OverlayY
+    {
+        get => _overlayY;
+        set
+        {
+            value = Math.Clamp(Math.Round(value), 0, 100);
+            if (value == _overlayY) return;
+            _overlayY = value;
+            Changed(nameof(OverlayY), nameof(OverlayPosition));
+            MarkDirty();
+        }
+    }
 
     public string OverlayStyle
     {
         get => _overlayStyle;
         set { if (value == _overlayStyle) return; _overlayStyle = value; Changed(nameof(OverlayStyle)); MarkDirty(); }
-    }
-
-    public string OverlayCorner
-    {
-        get => _overlayCorner;
-        set { if (value == _overlayCorner) return; _overlayCorner = value; Changed(nameof(OverlayCorner)); MarkDirty(); }
     }
 
     public double OverlayHideSeconds
@@ -269,16 +582,35 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public bool OverlayNumber { get => _ovNumber; set { if (value == _ovNumber) return; _ovNumber = value; Changed(nameof(OverlayNumber)); MarkDirty(); } }
 
+    /// <summary>Shows which knob moved ("Knob 2") on the overlay.</summary>
+    public bool OverlayName { get => _ovName; set { if (value == _ovName) return; _ovName = value; Changed(nameof(OverlayName)); MarkDirty(); } }
+
     public bool OverlayClickable { get => _ovClickable; set { if (value == _ovClickable) return; _ovClickable = value; Changed(nameof(OverlayClickable)); MarkDirty(); } }
 
     public bool OverlayIndicator { get => _ovIndicator; set { if (value == _ovIndicator) return; _ovIndicator = value; Changed(nameof(OverlayIndicator)); MarkDirty(); } }
 
     public bool OverlayBackground { get => _ovBackground; set { if (value == _ovBackground) return; _ovBackground = value; Changed(nameof(OverlayBackground)); MarkDirty(); } }
 
+    public IReadOnlyList<Choice> ConnectionIndicators { get; } = new[] { new Choice("plug", "Animated plug"), new Choice("dot", "Dot") };
+
+    /// <summary>Start with Windows. Applies at once: it is a Windows setting, not part of the saved file.</summary>
+    public bool StartWithWindows
+    {
+        get => App.IsAutostartEnabled();
+        set { App.SetAutostart(value); Changed(nameof(StartWithWindows)); }
+    }
+
+    public string ConnectionIndicator { get => _connIndicator; set { if (value == _connIndicator) return; _connIndicator = value; Changed(nameof(ConnectionIndicator)); MarkDirty(); } }
+
+    public int OverlayScale { get => _ovScale; set { var v = Math.Clamp(value, 50, 200); if (v == _ovScale) return; _ovScale = v; Changed(nameof(OverlayScale)); MarkDirty(); } }
+
     public string OverlaySize { get => _ovSize; set { if (value == _ovSize) return; _ovSize = value; Changed(nameof(OverlaySize)); MarkDirty(); } }
 
     /// <summary>Opacity of the overlay's dark background.</summary>
-    public double OverlayOpacity { get => _ovOpacity; set { if (Math.Abs(value - _ovOpacity) < 0.01) return; _ovOpacity = value; Changed(nameof(OverlayOpacity)); MarkDirty(); } }
+    public double OverlayOpacity { get => _ovOpacity; set { if (Math.Abs(value - _ovOpacity) < 0.005) return; _ovOpacity = value; Changed(nameof(OverlayOpacity), nameof(OverlayOpacityPercent)); MarkDirty(); } }
+
+    /// <summary>The background opacity as a whole percentage, for the slider and its value box.</summary>
+    public int OverlayOpacityPercent { get => (int)Math.Round(_ovOpacity * 100); set => OverlayOpacity = Math.Clamp(value, 20, 100) / 100.0; }
 
     public IReadOnlyList<Choice> OverlaySizes { get; } = new[]
     {
@@ -344,7 +676,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    private void Changed(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    private void Changed(params string[] names)
+    {
+        foreach (string name in names) PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    }
 
     /// <summary>Shows the knob level on screen for a moment after each change.</summary>
     public bool ShowOverlay
@@ -396,16 +731,18 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void BuildKnobsCore()
     {
+        var previous = Knobs.ToList();
         Knobs.Clear();
         for (int i = 0; i < _config.Knobs.Count; i++)
         {
             var knob = new KnobViewModel(i, _config.Knobs[i], Targets);
-            // Live readings are not edits: only the settings count as unsaved changes.
+            if (i < previous.Count) knob.CopyReadingFrom(previous[i]);
+            // Only the knob's settings count as unsaved changes. Live readings, the level, and the running-app dots do not.
             knob.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName is nameof(KnobViewModel.Raw) or nameof(KnobViewModel.RawText) or nameof(KnobViewModel.HardwareText)
-                    or nameof(KnobViewModel.Level) or nameof(KnobViewModel.LevelText)) return;
-                MarkDirty();
+                if (e.PropertyName is nameof(KnobViewModel.Reverse) or nameof(KnobViewModel.Calibration)
+                    or nameof(KnobViewModel.ChosenText) or nameof(KnobViewModel.IsAssigned))
+                    MarkDirty();
             };
             knob.LevelChangedByUser += (_, level) => _work.Writer.TryWrite(new Work(knob.Index, level, FromHardware: false));
             Knobs.Add(knob);
@@ -416,6 +753,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly record struct Work(int KnobIndex, int Value, bool FromHardware);
 
     /// <summary>Applies queued changes to the mixer. Runs on a background thread.</summary>
+    private readonly Dictionary<int, int> _lastRaw = new();
+    private readonly DateTime _startedAt = DateTime.UtcNow;
+
     private async Task ProcessAsync()
     {
         await foreach (Work item in _work.Reader.ReadAllAsync(_cts.Token))
@@ -430,10 +770,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             if (item.FromHardware)
             {
                 int raw = item.Value;
-                Post(() => knob.SetPhysical(raw));
+                // Look the card up again on the UI thread: if the cards were rebuilt meanwhile, the new card gets the value.
+                Post(() => { if (index < Knobs.Count) Knobs[index].SetPhysical(raw); });
                 level = knob.Calibration.Apply(raw);
                 int shown = level;
-                Post(() => LevelShown?.Invoke(this, (knob.Index, shown)));
+                // The board resends every knob on connect. Only a real change shows the overlay.
+                bool moved = _lastRaw.TryGetValue(knob.Index, out int previous) && previous != raw && DateTime.UtcNow - _startedAt > TimeSpan.FromSeconds(5);
+                _lastRaw[knob.Index] = raw;
+                if (moved) Post(() => LevelShown?.Invoke(this, (knob.Index, shown)));
             }
 
             float volume = KnobMath.ToVolume(level, knob.Reverse);
@@ -465,14 +809,31 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             catch (Exception) { return Array.Empty<string>(); }
         });
 
-        Post(() => RebuildTargets(apps));
+        Post(() =>
+        {
+            RebuildTargets(apps);
+            AppsStatus = $"Found {apps.Count} apps, updated at {DateTime.Now:HH:mm:ss}.";
+            AppsRefreshed?.Invoke(this, EventArgs.Empty);
+        });
     }
 
     private void RebuildTargets(IReadOnlyList<string> apps)
     {
+        int knownBefore = _known.Count;
         _suppressDirty++;
         try { RebuildTargetsCore(apps); }
         finally { _suppressDirty--; }
+
+        // Apps found playing sound are remembered automatically. That is not an edit by the user, so it is saved
+        // straight away when nothing else is unsaved, and never shows up as an unsaved change.
+        if (_known.Count > knownBefore && !_dirty && !_restoring)
+        {
+            WriteToConfig();
+            try { _config.Save(_configPath); }
+            catch (Exception) { /* remembered again on the next refresh */ }
+            _savedJson = _config.ToJson();
+            _lastState = _savedJson;
+        }
     }
 
     private void RebuildTargetsCore(IReadOnlyList<string> apps)
@@ -487,7 +848,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
 
-        var list = new List<KnobTarget> { KnobTarget.None, KnobTarget.Master, KnobTarget.Focused, KnobTarget.OtherApps };
+        var list = new List<KnobTarget> { KnobTarget.None, KnobTarget.Master, KnobTarget.Microphone, KnobTarget.Focused, KnobTarget.OtherApps };
         list.AddRange(names.Select(KnobTarget.ForApplication));
 
         // Update in place, so existing ComboBox selections keep working.
@@ -575,15 +936,183 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>While the lists are rebuilt or the knobs are loaded, the UI changes things by itself. Those are not user edits.</summary>
     private int _suppressDirty;
 
-    private void MarkDirty()
+    private readonly Stack<string> _undo = new();
+    private readonly Stack<string> _redo = new();
+    private string? _lastState;
+    private bool _restoring;
+
+    /// <summary>The whole editable state as JSON, without saving it.</summary>
+    private string StateJson()
     {
-        if (_suppressDirty > 0) return;
-        RefreshClaimed();
-        Dirty = true;
+        WriteToConfig();
+        return _config.ToJson();
+    }
+
+    /// <summary>Remembers the state from before the latest change, so Ctrl+Z can return to it.</summary>
+    private void RecordHistory()
+    {
+        if (_restoring) return;
+        string now = StateJson();
+        if (_lastState is null || now == _lastState)
+        {
+            _lastState = now;
+            return;
+        }
+        _undo.Push(_lastState);
+        _lastState = now;
+        _redo.Clear();
         CommandManager.InvalidateRequerySuggested();
     }
 
+    private void Undo()
+    {
+        if (_undo.Count == 0) return;
+        _redo.Push(_lastState!);
+        RestoreState(_undo.Pop());
+    }
+
+    private void Redo()
+    {
+        if (_redo.Count == 0) return;
+        _undo.Push(_lastState!);
+        RestoreState(_redo.Pop());
+    }
+
+    /// <summary>Puts a remembered state back on screen, as unsaved changes relative to the saved file.</summary>
+    private void RestoreState(string json)
+    {
+        string saved = _savedJson;
+        _restoring = true;
+        try
+        {
+            _savedJson = json;
+            Revert();
+        }
+        finally
+        {
+            _savedJson = saved;
+            _restoring = false;
+        }
+        _lastState = json;
+        Dirty = json != saved;
+        CommandManager.InvalidateRequerySuggested();
+        StatusText = Dirty ? "Undone or redone, not saved yet" : "Undone or redone, same as saved";
+    }
+
+    private void MarkDirty()
+    {
+        if (_suppressDirty > 0) return;
+        RecordHistory();
+        RefreshClaimed();
+        Dirty = StateJson() != _savedJson;
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    /// <summary>The volume presets, in the order their hotkeys are registered.</summary>
+    public ObservableCollection<PresetViewModel> Presets { get; } = new();
+
+    /// <summary>Raised after a save, so the global hotkeys can be registered again.</summary>
+    public event EventHandler? HotkeysChanged;
+
+    public ICommand AddPresetCommand { get; private set; } = null!;
+
+    private PresetViewModel? _selectedPreset;
+
+    public ICommand SelectPresetCommand { get; private set; } = null!;
+
+    /// <summary>The preset shown on the presets page.</summary>
+    public PresetViewModel? SelectedPreset
+    {
+        get => _selectedPreset;
+        set
+        {
+            if (ReferenceEquals(value, _selectedPreset)) return;
+            _selectedPreset = value;
+            foreach (PresetViewModel p in Presets) p.IsNavSelected = ReferenceEquals(p, value);
+            Changed(nameof(SelectedPreset));
+        }
+    }
+
+    public ICommand RemovePresetCommand { get; private set; } = null!;
+
+    public ICommand TestPresetCommand { get; private set; } = null!;
+
+    private void BuildPresets()
+    {
+        Presets.Clear();
+        foreach (PresetConfig config in _config.Presets)
+            Presets.Add(new PresetViewModel(config, Targets, MarkDirty));
+    }
+
+    private void AddPreset()
+    {
+        var preset = new PresetViewModel(new PresetConfig(), Targets, MarkDirty);
+        Presets.Add(preset);
+        SelectedPreset = preset;
+        MarkDirty();
+    }
+
+    private void RemovePreset(PresetViewModel? preset)
+    {
+        if (preset is null || !Presets.Remove(preset)) return;
+        if (ReferenceEquals(SelectedPreset, preset)) SelectedPreset = Presets.FirstOrDefault();
+        MarkDirty();
+    }
+
+    /// <summary>Sets every target of a preset to its percentage, now. Also runs from its hotkey.</summary>
+    public void ApplyPreset(PresetViewModel preset)
+    {
+        // A preset from the knobs sets each knob's own targets to where that knob is now.
+        // Any other preset sets its own targets to its percentage.
+        var steps = new List<(KnobTarget Target, float Volume)>();
+        if (preset.FromKnobs)
+        {
+            foreach (KnobViewModel knob in Knobs)
+            {
+                float knobVolume = KnobMath.ToVolume(knob.Level, knob.Reverse);
+                foreach (KnobTarget t in knob.Chosen) steps.Add((t, knobVolume));
+            }
+        }
+        else
+        {
+            float volume = KnobMath.ToVolume(preset.Percent, false);
+            foreach (KnobTarget t in preset.Targets) steps.Add((t, volume));
+        }
+
+        Services.MixerLog.Throttled($"preset{preset.Name}", $"preset '{preset.Name}' applied to {steps.Count} target(s)", TimeSpan.Zero);
+        Task.Run(() =>
+        {
+            foreach ((KnobTarget target, float volume) in steps)
+            {
+                try { _mixer.Apply(target, volume, _claimed); }
+                catch (Exception) { /* A target that vanished is skipped; the others still change. */ }
+            }
+        });
+        StatusText = preset.FromKnobs ? $"Preset '{preset.Name}': knob positions" : $"Preset '{preset.Name}': {preset.Percent}%";
+    }
+
+    private void InitPresetCommands()
+    {
+        AddPresetCommand = new RelayCommand(AddPreset);
+        SelectPresetCommand = new MavcNg.App.Helpers.RelayCommand<PresetViewModel>(p => { if (p is not null) SelectedPreset = p; });
+        RemovePresetCommand = new MavcNg.App.Helpers.RelayCommand<PresetViewModel>(RemovePreset);
+        TestPresetCommand = new MavcNg.App.Helpers.RelayCommand<PresetViewModel>(p => { if (p is not null) ApplyPreset(p); });
+    }
+
     private void Save()
+    {
+        WriteToConfig();
+
+        _config.Save(_configPath);
+        HotkeysChanged?.Invoke(this, EventArgs.Empty);
+        _savedJson = _config.ToJson();
+        Dirty = false;
+        CommandManager.InvalidateRequerySuggested();
+        StatusText = $"Saved to {_configPath}";
+    }
+
+    /// <summary>Copies everything the user can change into the config, without saving it.</summary>
+    private void WriteToConfig()
     {
         for (int i = 0; i < Knobs.Count && i < _config.Knobs.Count; i++)
             Knobs[i].ApplyTo(_config.Knobs[i]);
@@ -592,28 +1121,31 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.ReverseKnobOrder = _reverseKnobOrder;
         _config.ShowOverlay = _showOverlay;
         _config.OverlayStyle = _overlayStyle;
-        _config.OverlayCorner = _overlayCorner;
+        _config.OverlayX = _overlayX;
+        _config.OverlayY = _overlayY;
         _config.OverlayHideSeconds = _overlayHide;
         _config.OverlayNeedle = _ovNeedle;
         _config.OverlayNumber = _ovNumber;
+        _config.OverlayName = _ovName;
         _config.OverlayIndicator = _ovIndicator;
         _config.OverlayClickable = _ovClickable;
         _config.OverlayBackground = _ovBackground;
         _config.OverlaySize = _ovSize;
+        _config.OverlayScale = _ovScale;
+        _config.ConnectionIndicator = _connIndicator;
         _config.OverlayOpacity = _ovOpacity;
         _config.Theme = _mode.Name;
         _config.Accent = _accent.Name;
-
-        _config.Save(_configPath);
-        _savedJson = _config.ToJson();
-        Dirty = false;
-        CommandManager.InvalidateRequerySuggested();
-        StatusText = $"Saved to {_configPath}";
+        _config.Presets = Presets.Select(p => p.ToConfig()).ToList();
     }
 
     private void Revert()
     {
+        string portBefore = _config.SerialPort;
         _config = AppConfig.FromJson(_savedJson);
+        _removedKnobs.Clear();   // the saved config brings back its own knobs
+        if (_config.SerialPort != portBefore) StartSerial();
+        Changed(nameof(SerialPortChoice), nameof(PortText));
         _hidden = new HiddenApps(_config.HiddenApps);
         _mode = ThemePalettes.ModeByName(_config.Theme);
         _accent = ThemePalettes.AccentByName(_config.Accent);
@@ -622,36 +1154,68 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         ReverseKnobOrderRuntime = _reverseKnobOrder;
         _showOverlay = _config.ShowOverlay;
         _overlayStyle = _config.OverlayStyle;
-        _overlayCorner = _config.OverlayCorner;
+        _overlayX = _config.OverlayX ?? 100;
+        _overlayY = _config.OverlayY ?? 100;
         _overlayHide = _config.OverlayHideSeconds;
         _ovNeedle = _config.OverlayNeedle;
         _ovNumber = _config.OverlayNumber;
+        _ovName = _config.OverlayName;
         _ovIndicator = _config.OverlayIndicator;
         _ovClickable = _config.OverlayClickable;
         Changed(nameof(OverlayIndicator));
         _ovBackground = _config.OverlayBackground;
         _ovSize = _config.OverlaySize;
+        _ovScale = _config.OverlayScale;
+        _connIndicator = _config.ConnectionIndicator;
         _ovOpacity = _config.OverlayOpacity;
         Changed(nameof(OverlayOpacity));
         Changed(nameof(OverlayNeedle));
-        Changed(nameof(OverlayNumber));
+        Changed(nameof(OverlayNumber), nameof(OverlayName));
         Changed(nameof(OverlayBackground));
+        Changed(nameof(KnobCount));
         Changed(nameof(OverlaySize));
         _known.Clear();
         foreach (string known in _config.KnownApps) _known.Add(known);
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReverseKnobOrder)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowOverlay)));
         Changed(nameof(OverlayStyle));
-        Changed(nameof(OverlayCorner));
+        Changed(nameof(OverlayX), nameof(OverlayY), nameof(OverlayPosition));
         Changed(nameof(OverlayHideSeconds));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedMode)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedAccent)));
         BuildKnobs();
+        BuildPresets();
         RebuildTargets(Array.Empty<string>());
         Dirty = false;
         CommandManager.InvalidateRequerySuggested();
         StatusText = "Changes discarded";
         _ = RefreshAppsAsync();
+    }
+
+    /// <summary>Refreshes which apps are running every two seconds, so closed apps turn red in their bubbles.</summary>
+    private void StartPresence()
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        timer.Tick += async (_, _) =>
+        {
+            // Online means the app is running at all, not only that it is playing sound right now.
+            // Both lists are read off the UI thread, so the window never stutters.
+            HashSet<string> running = await Task.Run(() =>
+            {
+                var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                try { set.UnionWith(_mixer.ListApplications()); }
+                catch (Exception) { /* audio device gone for a moment */ }
+                foreach (System.Diagnostics.Process process in System.Diagnostics.Process.GetProcesses())
+                {
+                    set.Add(process.ProcessName);
+                    process.Dispose();
+                }
+                return set;
+            });
+            AppPresence.Running = running;
+            foreach (KnobViewModel knob in Knobs) knob.NotifyPresence();
+        };
+        timer.Start();
     }
 
     private void Post(Action action) => _dispatcher.BeginInvoke(action);

@@ -3,22 +3,37 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False" Focusable="False"
-        SizeToContent="WidthAndHeight" ResizeMode="NoResize">
+        SizeToContent="Manual" ResizeMode="NoResize">
+    <Window.Resources>
+        <!-- A soft dark halo behind text, so it stays readable when there is no background card -->
+        <DropShadowEffect x:Key="TextHalo" BlurRadius="6" ShadowDepth="0" Opacity="0.9" Color="Black" />
+    </Window.Resources>
     <Border x:Name="Card" CornerRadius="14" Padding="10" Margin="6" BorderBrush="#33FFFFFF" MouseLeftButtonDown="Card_MouseLeftButtonDown">
         <StackPanel>
-            <!-- Dial: everything is drawn on one fixed 112 x 112 canvas, so nothing depends on the layout -->
-            <Canvas x:Name="DialPanel" Width="112" Height="112" HorizontalAlignment="Left" VerticalAlignment="Top">
+            <!-- Dial: everything is drawn on one fixed canvas, so nothing depends on the layout. The circle is 112 wide,
+                 but the arc is open at the bottom: its lowest point (the ends, with their round caps) is at y = 93.
+                 The canvas stops at 99, so the gap under the arc matches the gap above it and the dial looks centred. -->
+            <Canvas x:Name="DialPanel" Width="112" Height="99" HorizontalAlignment="Left" VerticalAlignment="Top">
                 <Path x:Name="TrackPath" Stroke="#44FFFFFF" StrokeThickness="9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                <Path x:Name="ValuePath" Stroke="#7DAE5C" StrokeThickness="9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                <Path x:Name="ValuePath" Stroke="{DynamicResource BrushAccent}" StrokeThickness="9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                 <Path x:Name="PointerPath" Stroke="#FFFFFF" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                 <Ellipse x:Name="IndicatorDot" Width="9" Height="9" Fill="White" />
-                <TextBlock x:Name="DialText" FontSize="30" FontWeight="SemiBold" Foreground="White" />
+                <TextBlock x:Name="DialText" FontSize="30" FontWeight="SemiBold" Foreground="White" Effect="{StaticResource TextHalo}" />
+                <!-- Which knob, as its number: sits in the open gap at the bottom of the arc, between its two ends -->
+                <TextBlock x:Name="DialName" FontSize="16" FontWeight="SemiBold" Foreground="#DDDDDD" Effect="{StaticResource TextHalo}" />
             </Canvas>
 
-            <!-- Percentage and bar styles -->
-            <TextBlock x:Name="TitleText" FontSize="12" Foreground="#AAAAAA" Margin="2,0,0,0" />
-            <TextBlock x:Name="LevelText" FontSize="34" FontWeight="Light" Foreground="White" Margin="2,0,0,6" />
-            <ProgressBar x:Name="LevelBar" Height="6" Minimum="0" Maximum="100" Foreground="#7DAE5C" Background="#44FFFFFF" BorderThickness="0" />
+            <!-- Bar styles: the knob name on the left and, for the bar, the percentage on the right, above the bar -->
+            <Grid x:Name="TitleRow" Width="210" HorizontalAlignment="Left" Margin="2,0,2,0">
+                <TextBlock x:Name="TitleText" FontSize="21" Foreground="#DDDDDD" HorizontalAlignment="Left" Effect="{StaticResource TextHalo}" />
+                <TextBlock x:Name="BarPercentText" FontSize="21" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Right" Effect="{StaticResource TextHalo}" />
+            </Grid>
+            <TextBlock x:Name="LevelText" FontSize="60" FontWeight="Light" Foreground="White" Margin="2,0,0,6" Effect="{StaticResource TextHalo}" />
+            <!-- A plain two-part bar: no animation, so it never flickers while a knob turns -->
+            <Grid x:Name="LevelBar" Width="210" Height="11" HorizontalAlignment="Left" Margin="2,0,2,2">
+                <Border CornerRadius="5.5" Background="#55FFFFFF" />
+                <Border x:Name="LevelFill" CornerRadius="5.5" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Left" Width="0" />
+            </Grid>
         </StackPanel>
     </Border>
 </Window>

@@ -18,7 +18,7 @@ $exeName = "MavcNg.exe"
 Write-Host "Publishing (self-contained, win-x64)..."
 if (Test-Path $publish) { Remove-Item -Recurse -Force $publish }
 dotnet publish (Join-Path $root "app\src\MavcNg.App\MavcNg.App.csproj") -c Release -r win-x64 `
-    --self-contained true -p:PublishSingleFile=false -o $publish | Out-Host
+    --self-contained true -p:PublishSingleFile=false -p:PublishReadyToRun=true -o $publish | Out-Host
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 
 if (Test-Path $zip) { Remove-Item -Force $zip }

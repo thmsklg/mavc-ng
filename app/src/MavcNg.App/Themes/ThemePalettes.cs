@@ -16,7 +16,7 @@ public static class ThemePalettes
         public override string ToString() => DisplayName;
     }
 
-    public static readonly Mode FollowSystem = new("system", "Follow Windows");
+    public static readonly Mode FollowSystem = new("system", "System");
     public static readonly Mode DarkMode = new("dark", "Dark");
     public static readonly Mode LightMode = new("light", "Light");
 
@@ -114,6 +114,7 @@ public static class ThemePalettes
         res["BrushBackground"] = Brush(b.Background);
         res["BrushSurface"] = Brush(b.Surface);
         res["BrushSurfaceHover"] = Brush(b.SurfaceHover);
+        res["BrushCard"] = Brush(b.DarkMode ? "#262626" : "#FFFFFF");   // knob cards and the sidebar: raised above the surface
         res["BrushTrack"] = Brush(b.Track);
         res["BrushAccent"] = Brush(accentHex);
         res["BrushAccentAlt"] = Brush(accentHex);

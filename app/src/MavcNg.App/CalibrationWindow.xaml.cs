@@ -56,25 +56,37 @@ public partial class CalibrationWindow : Window
     {
         _knob = knob;
         _loading = true;
-        DeadZoneSlider.Value = knob.Calibration.DeadZonePercent;
-        CurveSlider.Value = knob.Calibration.Curve;
+        DeadStart.Value = knob.Calibration.DeadZonePercent;
+        DeadEnd.Value = knob.Calibration.EndDeadZone;
+        LinkToggle.IsChecked = knob.Calibration.DeadZonesLinked;
+        Curve.Value = knob.Calibration.Curve;
         _loading = false;
-        UpdateLabels();
+        ShowLink();
         Refresh();
         DrawPreview();
     }
 
-    private void Settings_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    /// <summary>While linked, the end box follows the start and cannot be changed on its own.</summary>
+    private void ShowLink()
+    {
+        bool linked = LinkToggle.IsChecked == true;
+        DeadEnd.IsEnabled = !linked;
+        DeadEnd.Opacity = linked ? 0.5 : 1.0;
+        if (linked) DeadEnd.Value = DeadStart.Value;
+    }
+
+    private void Link_Changed(object sender, RoutedEventArgs e)
     {
         if (_loading) return;
-        UpdateLabels();
+        ShowLink();
         DrawPreview();
     }
 
-    private void UpdateLabels()
+    private void Settings_Changed(object? sender, EventArgs e)
     {
-        DeadZoneValue.Text = $"{(int)DeadZoneSlider.Value}%";
-        CurveValue.Text = CurveSlider.Value.ToString("0.00");
+        if (_loading) return;
+        if (ReferenceEquals(sender, DeadStart) && LinkToggle.IsChecked == true) DeadEnd.Value = DeadStart.Value;
+        DrawPreview();
     }
 
     /// <summary>The settings the sliders currently describe, with the knob's measured range.</summary>
@@ -82,7 +94,8 @@ public partial class CalibrationWindow : Window
     {
         if (_knob is null) return Calibration.Identity;
         var measured = _knob.Calibration;
-        return new Calibration(measured.Min, measured.Max, (int)DeadZoneSlider.Value, CurveSlider.Value).Clamped();
+        int? end = LinkToggle.IsChecked == true ? null : (int)DeadEnd.Value;
+        return new Calibration(measured.Min, measured.Max, (int)DeadStart.Value, Curve.Value, end).Clamped();
     }
 
     private void Sweep_Click(object sender, RoutedEventArgs e)
@@ -118,11 +131,13 @@ public partial class CalibrationWindow : Window
     {
         if (_knob is null) return;
         _loading = true;
-        DeadZoneSlider.Value = 0;
-        CurveSlider.Value = 1.0;
+        DeadStart.Value = 0;
+        DeadEnd.Value = 0;
+        LinkToggle.IsChecked = true;
+        Curve.Value = 1.0;
         _loading = false;
+        ShowLink();
         _knob.ResetCalibration();
-        UpdateLabels();
         HintText.Text = "Knob reset to its physical range.";
         DrawPreview();
     }
@@ -141,15 +156,15 @@ public partial class CalibrationWindow : Window
             : "1. Press Start sweep.  2. Turn the knob slowly from one end to the other.  3. Press Stop. Then choose the feel and press Apply.";
         SweepButton.Content = recording ? "Stop sweep" : "Start sweep";
 
-        RawBar.Value = _knob.Raw;
+        RawFill.Width = RawTrack.ActualWidth * Math.Clamp(_knob.Raw, 0, 100) / 100.0;
         RawText.Text = $"Hardware position: {_knob.Raw}%";
-        OutBar.Value = _knob.Level;
+        OutFill.Width = OutTrack.ActualWidth * Math.Clamp(_knob.Level, 0, 100) / 100.0;
         OutText.Text = $"Output: {_knob.Level}%";
 
         var sweep = _knob.SweepRange;
         RangeText.Text = sweep is { } r
             ? $"Sweep so far: {r.Min}% to {r.Max}%"
-            : $"Measured range: {_knob.CalibrationText}";
+            : $"Measured range: {_knob.Calibration.Min}% to {_knob.Calibration.Max}%";
     }
 
     /// <summary>Draws the response curve: the default straight line for comparison, and the curve this knob will follow.</summary>

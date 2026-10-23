@@ -14,6 +14,11 @@
     <Resource Include="Resources\app-*.ico" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The knob box firmware, written by Settings > Hardware > Firmware. Rebuild it with tools\Build-Firmware.ps1. -->
+    <Content Include="Firmware\mavc-ng-esp32.bin" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>

@@ -18,6 +18,9 @@ public sealed class HiddenApps
 
     public IReadOnlyList<string> Names => _names;
 
+    /// <summary>Windows audio sessions that are not apps: the system sounds and the widgets. Ignored by default.</summary>
+    public static readonly string[] SystemDefaults = { "System sounds", "widgets", "widgetservice" };
+
     public static string Normalize(string name)
     {
         string n = (name ?? "").Trim();
