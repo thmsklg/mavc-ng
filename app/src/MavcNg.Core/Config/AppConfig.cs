@@ -5,9 +5,36 @@ using MavcNg.Core.Knobs;
 
 namespace MavcNg.Core.Config;
 
-/// <summary>Settings for one physical knob.</summary>
+/// <summary>One target as stored in the config file.</summary>
+public sealed class TargetEntry
+{
+    public TargetKind Kind { get; set; } = TargetKind.None;
+
+    public string Name { get; set; } = "";
+
+    public KnobTarget ToKnobTarget() => Kind switch
+    {
+        TargetKind.Master => KnobTarget.Master,
+        TargetKind.Application => KnobTarget.ForApplication(Name),
+        TargetKind.Focused => KnobTarget.Focused,
+        TargetKind.OtherApps => KnobTarget.OtherApps,
+        _ => KnobTarget.None,
+    };
+
+    public static TargetEntry From(KnobTarget t) => new()
+    {
+        Kind = t.Kind,
+        Name = t.Kind == TargetKind.Application ? t.Name : "",
+    };
+}
+
+/// <summary>Settings for one physical knob. A knob can control several targets at once.</summary>
 public sealed class KnobSettings
 {
+    /// <summary>All targets of this knob. This is the source of truth.</summary>
+    public List<TargetEntry> Targets { get; set; } = new();
+
+    /// <summary>Legacy single target, read once when loading old files, then moved into Targets.</summary>
     public TargetKind TargetKind { get; set; } = TargetKind.None;
 
     public string TargetName { get; set; } = "";
@@ -40,19 +67,24 @@ public sealed class KnobSettings
     }
 
     [JsonIgnore]
-    public KnobTarget Target => TargetKind switch
-    {
-        TargetKind.Master => KnobTarget.Master,
-        TargetKind.Application => KnobTarget.ForApplication(TargetName),
-        TargetKind.Focused => KnobTarget.Focused,
-        TargetKind.OtherApps => KnobTarget.OtherApps,
-        _ => KnobTarget.None,
-    };
+    public IReadOnlyList<KnobTarget> ResolvedTargets =>
+        Targets.Select(t => t.ToKnobTarget()).Where(t => t.Kind != TargetKind.None).ToList();
 
-    public void SetTarget(KnobTarget target)
+    /// <summary>Replaces all targets. The legacy fields are cleared so they are not read again.</summary>
+    public void SetTargets(IEnumerable<KnobTarget> targets)
     {
-        TargetKind = target.Kind;
-        TargetName = target.Kind == TargetKind.Application ? target.Name : "";
+        Targets = targets.Where(t => t.Kind != TargetKind.None).Select(TargetEntry.From).ToList();
+        TargetKind = TargetKind.None;
+        TargetName = "";
+    }
+
+    /// <summary>Moves a legacy single target into the list, once.</summary>
+    internal void MigrateLegacyTarget()
+    {
+        if (Targets.Count == 0 && TargetKind != TargetKind.None)
+            Targets.Add(new TargetEntry { Kind = TargetKind, Name = TargetName });
+        TargetKind = TargetKind.None;
+        TargetName = "";
     }
 }
 
@@ -93,6 +125,9 @@ public sealed class AppConfig
     /// <summary>A white dot on the arc that marks the current position.</summary>
     public bool OverlayIndicator { get; set; } = true;
 
+    /// <summary>Whether the overlay can be clicked (a click opens the main window). Off by default, so it never gets clicked by accident.</summary>
+    public bool OverlayClickable { get; set; } = false;
+
     public bool OverlayBackground { get; set; } = true;
 
     public string OverlaySize { get; set; } = "small";
@@ -129,6 +164,11 @@ public sealed class AppConfig
         config.Knobs ??= new List<KnobSettings>();
         while (config.Knobs.Count < DefaultKnobCount)
             config.Knobs.Add(new KnobSettings());
+        foreach (var knob in config.Knobs)
+        {
+            knob.Targets ??= new List<TargetEntry>();
+            knob.MigrateLegacyTarget();
+        }
         return config;
     }
 

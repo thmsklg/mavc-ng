@@ -24,10 +24,12 @@ public partial class MainWindow : Window
         {
             if (!_viewModel.ShowOverlay) return;
             _overlay.ShowLevel(e.Knob + 1, e.Level, _viewModel.OverlayCorner, _viewModel.OverlayStyle, _viewModel.OverlayHideSeconds,
-                _viewModel.OverlayNeedle, _viewModel.OverlayNumber, _viewModel.OverlayIndicator, _viewModel.OverlayBackground, _viewModel.OverlaySize, _viewModel.OverlayOpacity);
+                _viewModel.OverlayNeedle, _viewModel.OverlayNumber, _viewModel.OverlayIndicator, _viewModel.OverlayBackground, _viewModel.OverlayClickable, _viewModel.OverlaySize, _viewModel.OverlayOpacity);
         };
 
+        _overlay.Clicked += () => ShowFromTray();
         _viewModel.PropertyChanged += OnViewModelChanged;
+        _overlay.Clicked += () => ShowFromTray();
         _viewModel.PropertyChanged += OnViewModelChanged;
         // Fit the window to its content once it has loaded, so no empty area is left below the cards.
         Loaded += (_, _) =>

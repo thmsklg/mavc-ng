@@ -15,7 +15,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged
     private int _raw;
     private int _level;
     private bool _reverse;
-    private KnobTarget _selectedTarget = KnobTarget.None;
+    private readonly ObservableCollection<KnobTarget> _chosen = new();
     private Calibration _calibration = Calibration.Identity;
     private CalibrationRecorder? _recorder;
 
@@ -24,7 +24,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged
         Index = index;
         Options = options;
         _reverse = settings.Reverse;
-        _selectedTarget = settings.Target;
+        foreach (var t in settings.ResolvedTargets) _chosen.Add(t);
         _calibration = settings.Calibration;
     }
 
@@ -36,7 +36,28 @@ public sealed class KnobViewModel : INotifyPropertyChanged
     public string Title => $"Knob {Index + 1}";
 
     /// <summary>True when this knob controls something. Drives the highlight on its card.</summary>
-    public bool IsAssigned => _selectedTarget.Kind != TargetKind.None;
+    public bool IsAssigned => _chosen.Count > 0;
+
+    /// <summary>Every target this knob controls. Several can be chosen at once.</summary>
+    public IReadOnlyList<KnobTarget> Chosen => _chosen;
+
+    /// <summary>Text shown on the card: the chosen targets, or "(unassigned)".</summary>
+    public string ChosenText => _chosen.Count == 0 ? "(unassigned)" : string.Join(", ", _chosen.Select(t => t.ToString()));
+
+    /// <summary>Adds the target if it is not chosen yet, removes it if it is.</summary>
+    public void ToggleTarget(KnobTarget target)
+    {
+        if (target.Kind == TargetKind.None) return;
+        if (_chosen.Contains(target)) _chosen.Remove(target);
+        else _chosen.Add(target);
+        Changed(nameof(IsAssigned), nameof(ChosenText));
+    }
+
+    private void Changed(params string[] names)
+    {
+        foreach (string n in names)
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
+    }
 
     /// <summary>Physical reading from the potentiometer, 0..100.</summary>
     public int Raw
@@ -86,12 +107,6 @@ public sealed class KnobViewModel : INotifyPropertyChanged
         set => SetField(ref _reverse, value, nameof(Reverse));
     }
 
-    /// <summary>Selected audio target. Compared by value, so the ComboBox keeps its selection after a refresh.</summary>
-    public KnobTarget SelectedTarget
-    {
-        get => _selectedTarget;
-        set => SetField(ref _selectedTarget, value ?? KnobTarget.None, nameof(SelectedTarget), nameof(IsAssigned));
-    }
 
     public Calibration Calibration
     {
@@ -155,7 +170,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged
     public void ApplyTo(KnobSettings settings)
     {
         settings.Reverse = Reverse;
-        settings.SetTarget(SelectedTarget);
+        settings.SetTargets(_chosen.ToList());
         settings.Calibration = Calibration;
     }
 

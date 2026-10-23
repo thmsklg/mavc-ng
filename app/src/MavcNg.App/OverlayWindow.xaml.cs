@@ -29,6 +29,44 @@ public partial class OverlayWindow : Window
 
     private readonly DispatcherTimer _hideTimer = new();
 
+    private const int GWL_EXSTYLE = -20;
+    private const int WS_EX_TRANSPARENT = 0x20;   // mouse clicks pass through the window
+    private const int WS_EX_TOOLWINDOW = 0x80;    // no taskbar entry, no Alt-Tab entry
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    private static extern int GetWindowLong(IntPtr hwnd, int index);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    private static extern int SetWindowLong(IntPtr hwnd, int index, int value);
+
+    /// <summary>When false (the default) clicks go through the overlay to the window below it.</summary>
+    public bool Clickable { get; set; }
+
+    /// <summary>Raised when the overlay is clicked, but only when it is clickable.</summary>
+    public event Action? Clicked;
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        ApplyClickThrough();
+    }
+
+    /// <summary>Sets or clears the click-through style on the real window.</summary>
+    public void ApplyClickThrough()
+    {
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+        int ex = GetWindowLong(hwnd, GWL_EXSTYLE);
+        ex |= WS_EX_TOOLWINDOW;
+        ex = Clickable ? ex & ~WS_EX_TRANSPARENT : ex | WS_EX_TRANSPARENT;
+        SetWindowLong(hwnd, GWL_EXSTYLE, ex);
+    }
+
+    private void Card_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (Clickable) Clicked?.Invoke();
+    }
+
     public OverlayWindow()
     {
         InitializeComponent();
@@ -42,9 +80,11 @@ public partial class OverlayWindow : Window
 
     /// <summary>Shows a knob level in the chosen corner and style, and hides again after the delay.</summary>
     public void ShowLevel(int knobNumber, int level, string corner, string style, double hideSeconds,
-        bool needle = false, bool number = true, bool indicator = true, bool background = true,
+        bool needle = false, bool number = true, bool indicator = true, bool background = true, bool clickable = false,
         string size = "small", double opacity = 0.6)
     {
+        Clickable = clickable;
+        ApplyClickThrough();
         ApplyStyle(style);
         ApplyParts(needle, number, indicator, background, size, opacity);
 

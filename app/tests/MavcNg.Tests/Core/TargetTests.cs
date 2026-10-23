@@ -17,12 +17,12 @@ public class TargetTests
     public void FocusedAndOtherAppsSurviveAConfigRoundTrip()
     {
         var config = new AppConfig();
-        config.Knobs[0].SetTarget(KnobTarget.Focused);
-        config.Knobs[1].SetTarget(KnobTarget.OtherApps);
+        config.Knobs[0].SetTargets(new[] { KnobTarget.Focused });
+        config.Knobs[1].SetTargets(new[] { KnobTarget.OtherApps });
 
         AppConfig loaded = AppConfig.FromJson(config.ToJson());
 
-        Assert.Equal(KnobTarget.Focused, loaded.Knobs[0].Target);
-        Assert.Equal(KnobTarget.OtherApps, loaded.Knobs[1].Target);
+        Assert.Equal(KnobTarget.Focused, loaded.Knobs[0].ResolvedTargets.Single());
+        Assert.Equal(KnobTarget.OtherApps, loaded.Knobs[1].ResolvedTargets.Single());
     }
 }

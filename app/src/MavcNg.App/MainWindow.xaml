@@ -100,9 +100,10 @@
         </Grid.RowDefinitions>
 
         <!-- Header: name, connection status, settings -->
-        <Grid Grid.Row="0" Margin="20,0,14,2">
+        <Grid Grid.Row="0" Margin="20,0,14,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
@@ -142,7 +143,23 @@
                 </StackPanel>
             </Border>
 
-            <Button Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE713;" ToolTip="Settings"
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Dirty}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <Button Content="Discard" Command="{Binding RevertCommand}" Margin="0,0,8,0" Padding="12,6" MinWidth="0"
+                        ToolTip="Go back to the last saved state" />
+                <Button Style="{StaticResource PrimaryButton}" Content="Save" Command="{Binding SaveCommand}" Padding="14,6" MinWidth="0"
+                        ToolTip="Keep these changes" />
+            </StackPanel>
+            <Button Grid.Column="3" Style="{StaticResource IconButton}" Content="&#xE713;" ToolTip="Settings"
                     Click="Settings_Click" />
         </Grid>
 
@@ -176,7 +193,7 @@
                             <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" />
 
                             <!-- Volume: the big number is what this knob sets -->
-                            <TextBlock Text="{Binding LevelText}" FontSize="40" FontWeight="Light" Margin="0,6,0,0"
+                            <TextBlock Text="{Binding LevelText}" FontSize="40" FontWeight="Light" Margin="0,6,0,0" Foreground="{DynamicResource BrushAccent}"
                                        ToolTip="The volume this knob sets" />
                             <TextBlock Text="VOLUME" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}" Margin="0,4,0,4"
                                        ToolTip="Drag to set the volume without turning the knob" />
@@ -191,36 +208,12 @@
                                        Margin="0,16,0,6" ToolTip="Choose the app, the device or a function that this knob controls" />
                             <local:TargetButton HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,9" FontSize="14" FontWeight="SemiBold"
                                                 Background="{DynamicResource BrushSurfaceHover}" Foreground="{DynamicResource BrushText}" BorderBrush="{DynamicResource BrushMuted}" BorderThickness="1"
-                                                Content="{Binding SelectedTarget}" ToolTip="Click to choose what this knob controls" />
+                                                Content="{Binding ChosenText}" Style="{StaticResource ButtonBase}" ToolTip="Click to choose what this knob controls. Choose several." />
                         </StackPanel>
                     </Border>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-
-        <!-- Footer: only shows when something is unsaved -->
-        <Border Grid.Row="2" Padding="20,10" Background="{DynamicResource BrushSurface}" Margin="0,6,0,0">
-            <Border.Style>
-                <Style TargetType="Border">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding Dirty}" Value="True">
-                            <Setter Property="Visibility" Value="Visible" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </Border.Style>
-            <DockPanel>
-                <TextBlock Text="You have unsaved changes" VerticalAlignment="Center" Foreground="{DynamicResource BrushText}" />
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
-                    <Button Content="Discard" Command="{Binding RevertCommand}" Margin="0,0,10,0"
-                            ToolTip="Go back to the last saved state" />
-                    <Button Style="{StaticResource PrimaryButton}" Content="Save" Command="{Binding SaveCommand}" Margin="0"
-                            ToolTip="Keep these changes" />
-                </StackPanel>
-            </DockPanel>
-        </Border>
-
         <!-- Settings drawer: slides in over the cards from the right -->
         <Grid x:Name="SettingsLayer" Grid.RowSpan="3" Visibility="Collapsed" Background="#88000000">
             <Border x:Name="Drawer" HorizontalAlignment="Right" Width="380" Background="{DynamicResource BrushSurface}"
@@ -331,6 +324,8 @@
                                               ToolTip="The pointer line inside the dial" Margin="0,0,0,8" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Percentage number" IsChecked="{Binding OverlayNumber}"
                                               ToolTip="The number in the middle of the dial" Margin="0,0,0,8" HorizontalAlignment="Left" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Clickable (a click opens the window)" IsChecked="{Binding OverlayClickable}"
+                                              ToolTip="Off: clicks go through the overlay to whatever is underneath. On: a click opens MAVC-NG." Margin="0,0,0,8" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="White position dot" IsChecked="{Binding OverlayIndicator}"
                                               ToolTip="A small white dot on the arc that marks the current position" Margin="0,0,0,8" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Dark background" IsChecked="{Binding OverlayBackground}"

@@ -19,23 +19,23 @@ public class AppConfigTests : IDisposable
     {
         var config = new AppConfig();
         Assert.Equal(AppConfig.DefaultKnobCount, config.Knobs.Count);
-        Assert.All(config.Knobs, k => Assert.Equal(KnobTarget.None, k.Target));
+        Assert.All(config.Knobs, k => Assert.Empty(k.ResolvedTargets));
     }
 
     [Fact]
     public void RoundTripKeepsTargetsAndReverseFlags()
     {
         var config = new AppConfig();
-        config.Knobs[0].SetTarget(KnobTarget.Master);
-        config.Knobs[1].SetTarget(KnobTarget.ForApplication("discord"));
+        config.Knobs[0].SetTargets(new[] { KnobTarget.Master });
+        config.Knobs[1].SetTargets(new[] { KnobTarget.ForApplication("discord") });
         config.Knobs[1].Reverse = true;
 
         AppConfig loaded = AppConfig.FromJson(config.ToJson());
 
-        Assert.Equal(KnobTarget.Master, loaded.Knobs[0].Target);
-        Assert.Equal(KnobTarget.ForApplication("discord"), loaded.Knobs[1].Target);
+        Assert.Equal(KnobTarget.Master, loaded.Knobs[0].ResolvedTargets.Single());
+        Assert.Equal(KnobTarget.ForApplication("discord"), loaded.Knobs[1].ResolvedTargets.Single());
         Assert.True(loaded.Knobs[1].Reverse);
-        Assert.Equal(KnobTarget.None, loaded.Knobs[2].Target);
+        Assert.Empty(loaded.Knobs[2].ResolvedTargets);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public class AppConfigTests : IDisposable
     {
         string path = Path.Combine(_dir, "config.json");
         var config = new AppConfig { SerialPort = "COM9" };
-        config.Knobs[3].SetTarget(KnobTarget.Master);
+        config.Knobs[3].SetTargets(new[] { KnobTarget.Master });
 
         config.Save(path);
 
@@ -96,6 +96,6 @@ public class AppConfigTests : IDisposable
         AppConfig loaded = AppConfig.Load(path, out string? error);
         Assert.Null(error);
         Assert.Equal("COM9", loaded.SerialPort);
-        Assert.Equal(KnobTarget.Master, loaded.Knobs[3].Target);
+        Assert.Equal(KnobTarget.Master, loaded.Knobs[3].ResolvedTargets.Single());
     }
 }

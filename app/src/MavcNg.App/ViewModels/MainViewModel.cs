@@ -81,6 +81,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private bool _ovNeedle = true;
     private bool _ovNumber = true;
     private bool _ovIndicator = true;
+    private bool _ovClickable;
     private bool _ovBackground = true;
     private string _ovSize = "small";
     private double _ovOpacity = 0.6;
@@ -109,6 +110,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovNeedle = _config.OverlayNeedle;
         _ovNumber = _config.OverlayNumber;
         _ovIndicator = _config.OverlayIndicator;
+        _ovClickable = _config.OverlayClickable;
         _ovBackground = _config.OverlayBackground;
         _ovSize = _config.OverlaySize;
         _ovOpacity = _config.OverlayOpacity;
@@ -266,6 +268,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public bool OverlayNeedle { get => _ovNeedle; set { if (value == _ovNeedle) return; _ovNeedle = value; Changed(nameof(OverlayNeedle)); MarkDirty(); } }
 
     public bool OverlayNumber { get => _ovNumber; set { if (value == _ovNumber) return; _ovNumber = value; Changed(nameof(OverlayNumber)); MarkDirty(); } }
+
+    public bool OverlayClickable { get => _ovClickable; set { if (value == _ovClickable) return; _ovClickable = value; Changed(nameof(OverlayClickable)); MarkDirty(); } }
 
     public bool OverlayIndicator { get => _ovIndicator; set { if (value == _ovIndicator) return; _ovIndicator = value; Changed(nameof(OverlayIndicator)); MarkDirty(); } }
 
@@ -435,11 +439,15 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             float volume = KnobMath.ToVolume(level, knob.Reverse);
             try
             {
-                int changed = _mixer.Apply(knob.SelectedTarget, volume, _claimed);
-                if (changed == 0 && knob.SelectedTarget.Kind != TargetKind.None)
-                    Services.MixerLog.Throttled($"nochange{knob.Index}",
-                        $"knob {knob.Index + 1}: '{knob.SelectedTarget}' has no audio session to change right now",
-                        TimeSpan.FromSeconds(5));
+                // A knob can control several targets: every one of them follows the knob.
+                foreach (KnobTarget target in knob.Chosen.ToList())
+                {
+                    int changed = _mixer.Apply(target, volume, _claimed);
+                    if (changed == 0)
+                        Services.MixerLog.Throttled($"nochange{knob.Index}{target}",
+                            $"knob {knob.Index + 1}: '{target}' has no audio session to change right now",
+                            TimeSpan.FromSeconds(5));
+                }
             }
             catch (Exception ex)
             {
@@ -470,7 +478,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private void RebuildTargetsCore(IReadOnlyList<string> apps)
     {
         // Keep saved targets visible even when their app is not running right now.
-        var needed = Knobs.Select(k => k.SelectedTarget)
+        var needed = Knobs.SelectMany(k => k.Chosen)
             .Where(t => t.Kind == TargetKind.Application)
             .Select(t => t.Name);
 
@@ -501,7 +509,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         foreach (string n in _hidden.Names.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
             HiddenNames.Add(n);
 
-        var all = _known.Concat(Knobs.Select(k => k.SelectedTarget)
+        var all = _known.Concat(Knobs.SelectMany(k => k.Chosen)
                 .Where(t => t.Kind == TargetKind.Application).Select(t => t.Name))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
@@ -557,7 +565,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private void RefreshClaimed()
     {
         // Other apps leaves alone: apps with their own knob, and apps on the ignore list.
-        _claimed = Knobs.Select(k => k.SelectedTarget)
+        _claimed = Knobs.SelectMany(k => k.Chosen)
             .Where(t => t.Kind == TargetKind.Application)
             .Select(t => t.Name)
             .Concat(_hidden.Names)
@@ -589,6 +597,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.OverlayNeedle = _ovNeedle;
         _config.OverlayNumber = _ovNumber;
         _config.OverlayIndicator = _ovIndicator;
+        _config.OverlayClickable = _ovClickable;
         _config.OverlayBackground = _ovBackground;
         _config.OverlaySize = _ovSize;
         _config.OverlayOpacity = _ovOpacity;
@@ -618,6 +627,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovNeedle = _config.OverlayNeedle;
         _ovNumber = _config.OverlayNumber;
         _ovIndicator = _config.OverlayIndicator;
+        _ovClickable = _config.OverlayClickable;
         Changed(nameof(OverlayIndicator));
         _ovBackground = _config.OverlayBackground;
         _ovSize = _config.OverlaySize;

@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False" Focusable="False"
-        IsHitTestVisible="False" SizeToContent="WidthAndHeight" ResizeMode="NoResize">
-    <Border x:Name="Card" CornerRadius="14" Padding="10" Margin="6" BorderBrush="#33FFFFFF">
+        SizeToContent="WidthAndHeight" ResizeMode="NoResize">
+    <Border x:Name="Card" CornerRadius="14" Padding="10" Margin="6" BorderBrush="#33FFFFFF" MouseLeftButtonDown="Card_MouseLeftButtonDown">
         <StackPanel>
             <!-- Dial: everything is drawn on one fixed 112 x 112 canvas, so nothing depends on the layout -->
             <Canvas x:Name="DialPanel" Width="112" Height="112" HorizontalAlignment="Left" VerticalAlignment="Top">

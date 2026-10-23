@@ -10,8 +10,8 @@ using ContextMenu = System.Windows.Controls.ContextMenu;
 namespace MavcNg.App;
 
 /// <summary>
-/// The card's target picker: one click opens a menu with every choice, and picking one sets the knob's target.
-/// A menu is used instead of a ComboBox, because the ComboBox popup needed several clicks to open.
+/// The card's target picker. One click opens a menu of every choice with checkmarks. Each click on a choice
+/// adds or removes it, so one knob can control several apps or devices at once.
 /// </summary>
 public sealed class TargetButton : Button
 {
@@ -32,9 +32,9 @@ public sealed class TargetButton : Button
             {
                 Header = choice.ToString(),
                 IsCheckable = true,
-                IsChecked = choice == knob.SelectedTarget,
+                IsChecked = knob.Chosen.Contains(choice),
             };
-            item.Click += (_, _) => knob.SelectedTarget = choice;
+            item.Click += (_, _) => knob.ToggleTarget(choice);
             menu.Items.Add(item);
         }
         menu.IsOpen = true;
