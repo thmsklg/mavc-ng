@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:MavcNg.App"
         Title="MAVC-NG"
-        Width="1000" Height="600" MinWidth="880" MinHeight="460"
+        Width="920" Height="560" MinWidth="860" MinHeight="460"
         WindowStartupLocation="Manual">
 
     <Window.Resources>
@@ -71,7 +71,7 @@
             <Setter Property="HorizontalContentAlignment" Value="Left" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="Padding" Value="12,8" />
             <Setter Property="Margin" Value="0,2" />
             <Setter Property="Foreground" Value="{DynamicResource BrushMuted}" />
         </Style>
@@ -100,7 +100,7 @@
 
     <Grid Background="{DynamicResource BrushBackground}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="64" />
+            <ColumnDefinition Width="56" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
@@ -180,7 +180,7 @@
                     </ItemsControl.ItemContainerStyle>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Margin="6,4" Padding="16,14" CornerRadius="14" Background="{DynamicResource BrushSurface}"
+                            <Border Margin="5,3" Padding="13,11" CornerRadius="12" Background="{DynamicResource BrushSurface}"
                                     BorderThickness="1.5" BorderBrush="{DynamicResource BrushTrack}">
                                 <Border.Effect>
                                     <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.45" Color="Black" />
@@ -242,7 +242,7 @@
             <!-- Settings: a section list on the left, the chosen section on the right -->
             <Grid x:Name="SettingsView" Grid.Row="1" Visibility="Collapsed" Margin="12,0,12,12">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="170" />
+                    <ColumnDefinition Width="150" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
@@ -351,7 +351,7 @@
                                 <TextBlock Text="ADD AN APP" Style="{StaticResource SettingsHeading}" />
                                 <TextBlock Text="Type its process name, for example Discord. Use this for apps that have not played sound yet."
                                            Style="{StaticResource Hint}" Margin="0,0,0,8" />
-                                <DockPanel MaxWidth="420" HorizontalAlignment="Left">
+                                <DockPanel Width="420" HorizontalAlignment="Left">
                                     <Button DockPanel.Dock="Right" Content="Add" Margin="8,0,0,0" Padding="16,8" Click="AddApp_Click" />
                                     <TextBox x:Name="NewAppBox" ToolTip="For example Discord, or Discord.exe" />
                                 </DockPanel>

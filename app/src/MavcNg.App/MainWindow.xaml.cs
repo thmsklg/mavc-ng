@@ -54,7 +54,7 @@ public partial class MainWindow : Window
         double chromeH = ActualHeight - content.ActualHeight;
 
         SizeToContent = SizeToContent.Manual;
-        MinWidth = Math.Max(880, need.Width + chromeW);
+        MinWidth = Math.Max(860, need.Width + chromeW);
         MinHeight = need.Height + chromeH;
         Width = Math.Max(Width, MinWidth);
         Height = Math.Max(Height, MinHeight);
