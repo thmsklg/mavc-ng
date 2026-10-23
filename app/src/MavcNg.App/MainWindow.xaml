@@ -176,7 +176,7 @@
             <Grid.RowDefinitions><RowDefinition Height="*" />
             </Grid.RowDefinitions>
             <!-- Cards: the knobs -->
-            <Grid x:Name="CardsView" Grid.Row="0" Margin="12,0,12,12">
+            <Grid x:Name="CardsView" Grid.Row="0" Margin="14,26,14,14">
                 <ItemsControl ItemsSource="{Binding Knobs}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -190,10 +190,10 @@
                     </ItemsControl.ItemContainerStyle>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Margin="4,2" Padding="12,10" CornerRadius="12" Background="{DynamicResource BrushSurface}"
+                            <Border Margin="4,2" Padding="12,10" CornerRadius="12" Background="{DynamicResource BrushCard}"
                                     BorderThickness="1.5" BorderBrush="{DynamicResource BrushTrack}">
                                 <Border.Effect>
-                                    <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.45" Color="Black" />
+                                    <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.5" Color="Black" />
                                 </Border.Effect>
                                 <StackPanel>
                                     <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" />
@@ -255,7 +255,7 @@
             </Grid>
 
             <!-- Settings: a section list on the left, the chosen section on the right -->
-            <Grid x:Name="SettingsView" Grid.Row="0" Visibility="Collapsed" Margin="12,0,12,12">
+            <Grid x:Name="SettingsView" Grid.Row="0" Visibility="Collapsed" Margin="14,26,14,14">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="150" />
                     <ColumnDefinition Width="*" />
@@ -263,12 +263,7 @@
 
                 <Border Grid.Column="0" Background="{DynamicResource BrushSurface}" CornerRadius="14" Padding="8,10" Margin="0,0,12,0" VerticalAlignment="Stretch">
                     <StackPanel>
-                        <Button Style="{StaticResource SectionButton}" Click="Back_Click" ToolTip="Back to the knobs" Margin="0,0,0,10">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE72B;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                <TextBlock Text="Back" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
+                        <Button Style="{StaticResource SectionButton}" Content="←  Back" Click="Back_Click" ToolTip="Back to the knobs" Margin="0,0,0,10" />
                         <Button Style="{StaticResource SectionButton}" Content="General" Click="Section_Click" Tag="general" />
                         <Button Style="{StaticResource SectionButton}" Content="Appearance" Click="Section_Click" Tag="appearance" />
                         <Button Style="{StaticResource SectionButton}" Content="Overlay" Click="Section_Click" Tag="overlay" />
