@@ -93,12 +93,24 @@ public sealed class SerialService : IDisposable
         return serial;
     }
 
+    private volatile bool _identified;
+
     private void ReadUntilClosed(SerialPort serial)
     {
+        // Opening the port can restart the board, and a query sent while it boots is lost. Ask again until it answers.
+        _identified = false;
+        var lastAsk = DateTime.UtcNow;
+        int asks = 1;
         while (serial.IsOpen && !_cts.IsCancellationRequested)
         {
             try
             {
+                if (!_identified && asks < 5 && DateTime.UtcNow - lastAsk > TimeSpan.FromMilliseconds(700))
+                {
+                    serial.Write("?#");
+                    lastAsk = DateTime.UtcNow;
+                    asks++;
+                }
                 string chunk = serial.ReadExisting();
                 if (chunk.Length == 0)
                 {
@@ -127,6 +139,7 @@ public sealed class SerialService : IDisposable
             int end = text.IndexOf('#', start);
             if (end > start)
             {
+                _identified = true;
                 VersionReceived?.Invoke(text[(start + 2)..end]);
                 _identity.Clear();
                 return;
@@ -154,11 +167,17 @@ public sealed class SerialService : IDisposable
         {
             using var serial = Open(port, _baudRate);
             serial.DiscardInBuffer();
-            serial.Write("?#");
+            // Opening can restart the board; a query sent while it boots is lost, so ask a few times.
             var reply = new System.Text.StringBuilder();
-            var end = DateTime.UtcNow.AddMilliseconds(800);
+            var end = DateTime.UtcNow.AddMilliseconds(2000);
+            var nextAsk = DateTime.UtcNow;
             while (DateTime.UtcNow < end)
             {
+                if (DateTime.UtcNow >= nextAsk)
+                {
+                    serial.Write("?#");
+                    nextAsk = DateTime.UtcNow.AddMilliseconds(500);
+                }
                 try { reply.Append(serial.ReadExisting()); } catch (TimeoutException) { }
                 if (reply.ToString().Contains("V,")) return true;
                 Thread.Sleep(10);
@@ -173,8 +192,13 @@ public sealed class SerialService : IDisposable
 
     public static IReadOnlyList<string> AvailablePorts() => SerialPort.GetPortNames().OrderBy(p => p).ToList();
 
+    private bool _disposed;
+
+    /// <summary>Stops reading and closes the port. Safe to call more than once (flashing closes it early).</summary>
     public void Dispose()
     {
+        if (_disposed) return;
+        _disposed = true;
         _cts.Cancel();
         if (_thread.IsAlive)
             _thread.Join(TimeSpan.FromSeconds(2));

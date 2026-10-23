@@ -21,9 +21,9 @@ Source: the MAVC repository on GitHub (`main`, 142 issues and pull requests revi
 | Configurable transmission interval | Not done | **Defer** | #131 | 20 ms cap already in firmware. |
 | Mixer startup log / device identity | Not done | **Improve** | #132 | Part of the port detection handshake (section 3). |
 | Config values sent to mixer | Half done, freezes | **Defer** | #46, #134, #138 | The old code was frozen on purpose. Do it only after the protocol has a tested handshake. |
-| Flash firmware from the UI | Not done | **Defer** | #85 | esp-web-tools is a candidate. Separate project. |
+| Flash firmware from the UI | Not done | **Done** | #85 | Settings > Hardware > Firmware writes the bundled image (`tools/Build-Firmware.ps1`) with Espressif's esptool, downloaded once and checked by SHA-256. |
 | Rotary encoder support | Not done | **Defer** | #10 | Needs a different input path than the ADC. |
-| USB chip support (CH340 vs CP2102) | Works only with CP2102 out of the box | **Improve** | #45, #124 | Ship a driver note in the docs. Detection shows the chip name when Windows reports it. |
+| USB chip support (CH340 vs CP2102) | Works only with CP2102 out of the box | **Improve** | #45, #124 | CP2102: Settings > Hardware > USB driver shows the installed driver and installs Silicon Labs' WHQL driver from Windows Update. CH340 boards still need WCH's driver by hand. |
 | Parametric enclosure | Onshape link only | **Keep** | #117 | Move the model into the repo. |
 | PCB | KiCad files in `hardware/` | **Keep** | #58? | Take over the existing KiCad project unchanged. |
 

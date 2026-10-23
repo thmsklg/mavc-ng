@@ -212,9 +212,11 @@ public static class DeviceTools
         {
             string store = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "DriverStore", "FileRepository");
             Version? best = null;
-            foreach (string dir in Directory.EnumerateDirectories(store, "silabser.inf_*"))
+            // Current packages name their file silabser.inf; older ones (6.x) slabvcp.inf.
+            foreach (string name in new[] { "silabser.inf", "slabvcp.inf" })
+            foreach (string dir in Directory.EnumerateDirectories(store, name + "_*"))
             {
-                string inf = Path.Combine(dir, "silabser.inf");
+                string inf = Path.Combine(dir, name);
                 if (!File.Exists(inf)) continue;
                 Match m = Regex.Match(File.ReadAllText(inf), @"DriverVer\s*=\s*[^,]*,\s*([\d.]+)");
                 if (m.Success && Version.TryParse(m.Groups[1].Value, out Version? v) && (best is null || v > best)) best = v;
