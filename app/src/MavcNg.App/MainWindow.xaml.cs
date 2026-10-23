@@ -56,8 +56,8 @@ public partial class MainWindow : Window
         SizeToContent = SizeToContent.Manual;
         MinWidth = Math.Max(740, need.Width + chromeW);
         MinHeight = need.Height + chromeH;
-        Width = Math.Max(Width, MinWidth);
-        Height = MinHeight;   // open at the height the cards need: no empty space above or below
+        Width = Math.Max(960, MinWidth);
+        Height = Math.Max(560, MinHeight);   // open at the height the cards need: no empty space above or below
 
         var area = SystemParameters.WorkArea;
         Left = area.Left + (area.Width - Width) / 2;
@@ -79,6 +79,8 @@ public partial class MainWindow : Window
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = !_viewModel.SettingsOpen;
+
+    private void Back_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = false;
 
     private void Section_Click(object sender, RoutedEventArgs e)
     {

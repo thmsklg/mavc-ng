@@ -3,13 +3,32 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:MavcNg.App"
         Title="MAVC-NG"
-        Width="800" Height="560" MinWidth="740" MinHeight="460"
+        Width="960" Height="560" MinWidth="740" MinHeight="420"
         WindowStartupLocation="Manual">
 
     <Window.Resources>
-        <!-- Thin scrollbars that stay visible and easy to grab -->
+        <!-- Slim rounded scrollbars -->
         <Style TargetType="ScrollBar">
-            <Setter Property="Width" Value="8" />
+            <Setter Property="Width" Value="6" />
+            <Setter Property="MinWidth" Value="6" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.Thumb>
+                                <Thumb>
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border CornerRadius="3" Background="{DynamicResource BrushMuted}" Opacity="0.55" />
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <!-- Switch -->
@@ -42,23 +61,25 @@
 
         <!-- Round icon button (settings, remove) -->
         <Style x:Key="IconButton" TargetType="Button">
-            <Setter Property="Width" Value="36" />
-            <Setter Property="Height" Value="36" />
-            <Setter Property="Background" Value="{DynamicResource BrushSurfaceHover}" />
-            <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource BrushMuted}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
-            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="ToolTipService.InitialShowDelay" Value="250" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="18">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.8" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushSurfaceHover}" />
+                                <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -100,54 +121,38 @@
 
     <Grid Background="{DynamicResource BrushBackground}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="44" />
+            <ColumnDefinition Width="40" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- Sidebar: status dot at the top, settings at the bottom -->
+        <!-- Sidebar: status at the top, save and discard, settings at the bottom. Every item has the same 4 pixel margin. -->
         <Border Grid.Column="0" Background="{DynamicResource BrushSurface}">
-            <Grid Margin="0,14,0,14">
+            <Grid Margin="0,4,0,4">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <!-- Connection: a dot. Hover for the words. -->
-                <Ellipse Grid.Row="0" Width="12" Height="12" HorizontalAlignment="Center" Margin="0,8,0,0"
-                         ToolTip="{Binding StatusText}">
-                    <Ellipse.Style>
-                        <Style TargetType="Ellipse">
-                            <Setter Property="Fill" Value="{DynamicResource BrushDanger}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Connected}" Value="True">
-                                    <Setter Property="Fill" Value="{DynamicResource BrushAccent}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Ellipse.Style>
-                </Ellipse>
+                <!-- Connection: hover to read it -->
+                <Border Grid.Row="0" Width="32" Height="32" CornerRadius="8" Margin="4,0,4,0" ToolTip="{Binding ConnectionText}">
+                    <Ellipse Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{DynamicResource BrushDanger}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Connected}" Value="True">
+                                        <Setter Property="Fill" Value="{DynamicResource BrushAccent}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                </Border>
 
-                <!-- Settings: bottom left -->
-                <Button Grid.Row="2" Style="{StaticResource IconButton}" Content="&#xE713;" ToolTip="Settings"
-                        HorizontalAlignment="Center" Click="Settings_Click" />
-            </Grid>
-        </Border>
-
-        <Grid Grid.Column="1">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-
-            <!-- Top bar: title on the left, Save and Discard in a fixed slot on the right (no movement) -->
-            <Grid Grid.Row="0" Margin="14,4,12,0" Height="32">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="170" />
-                </Grid.ColumnDefinitions>
-                <TextBlock />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <!-- Save and discard: only while something is unsaved; the space is always kept -->
+                <StackPanel Grid.Row="2" Margin="4,0,4,4">
                     <StackPanel.Style>
                         <Style TargetType="StackPanel">
                             <Setter Property="Visibility" Value="Hidden" />
@@ -158,15 +163,20 @@
                             </Style.Triggers>
                         </Style>
                     </StackPanel.Style>
-                    <Button Content="Discard" Command="{Binding RevertCommand}" Padding="12,6" MinWidth="0" Margin="0,0,8,0"
-                            ToolTip="Go back to the last saved state" />
-                    <Button Style="{StaticResource PrimaryButton}" Content="Save" Command="{Binding SaveCommand}" Padding="14,6" MinWidth="0" Margin="0"
-                            ToolTip="Keep these changes" />
+                    <Button Style="{StaticResource IconButton}" Content="&#xE74E;" Foreground="{DynamicResource BrushAccent}"
+                            Command="{Binding SaveCommand}" ToolTip="Save these changes" Margin="0,0,0,4" />
+                    <Button Style="{StaticResource IconButton}" Content="&#xE7A7;"
+                            Command="{Binding RevertCommand}" ToolTip="Discard changes and go back to the saved state" />
                 </StackPanel>
-            </Grid>
 
+                <!-- Settings: bottom -->
+                <Button Grid.Row="3" Style="{StaticResource IconButton}" Content="&#xE713;" ToolTip="Settings" Margin="4,0,4,0" Click="Settings_Click" />
+            </Grid>
+        </Border><Grid Grid.Column="1">
+            <Grid.RowDefinitions><RowDefinition Height="*" />
+            </Grid.RowDefinitions>
             <!-- Cards: the knobs -->
-            <Grid x:Name="CardsView" Grid.Row="1" Margin="12,0,12,12">
+            <Grid x:Name="CardsView" Grid.Row="0" Margin="12,0,12,12">
                 <ItemsControl ItemsSource="{Binding Knobs}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -212,7 +222,7 @@
                                         </ListBox.ItemContainerStyle>
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
-                                                <Border x:Name="Row" CornerRadius="10" Padding="12,6,6,6" Background="{DynamicResource BrushAccentSoft}" BorderBrush="{DynamicResource BrushAccent}" BorderThickness="0,0,0,0">
+                                                <Border x:Name="Row" CornerRadius="8" Padding="10,6,4,6" Background="{DynamicResource BrushSurfaceHover}" BorderBrush="{DynamicResource BrushAccent}" BorderThickness="2,0,0,0">
                                                     <DockPanel LastChildFill="True">
                                                         <Button x:Name="RemoveBtn" Visibility="Hidden" DockPanel.Dock="Right" Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10"
                                                                 Width="26" Height="26" MinWidth="0" Padding="0" Margin="8,0,0,0"
@@ -232,10 +242,10 @@
                                         </ListBox.ItemTemplate>
                                     </ListBox>
 
-                                    <local:TargetButton Content="+ Add target" Style="{StaticResource ButtonBase}" Margin="0,8,0,0"
-                                                        HorizontalContentAlignment="Center" HorizontalAlignment="Stretch" Padding="12,8"
-                                                        Background="{DynamicResource BrushAccentSoft}" BorderBrush="{DynamicResource BrushAccent}" BorderThickness="1"
-                                                        Foreground="{DynamicResource BrushAccent}"
+                                    <local:TargetButton Content="+  Add target" Style="{StaticResource ButtonBase}" Margin="0,8,0,0"
+                                                        HorizontalContentAlignment="Left" HorizontalAlignment="Stretch" Padding="10,7"
+                                                        Background="Transparent" BorderBrush="{DynamicResource BrushTrack}" BorderThickness="1"
+                                                        Foreground="{DynamicResource BrushMuted}"
                                                         ToolTip="Add an app, device or function to this knob. You can add several." />
                                 </StackPanel>
                             </Border>
@@ -245,7 +255,7 @@
             </Grid>
 
             <!-- Settings: a section list on the left, the chosen section on the right -->
-            <Grid x:Name="SettingsView" Grid.Row="1" Visibility="Collapsed" Margin="12,0,12,12">
+            <Grid x:Name="SettingsView" Grid.Row="0" Visibility="Collapsed" Margin="12,0,12,12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="150" />
                     <ColumnDefinition Width="*" />
@@ -253,6 +263,8 @@
 
                 <Border Grid.Column="0" Background="{DynamicResource BrushSurface}" CornerRadius="14" Padding="8,10" Margin="0,0,12,0" VerticalAlignment="Stretch">
                     <StackPanel>
+                        <Button Style="{StaticResource SectionButton}" Content="&#xE72B;  Back" FontFamily="Segoe MDL2 Assets" Click="Back_Click"
+                                ToolTip="Back to the knobs" Margin="0,0,0,10" />
                         <Button Style="{StaticResource SectionButton}" Content="General" Click="Section_Click" Tag="general" />
                         <Button Style="{StaticResource SectionButton}" Content="Appearance" Click="Section_Click" Tag="appearance" />
                         <Button Style="{StaticResource SectionButton}" Content="Overlay" Click="Section_Click" Tag="overlay" />
