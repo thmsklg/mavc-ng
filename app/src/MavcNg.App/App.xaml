@@ -14,6 +14,7 @@
         <SolidColorBrush x:Key="BrushText" Color="#EBEDF2" />
         <SolidColorBrush x:Key="BrushMuted" Color="#8A90A0" />
         <SolidColorBrush x:Key="BrushDanger" Color="#F87171" />
+        <SolidColorBrush x:Key="BrushPrimary" Color="#4E7A3A" />
         <SolidColorBrush x:Key="BrushOnAccent" Color="#06201C" />
 
         <Style TargetType="Window">
@@ -64,7 +65,7 @@
         <Style TargetType="Button" BasedOn="{StaticResource ButtonBase}" />
 
         <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
-            <Setter Property="Background" Value="{DynamicResource BrushAccent}" />
+            <Setter Property="Background" Value="{DynamicResource BrushPrimary}" />
             <Setter Property="Foreground" Value="{DynamicResource BrushOnAccent}" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>

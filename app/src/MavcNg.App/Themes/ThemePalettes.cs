@@ -117,6 +117,7 @@ public static class ThemePalettes
         res["BrushTrack"] = Brush(b.Track);
         res["BrushAccent"] = Brush(accentHex);
         res["BrushAccentAlt"] = Brush(accentHex);
+        res["BrushPrimary"] = Brush(Darker(accentHex, 0.28));   // calmer than the accent, for Save and other primary buttons
         res["BrushText"] = Brush(b.Text);
         res["BrushMuted"] = Brush(b.Muted);
         res["BrushDanger"] = Brush(b.Danger);
@@ -133,6 +134,14 @@ public static class ThemePalettes
     /// <summary>Swatch brush for the accent picker, in the colour that is readable on the current base.</summary>
     public static SolidColorBrush Swatch(Accent accent, bool darkBase) =>
         Brush(darkBase ? accent.DarkColor : accent.LightColor);
+
+    /// <summary>Mixes a colour toward black by the given amount (0 = unchanged, 1 = black).</summary>
+    private static string Darker(string hex, double amount)
+    {
+        int r = Convert.ToInt32(hex.Substring(1, 2), 16), g = Convert.ToInt32(hex.Substring(3, 2), 16), b = Convert.ToInt32(hex.Substring(5, 2), 16);
+        double k = 1 - amount;
+        return $"#{(int)(r * k):X2}{(int)(g * k):X2}{(int)(b * k):X2}";
+    }
 
     private static SolidColorBrush Brush(string hex)
     {

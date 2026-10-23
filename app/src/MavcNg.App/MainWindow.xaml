@@ -100,18 +100,14 @@
         </Grid.RowDefinitions>
 
         <!-- Header: name, connection status, settings -->
-        <Grid Grid.Row="0" Margin="20,0,14,0">
+        <Grid Grid.Row="0" Margin="20,12,14,8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Image Source="pack://application:,,,/Resources/app-dark-green.ico" Width="24" Height="24" Margin="0,0,10,0" />
-                <TextBlock Text="MAVC-NG" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
-            </StackPanel>
+            <TextBlock Grid.Column="0" />
 
             <Border Grid.Column="1" CornerRadius="18" Padding="14,0" Height="36" Background="{DynamicResource BrushSurface}"
                     VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="{Binding StatusText}">
@@ -146,7 +142,7 @@
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
                 <StackPanel.Style>
                     <Style TargetType="StackPanel">
-                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Setter Property="Visibility" Value="Hidden" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Dirty}" Value="True">
                                 <Setter Property="Visibility" Value="Visible" />
@@ -178,7 +174,10 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
                     <Border Margin="8,4" Padding="16,14" CornerRadius="14" Background="{DynamicResource BrushSurface}"
-                            BorderThickness="2" BorderBrush="{DynamicResource BrushSurface}">
+                            BorderThickness="1.5" BorderBrush="{DynamicResource BrushTrack}">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.45" Color="Black" />
+                        </Border.Effect>
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Style.Triggers>
@@ -203,12 +202,41 @@
                             <TextBlock Text="{Binding HardwareText}" FontSize="11" Foreground="{DynamicResource BrushMuted}" Margin="0,8,0,0"
                                        ToolTip="Position of the real potentiometer on the board" />
 
-                            <!-- What the knob controls -->
-                            <TextBlock Text="TARGET" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}"
-                                       Margin="0,16,0,6" ToolTip="Choose the app, the device or a function that this knob controls" />
-                            <local:TargetButton HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,9" FontSize="14" FontWeight="SemiBold"
-                                                Background="{DynamicResource BrushSurfaceHover}" Foreground="{DynamicResource BrushText}" BorderBrush="{DynamicResource BrushMuted}" BorderThickness="1"
-                                                Content="{Binding ChosenText}" Style="{StaticResource ButtonBase}" ToolTip="Click to choose what this knob controls. Choose several." />
+                            <!-- What the knob controls: a list of targets, four rows visible, scrolls beyond that -->
+                            <local:TargetButton Content="+ Add target" Style="{StaticResource ButtonBase}" Margin="0,16,0,8"
+                                                HorizontalContentAlignment="Center" HorizontalAlignment="Stretch" Padding="12,8"
+                                                ToolTip="Choose apps, devices or functions for this knob. You can choose several." />
+                            <ListBox ItemsSource="{Binding Chosen}" Height="136" Background="Transparent" BorderThickness="0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Focusable" Value="False" />
+                                        <Setter Property="Padding" Value="0" />
+                                        <Setter Property="Margin" Value="0,0,0,6" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <ContentPresenter />
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="10" Padding="12,7" Background="{DynamicResource BrushTrack}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                                        Style="{StaticResource IconButton}" Width="24" Height="24" Padding="0"
+                                                        ToolTip="Remove this target from the knob"
+                                                        Command="{Binding DataContext.RemoveTargetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding}" />
+                                                <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
                         </StackPanel>
                     </Border>
                 </DataTemplate>

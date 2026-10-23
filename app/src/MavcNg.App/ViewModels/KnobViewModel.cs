@@ -23,6 +23,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged
     {
         Index = index;
         Options = options;
+        RemoveTargetCommand = new MavcNg.App.Helpers.RelayCommand<KnobTarget>(t => { if (t is not null) RemoveTarget(t); });
         _reverse = settings.Reverse;
         foreach (var t in settings.ResolvedTargets) _chosen.Add(t);
         _calibration = settings.Calibration;
@@ -43,6 +44,16 @@ public sealed class KnobViewModel : INotifyPropertyChanged
 
     /// <summary>Text shown on the card: the chosen targets, or "(unassigned)".</summary>
     public string ChosenText => _chosen.Count == 0 ? "(unassigned)" : string.Join(", ", _chosen.Select(t => t.ToString()));
+
+    /// <summary>Removes one target from this knob.</summary>
+    public void RemoveTarget(KnobTarget target)
+    {
+        if (_chosen.Remove(target))
+            Changed(nameof(IsAssigned), nameof(ChosenText));
+    }
+
+    /// <summary>The remove button on each target row.</summary>
+    public System.Windows.Input.ICommand RemoveTargetCommand { get; }
 
     /// <summary>Adds the target if it is not chosen yet, removes it if it is.</summary>
     public void ToggleTarget(KnobTarget target)
