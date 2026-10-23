@@ -206,7 +206,7 @@
                             <local:TargetButton Content="+ Add target" Style="{StaticResource ButtonBase}" Margin="0,16,0,8"
                                                 HorizontalContentAlignment="Center" HorizontalAlignment="Stretch" Padding="12,8"
                                                 ToolTip="Choose apps, devices or functions for this knob. You can choose several." />
-                            <ListBox ItemsSource="{Binding Chosen}" Height="136" Background="Transparent" BorderThickness="0"
+                            <ListBox ItemsSource="{Binding Chosen}" Height="172" Background="Transparent" BorderThickness="0"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListBox.ItemContainerStyle>
                                     <Style TargetType="ListBoxItem">
