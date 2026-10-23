@@ -263,8 +263,12 @@
 
                 <Border Grid.Column="0" Background="{DynamicResource BrushSurface}" CornerRadius="14" Padding="8,10" Margin="0,0,12,0" VerticalAlignment="Stretch">
                     <StackPanel>
-                        <Button Style="{StaticResource SectionButton}" Content="&#xE72B;  Back" FontFamily="Segoe MDL2 Assets" Click="Back_Click"
-                                ToolTip="Back to the knobs" Margin="0,0,0,10" />
+                        <Button Style="{StaticResource SectionButton}" Click="Back_Click" ToolTip="Back to the knobs" Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE72B;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <TextBlock Text="Back" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <Button Style="{StaticResource SectionButton}" Content="General" Click="Section_Click" Tag="general" />
                         <Button Style="{StaticResource SectionButton}" Content="Appearance" Click="Section_Click" Tag="appearance" />
                         <Button Style="{StaticResource SectionButton}" Content="Overlay" Click="Section_Click" Tag="overlay" />
