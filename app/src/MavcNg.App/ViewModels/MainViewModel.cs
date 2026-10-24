@@ -226,7 +226,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             BuildKnobs();
             _serial.RequestPositions();   // new cards pick up their knob's position straight away
             RebuildTargets(Array.Empty<string>());
-            Changed(nameof(KnobCount));
+            Changed(nameof(KnobCount), nameof(CanAddKnob));
             MarkDirty();
         }
     }
@@ -1152,6 +1152,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         StatusText = $"Saved to {_configPath}";
     }
 
+    /// <summary>One more knob, up to the most there can be. The same as raising the number on the Hardware page.</summary>
+    public ICommand AddKnobCommand => _addKnob ??= new RelayCommand(() => KnobCount++, () => CanAddKnob);
+    private ICommand? _addKnob;
+
+    public bool CanAddKnob => KnobCount < AppConfig.MaxKnobCount;
+
     /// <summary>True when the knob cards are stacked as rows instead of side by side.</summary>
     public bool RowsLayout => _config.CardLayout == "rows";
 
@@ -1252,7 +1258,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         Changed(nameof(OverlayNeedle));
         Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(MicrophoneGain), nameof(MicrophoneText), nameof(RowsLayout));
         Changed(nameof(OverlayBackground));
-        Changed(nameof(KnobCount));
+        Changed(nameof(KnobCount), nameof(CanAddKnob));
         Changed(nameof(OverlaySize));
         _known.Clear();
         foreach (string known in _config.KnownApps) _known.Add(known);

@@ -188,6 +188,8 @@
             <Setter Property="Padding" Value="10,0" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="SelectionBrush" Value="{DynamicResource BrushAccent}" />
+            <!-- The text cursor in the text colour: WPF's own choice can be dark on a dark card, so it disappears -->
+            <Setter Property="CaretBrush" Value="{DynamicResource BrushText}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TextBox">

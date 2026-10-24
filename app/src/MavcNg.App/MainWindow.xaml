@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:MavcNg.App"
+        xmlns:helpers="clr-namespace:MavcNg.App.Helpers"
         Title="MAVC-NG"
         Width="960" Height="560" MinWidth="740" MinHeight="420"
         WindowStartupLocation="Manual">
@@ -14,6 +15,7 @@
 
     <Window.Resources>
         <local:PresenceBrushConverter x:Key="PresenceBrush" />
+        <helpers:FillOrMinimumWidth x:Key="FillOrMinimumWidth" />
         <!-- Slim rounded scrollbars -->
         <Style TargetType="ScrollBar">
             <Setter Property="Width" Value="6" />
@@ -36,6 +38,32 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+            <Style.Triggers>
+                <!-- The sideways bar under the knob columns: the same slim thumb, lying down -->
+                <Trigger Property="Orientation" Value="Horizontal">
+                    <Setter Property="Width" Value="NaN" />
+                    <Setter Property="MinWidth" Value="0" />
+                    <Setter Property="Height" Value="6" />
+                    <Setter Property="MinHeight" Value="6" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ScrollBar">
+                                <Track x:Name="PART_Track">
+                                    <Track.Thumb>
+                                        <Thumb>
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Border CornerRadius="3" Background="{DynamicResource BrushMuted}" Opacity="0.55" />
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                </Track>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <!-- Save and discard: a filled square that stays filled on hover -->
@@ -192,9 +220,10 @@
             <DockPanel>
                 <TextBlock Text="{Binding IndexText}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}"
                            VerticalAlignment="Center" Margin="0,0,6,0" />
+                <!-- No frame while reading; an accent underline (the shared text box focus colour) while typing -->
                 <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" Tag="{Binding DefaultName}" FontSize="15" FontWeight="SemiBold"
-                         Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" VerticalContentAlignment="Center"
-                         KeyDown="Level_KeyDown" ToolTip="Click to name this knob, then press Enter" />
+                         Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,1.5" Padding="0,0,0,1" MinHeight="0"
+                         VerticalContentAlignment="Center" KeyDown="Level_KeyDown" ToolTip="Click to name this knob, then press Enter" />
             </DockPanel>
         </DataTemplate>
 
@@ -440,7 +469,34 @@
             <Grid.RowDefinitions><RowDefinition Height="*" />
             </Grid.RowDefinitions>
             <!-- Cards: the knobs. Columns (side by side) or rows (stacked), switched from the sidebar. -->
-            <Grid x:Name="CardsView" Grid.Row="0" Margin="6">
+            <DockPanel x:Name="CardsView" Grid.Row="0" Margin="6">
+                <!-- Add knob: a slim "+" column at the right of the cards, or a "+ Add knob" row under them.
+                     Hidden at the most knobs. The number can also be set on the Hardware page. -->
+                <Button Command="{Binding AddKnobCommand}" Margin="6" MinWidth="0" MinHeight="0" Padding="0"
+                        Background="Transparent" BorderBrush="{DynamicResource BrushTrack}" BorderThickness="1.5"
+                        Foreground="{DynamicResource BrushMuted}" AutomationProperties.Name="Add knob" ToolTip="Add a knob">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+                            <Setter Property="DockPanel.Dock" Value="Right" />
+                            <Setter Property="Width" Value="36" />
+                            <Setter Property="FontSize" Value="18" />
+                            <Setter Property="Content" Value="+" />
+                            <Setter Property="HorizontalContentAlignment" Value="Center" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding RowsLayout}" Value="True">
+                                    <Setter Property="DockPanel.Dock" Value="Bottom" />
+                                    <Setter Property="Width" Value="NaN" />
+                                    <Setter Property="Height" Value="40" />
+                                    <Setter Property="FontSize" Value="13" />
+                                    <Setter Property="Content" Value="+  Add knob" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding CanAddKnob}" Value="False">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
                 <ItemsControl ItemsSource="{Binding Knobs}">
                     <ItemsControl.ItemContainerStyle>
                         <Style TargetType="ContentPresenter">
@@ -449,12 +505,29 @@
                     </ItemsControl.ItemContainerStyle>
                     <ItemsControl.Style>
                         <Style TargetType="ItemsControl">
-                            <!-- Columns: one card per knob, side by side, sharing the width -->
+                            <!-- Columns: one card per knob, side by side, sharing the width. Below 160 px per card the
+                                 row scrolls sideways instead, so no card gets too narrow for its text. -->
                             <Setter Property="ItemsPanel">
                                 <Setter.Value>
                                     <ItemsPanelTemplate>
-                                        <UniformGrid Rows="1" />
+                                        <UniformGrid Rows="1" HorizontalAlignment="Left">
+                                            <UniformGrid.Width>
+                                                <MultiBinding Converter="{StaticResource FillOrMinimumWidth}" ConverterParameter="160">
+                                                    <Binding Path="ViewportWidth" RelativeSource="{RelativeSource AncestorType=ScrollViewer}" />
+                                                    <Binding Path="Knobs.Count" />
+                                                </MultiBinding>
+                                            </UniformGrid.Width>
+                                        </UniformGrid>
                                     </ItemsPanelTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ItemsControl">
+                                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                            <ItemsPresenter />
+                                        </ScrollViewer>
+                                    </ControlTemplate>
                                 </Setter.Value>
                             </Setter>
                             <Setter Property="ItemTemplate" Value="{StaticResource KnobCardColumn}" />
@@ -483,7 +556,7 @@
                         </Style>
                     </ItemsControl.Style>
                 </ItemsControl>
-            </Grid>
+            </DockPanel>
 
             <!-- Presets: a list on the left, the chosen preset on the right. Same frame as the settings. -->
             <Grid x:Name="PresetsView" Grid.Row="0" Visibility="Collapsed" Margin="12">
