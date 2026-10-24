@@ -154,6 +154,20 @@ public class CalibrationTests
     }
 
     [Fact]
+    public void SweepFinishesWhenTurnedBackOrResting()
+    {
+        var r = new CalibrationRecorder();
+        foreach (int v in new[] { 50, 20, 2, 40, 80, 98 }) r.Add(v);
+        Assert.False(r.IsDone(97, resting: false));   // still at the top, still moving
+        Assert.True(r.IsDone(97, resting: true));     // stopped at the top
+        Assert.True(r.IsDone(55, resting: false));    // turned back to the middle
+
+        var half = new CalibrationRecorder();
+        foreach (int v in new[] { 50, 20, 2, 40, 60 }) half.Add(v);
+        Assert.False(half.IsDone(50, resting: true)); // the top was never reached
+    }
+
+    [Fact]
     public void FullRangeSweepStillCountsAsCalibrated()
     {
         var swept = new Calibration(0, 100, Measured: true);

@@ -106,10 +106,16 @@ public partial class CalibrationWindow : Window
         else StartSweep();
     }
 
+    /// <summary>The knob being swept. It stays the same even when another knob is picked in the list meanwhile.</summary>
+    private KnobViewModel? _sweeping;
+
     private void StartSweep()
     {
         if (_knob is null) return;
+        if (_sweeping is { IsRecording: true } other && !ReferenceEquals(other, _knob)) other.StopCalibration();
+        _sweeping = _knob;
         _knob.StartCalibration();
+        _lastRaw = _knob.Raw;
         _stillSince = DateTime.UtcNow;
         HintText.Text = "Turn the knob all the way down and all the way up. It stops by itself.";
         Refresh();
@@ -117,10 +123,12 @@ public partial class CalibrationWindow : Window
 
     private void FinishSweep()
     {
-        if (_knob is null || !_knob.IsRecording) return;
-        bool kept = _knob.StopCalibration();
+        KnobViewModel? knob = _sweeping is { IsRecording: true } ? _sweeping : _knob;
+        if (knob is not { IsRecording: true }) return;
+        bool kept = knob.StopCalibration();
+        _sweeping = null;
         HintText.Text = kept
-            ? $"Done: this knob goes from {_knob.Calibration.Min}% to {_knob.Calibration.Max}%. It is calibrated."
+            ? $"Done: {knob.LongTitle} goes from {knob.Calibration.Min}% to {knob.Calibration.Max}%. It is calibrated."
             : "That was too short to use. Press Start and turn the knob all the way down and all the way up.";
         Refresh();
         DrawPreview();
@@ -134,12 +142,12 @@ public partial class CalibrationWindow : Window
     {
         if (sender is not ToggleButton toggle || toggle.DataContext is not KnobViewModel knob || knob.IsCalibrated) return;
         toggle.GetBindingExpression(ToggleButton.IsCheckedProperty)?.UpdateTarget();   // stays empty until the sweep is done
-        if (_knob is { IsRecording: true } && !ReferenceEquals(_knob, knob)) _knob.StopCalibration();
         ShowFor(knob);
         if (!knob.IsRecording) StartSweep();
     }
 
-    // The sweep stops by itself: once the knob has been near both ends and then rests at one of them for a moment.
+    // The sweep stops by itself once the knob has been near both ends and then either rests for a moment
+    // or is turned back towards the middle. A wobble of one step does not count as moving.
     private const int EndZone = CalibrationRecorder.EndZone;
     private static readonly TimeSpan RestTime = TimeSpan.FromMilliseconds(700);
     private int _lastRaw = -1;
@@ -147,13 +155,14 @@ public partial class CalibrationWindow : Window
 
     private void CheckSweepDone()
     {
-        if (_knob is not { IsRecording: true }) return;
-        if (_knob.Raw != _lastRaw)
+        if (_sweeping is not { IsRecording: true } knob) return;
+        if (Math.Abs(knob.Raw - _lastRaw) > 1)
         {
-            _lastRaw = _knob.Raw;
+            _lastRaw = knob.Raw;
             _stillSince = DateTime.UtcNow;
         }
-        if (_knob.SweepCanFinish && DateTime.UtcNow - _stillSince >= RestTime)
+        bool resting = DateTime.UtcNow - _stillSince >= RestTime;
+        if (knob.SweepIsDone(resting))
             FinishSweep();
     }
 

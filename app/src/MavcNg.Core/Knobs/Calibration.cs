@@ -104,4 +104,13 @@ public sealed class CalibrationRecorder
 
     /// <summary>True when the knob is at the lowest or highest point the sweep has seen.</summary>
     public bool IsAtAnEnd(int raw) => HasSamples && (raw <= Min + 2 || raw >= Max - 2);
+
+    /// <summary>True when the knob has been turned back well away from both ends, as people do after a sweep.</summary>
+    public bool IsBackInTheMiddle(int raw) => HasSamples && raw >= Min + 10 && raw <= Max - 10;
+
+    /// <summary>
+    /// True when a sweep is complete: the knob has been near both ends, and now either rests (still for a moment,
+    /// <paramref name="resting"/>) or has been turned back towards the middle.
+    /// </summary>
+    public bool IsDone(int raw, bool resting) => ReachedBothEnds && (resting || IsBackInTheMiddle(raw));
 }

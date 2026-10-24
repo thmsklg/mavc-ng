@@ -214,8 +214,8 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     /// <summary>Lowest and highest values seen so far in the current sweep, or null when nothing has been recorded yet.</summary>
     public (int Min, int Max)? SweepRange => _recorder is { HasSamples: true } r ? (r.Min, r.Max) : null;
 
-    /// <summary>True while sweeping, once the knob has been near both ends and sits at one of them now.</summary>
-    public bool SweepCanFinish => _recorder is { ReachedBothEnds: true } r && r.IsAtAnEnd(Raw);
+    /// <summary>True while sweeping, once the sweep is complete (see CalibrationRecorder.IsDone).</summary>
+    public bool SweepIsDone(bool resting) => _recorder is { } r && r.IsDone(Raw, resting);
 
     public string CalibrateButtonText => IsRecording ? "Stop" : "Calibrate";
 
