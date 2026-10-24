@@ -45,7 +45,7 @@ public sealed class AudioMixer : IDisposable
                 try
                 {
                     using var mic = _enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
-                    mic.AudioEndpointVolume.MasterVolumeLevelScalar = level;
+                    ApplyMicrophone(mic.AudioEndpointVolume, level);
                     return 1;
                 }
                 catch (COMException)
@@ -55,6 +55,47 @@ public sealed class AudioMixer : IDisposable
 
             default:
                 return 0;
+        }
+    }
+
+    /// <summary>
+    /// When true, a knob on the microphone has halfway as normal and adds gain above it (see MicrophoneCurve).
+    /// When false, the knob sets the microphone's Windows volume, 0..100 %. Either way, 0 mutes it.
+    /// </summary>
+    public bool MicrophoneGain { get; set; } = true;
+
+    private void ApplyMicrophone(AudioEndpointVolume volume, float level)
+    {
+        if (level <= 0.005f)
+        {
+            volume.Mute = true;
+            return;
+        }
+        if (MicrophoneGain)
+        {
+            var range = volume.VolumeRange;
+            double db = MicrophoneCurve.TargetDb(level, range.MinDecibels, range.MaxDecibels) ?? range.MinDecibels;
+            volume.MasterVolumeLevel = (float)db;
+        }
+        else
+        {
+            volume.MasterVolumeLevelScalar = level;
+        }
+        if (volume.Mute) volume.Mute = false;
+    }
+
+    /// <summary>The default recording device's name and dB range, or null when there is none.</summary>
+    public (string Name, double MinDb, double MaxDb)? MicrophoneInfo()
+    {
+        try
+        {
+            using var mic = _enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
+            var range = mic.AudioEndpointVolume.VolumeRange;
+            return (mic.FriendlyName, range.MinDecibels, range.MaxDecibels);
+        }
+        catch (COMException)
+        {
+            return null;
         }
     }
 

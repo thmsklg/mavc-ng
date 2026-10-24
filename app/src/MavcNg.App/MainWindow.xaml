@@ -571,6 +571,14 @@
                                     <TextBox x:Name="NewBlacklistBox" Tag="App to leave alone, for example Spotify" ToolTip="The process name, for example Spotify or System sounds" />
                                 </DockPanel>
 
+                                <TextBlock Text="Microphone" Style="{StaticResource SettingsHeading}" />
+                                <TextBlock Text="Give a knob the Microphone target to control your default recording device. Turning it to 0 mutes you."
+                                           Style="{StaticResource Hint}" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Halfway is normal; the upper half adds gain, up to 200 %"
+                                              IsChecked="{Binding MicrophoneGain}" HorizontalAlignment="Left"
+                                              ToolTip="Off: the knob sets the microphone's Windows volume from 0 to 100 %." />
+                                <TextBlock Text="{Binding MicrophoneText}" Style="{StaticResource Hint}" Margin="0,8,0,12" />
+
                                 <TextBlock Text="Add an app" Style="{StaticResource SettingsHeading}" />
                                 <TextBlock Text="Type its process name, for example Discord. Use this for apps that have not played sound yet."
                                            Style="{StaticResource Hint}" Margin="0,0,0,8" />

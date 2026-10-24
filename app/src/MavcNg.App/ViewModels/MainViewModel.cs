@@ -280,6 +280,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private bool _ovNeedle = true;
     private bool _ovNumber = true;
     private bool _ovName = true;
+    private bool _micGain = true;
     private bool _ovIndicator = true;
     private bool _ovClickable;
     private int _ovScale = 60;
@@ -353,6 +354,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovNeedle = _config.OverlayNeedle;
         _ovNumber = _config.OverlayNumber;
         _ovName = _config.OverlayName;
+        _micGain = _config.MicrophoneGain;
+        _mixer.MicrophoneGain = _micGain;
         _ovIndicator = _config.OverlayIndicator;
         _ovClickable = _config.OverlayClickable;
         _ovBackground = _config.OverlayBackground;
@@ -584,6 +587,36 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>Shows which knob moved ("Knob 2") on the overlay.</summary>
     public bool OverlayName { get => _ovName; set { if (value == _ovName) return; _ovName = value; Changed(nameof(OverlayName)); MarkDirty(); } }
+    /// <summary>A knob on the microphone: halfway is normal, the upper half adds gain. Off: plain 0..100 % volume.</summary>
+    public bool MicrophoneGain
+    {
+        get => _micGain;
+        set
+        {
+            if (value == _micGain) return;
+            _micGain = value;
+            _mixer.MicrophoneGain = value;
+            Changed(nameof(MicrophoneGain), nameof(MicrophoneText));
+            MarkDirty();
+        }
+    }
+
+    /// <summary>Which microphone a knob controls, and how much gain above normal it can give.</summary>
+    public string MicrophoneText
+    {
+        get
+        {
+            if (_mixer.MicrophoneInfo() is not { } mic) return "No recording device found.";
+            double gain = MavcNg.Core.Knobs.MicrophoneCurve.AvailableGainDb(mic.MinDb, mic.MaxDb);
+            string range = $"Its driver allows {mic.MinDb:0.#} to {mic.MaxDb:+0.#;-0.#;0} dB.";
+            if (!_micGain) return $"{mic.Name}. {range}";
+            return gain >= MavcNg.Core.Knobs.MicrophoneCurve.MaxGainDb - 0.05
+                ? $"{mic.Name}: the upper half reaches 200 %. {range}"
+                : gain > 0.05
+                    ? $"{mic.Name}: the upper half reaches {Math.Pow(10, gain / 20) * 100:0} %, the most its driver allows. {range}"
+                    : $"{mic.Name} cannot go above normal, so the upper half stays at normal. {range}";
+        }
+    }
 
     public bool OverlayClickable { get => _ovClickable; set { if (value == _ovClickable) return; _ovClickable = value; Changed(nameof(OverlayClickable)); MarkDirty(); } }
 
@@ -1127,6 +1160,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.OverlayNeedle = _ovNeedle;
         _config.OverlayNumber = _ovNumber;
         _config.OverlayName = _ovName;
+        _config.MicrophoneGain = _micGain;
         _config.OverlayIndicator = _ovIndicator;
         _config.OverlayClickable = _ovClickable;
         _config.OverlayBackground = _ovBackground;
@@ -1160,6 +1194,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovNeedle = _config.OverlayNeedle;
         _ovNumber = _config.OverlayNumber;
         _ovName = _config.OverlayName;
+        _micGain = _config.MicrophoneGain;
+        _mixer.MicrophoneGain = _micGain;
         _ovIndicator = _config.OverlayIndicator;
         _ovClickable = _config.OverlayClickable;
         Changed(nameof(OverlayIndicator));
@@ -1170,7 +1206,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovOpacity = _config.OverlayOpacity;
         Changed(nameof(OverlayOpacity));
         Changed(nameof(OverlayNeedle));
-        Changed(nameof(OverlayNumber), nameof(OverlayName));
+        Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(MicrophoneGain), nameof(MicrophoneText));
         Changed(nameof(OverlayBackground));
         Changed(nameof(KnobCount));
         Changed(nameof(OverlaySize));

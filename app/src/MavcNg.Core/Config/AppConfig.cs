@@ -173,6 +173,12 @@ public sealed class AppConfig
     /// <summary>Seconds the overlay stays visible after the last change.</summary>
     public double OverlayHideSeconds { get; set; } = 1.5;
 
+    /// <summary>
+    /// For a knob on the microphone: halfway is normal, below is quieter, above adds gain (up to 200 % where the
+    /// microphone allows it). Off: the knob sets the Windows volume 0..100 %. Either way 0 mutes the microphone.
+    /// </summary>
+    public bool MicrophoneGain { get; set; } = true;
+
     /// <summary>Process names to hide from the target lists.</summary>
     public List<string> HiddenApps { get; set; } = new();
 
