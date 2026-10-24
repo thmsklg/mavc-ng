@@ -280,7 +280,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private bool _ovNeedle = true;
     private bool _ovNumber = true;
     private bool _ovName = true;
-    private bool _micGain = true;
+    private bool _micLock = true;
     private bool _ovIndicator = true;
     private bool _ovClickable;
     private int _ovScale = 60;
@@ -354,8 +354,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovNeedle = _config.OverlayNeedle;
         _ovNumber = _config.OverlayNumber;
         _ovName = _config.OverlayName;
-        _micGain = _config.MicrophoneGain;
-        _mixer.MicrophoneGain = _micGain;
+        _micLock = _config.MicrophoneLock;
+        _mixer.MicrophoneLock = _micLock;
         _ovIndicator = _config.OverlayIndicator;
         _ovClickable = _config.OverlayClickable;
         _ovBackground = _config.OverlayBackground;
@@ -587,34 +587,27 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>Shows which knob moved ("Knob 2") on the overlay.</summary>
     public bool OverlayName { get => _ovName; set { if (value == _ovName) return; _ovName = value; Changed(nameof(OverlayName)); MarkDirty(); } }
-    /// <summary>A knob on the microphone: halfway is normal, the upper half adds gain. Off: plain 0..100 % volume.</summary>
-    public bool MicrophoneGain
+    /// <summary>Keeps every microphone a knob controls at the knob's level, undoing changes by other programs.</summary>
+    public bool MicrophoneLock
     {
-        get => _micGain;
+        get => _micLock;
         set
         {
-            if (value == _micGain) return;
-            _micGain = value;
-            _mixer.MicrophoneGain = value;
-            Changed(nameof(MicrophoneGain), nameof(MicrophoneText));
+            if (value == _micLock) return;
+            _micLock = value;
+            _mixer.MicrophoneLock = value;
+            Changed(nameof(MicrophoneLock));
             MarkDirty();
         }
     }
 
-    /// <summary>Which microphone a knob controls, and how much gain above normal it can give.</summary>
+    /// <summary>The default recording device, for the Microphone section.</summary>
     public string MicrophoneText
     {
         get
         {
-            if (_mixer.MicrophoneInfo() is not { } mic) return "No recording device found.";
-            if (!_micGain) return $"{mic.Name}: the whole knob is its Windows volume, 0 to 100 %.";
-            if (mic.ApoOnMic)
-                return $"{mic.Name}: the upper half adds up to 200 % through Equalizer APO.";
-            return mic.ApoInstalled
-                ? $"{mic.Name}: Windows cannot go above 100 %, so the upper half stays at 100 % for now. For the extra gain, " +
-                  "open Equalizer APO's Configurator, tick this microphone under Capture devices, and restart Windows."
-                : $"{mic.Name}: Windows cannot go above 100 %, so the upper half stays at 100 %. " +
-                  "For the extra gain, install Equalizer APO and enable it on this microphone.";
+            string? name = _mixer.DefaultMicrophoneName();
+            return name is null ? "No recording device found." : $"Default microphone right now: {name}.";
         }
     }
 
@@ -1210,7 +1203,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.OverlayNeedle = _ovNeedle;
         _config.OverlayNumber = _ovNumber;
         _config.OverlayName = _ovName;
-        _config.MicrophoneGain = _micGain;
+        _config.MicrophoneLock = _micLock;
         _config.OverlayIndicator = _ovIndicator;
         _config.OverlayClickable = _ovClickable;
         _config.OverlayBackground = _ovBackground;
@@ -1244,8 +1237,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovNeedle = _config.OverlayNeedle;
         _ovNumber = _config.OverlayNumber;
         _ovName = _config.OverlayName;
-        _micGain = _config.MicrophoneGain;
-        _mixer.MicrophoneGain = _micGain;
+        _micLock = _config.MicrophoneLock;
+        _mixer.MicrophoneLock = _micLock;
         _ovIndicator = _config.OverlayIndicator;
         _ovClickable = _config.OverlayClickable;
         Changed(nameof(OverlayIndicator));
@@ -1256,7 +1249,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovOpacity = _config.OverlayOpacity;
         Changed(nameof(OverlayOpacity));
         Changed(nameof(OverlayNeedle));
-        Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(MicrophoneGain), nameof(MicrophoneText), nameof(RowsLayout));
+        Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(MicrophoneLock), nameof(MicrophoneText), nameof(RowsLayout));
         Changed(nameof(OverlayBackground));
         Changed(nameof(KnobCount), nameof(CanAddKnob));
         Changed(nameof(OverlaySize));

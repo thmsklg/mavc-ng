@@ -781,11 +781,11 @@
                                         Click="AddBlacklist_Click" ToolTip="Choose an app that Other apps should leave alone" />
 
                                 <TextBlock Text="Microphone" Style="{StaticResource SettingsHeading}" />
-                                <TextBlock Text="Give a knob the Microphone target to control your default recording device. Turning it to 0 mutes you."
+                                <TextBlock Text="Give a knob a microphone from Input: the knob is its Windows volume, 0 to 100 %, and 0 mutes it."
                                            Style="{StaticResource Hint}" />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Halfway is 100 %; the upper half adds gain, up to 200 %"
-                                              IsChecked="{Binding MicrophoneGain}" HorizontalAlignment="Left"
-                                              ToolTip="Off: the whole knob is the microphone's Windows volume, 0 to 100 %." />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Lock microphones at their knob's level"
+                                              IsChecked="{Binding MicrophoneLock}" HorizontalAlignment="Left"
+                                              ToolTip="When another program changes a knob's microphone, MAVC-NG sets it straight back." />
                                 <TextBlock Text="{Binding MicrophoneText}" Style="{StaticResource Hint}" Margin="0,8,0,12" />
 
                                 <TextBlock Text="Add an app" Style="{StaticResource SettingsHeading}" />

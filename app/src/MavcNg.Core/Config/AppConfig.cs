@@ -178,10 +178,10 @@ public sealed class AppConfig
     public double OverlayHideSeconds { get; set; } = 1.5;
 
     /// <summary>
-    /// For a knob on the microphone: halfway is normal, below is quieter, above adds gain (up to 200 % where the
-    /// microphone allows it). Off: the knob sets the Windows volume 0..100 %. Either way 0 mutes the microphone.
+    /// Keeps a microphone at its knob's level: when another program changes its volume or mute, it is set back.
+    /// A knob on a microphone is its Windows volume, 0..100 %, and 0 mutes it.
     /// </summary>
-    public bool MicrophoneGain { get; set; } = true;
+    public bool MicrophoneLock { get; set; } = true;
 
     /// <summary>How the knob cards are laid out: "columns" (side by side) or "rows" (stacked).</summary>
     public string CardLayout { get; set; } = "columns";

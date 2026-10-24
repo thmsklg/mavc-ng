@@ -65,29 +65,83 @@ public sealed class AudioMixer : IDisposable
     }
 
     /// <summary>
-    /// When true, a knob on the microphone is Windows 0..100 % in its lower half and adds gain above 100 % in its
-    /// upper half (see MicrophoneCurve). When false, the whole knob is the Windows volume 0..100 %. Either way 0 mutes.
+    /// When true, a microphone stays where its knob put it: if another program changes its volume or mute,
+    /// it is set straight back. Programs such as chat apps with automatic gain otherwise keep moving it.
     /// </summary>
-    public bool MicrophoneGain { get; set; } = true;
+    public bool MicrophoneLock { get; set; } = true;
 
+    /// <summary>A microphone a knob has set, kept open so Windows reports every change to it.</summary>
+    private sealed class HeldMicrophone(MMDevice device) : IDisposable
+    {
+        public MMDevice Device { get; } = device;
+        public float Level { get; set; }
+        public bool Mute { get; set; }
+
+        public void Dispose() => Device.Dispose();
+    }
+
+    private readonly Dictionary<string, HeldMicrophone> _held = new(StringComparer.OrdinalIgnoreCase);
+    private readonly object _heldGate = new();
+
+    /// <summary>The knob's level is the Windows volume, 0..100 %. At 0 the microphone is muted.</summary>
     private void ApplyMicrophone(MMDevice mic, float level)
     {
-        var volume = mic.AudioEndpointVolume;
-        if (!MicrophoneGain)
+        bool mute = level <= 0.005f;
+        SetMicrophone(mic.AudioEndpointVolume, level, mute);
+        Hold(mic.ID, level, mute);
+    }
+
+    private static void SetMicrophone(AudioEndpointVolume volume, float level, bool mute)
+    {
+        if (mute)
         {
-            if (level <= 0.005f) { volume.Mute = true; return; }
-            volume.MasterVolumeLevelScalar = level;
-            if (volume.Mute) volume.Mute = false;
+            if (!volume.Mute) volume.Mute = true;
             return;
         }
-
-        MicrophoneCurve.Setting s = MicrophoneCurve.Map(level);
-        if (s.Mute) { volume.Mute = true; return; }
-        volume.MasterVolumeLevelScalar = (float)s.WindowsVolume;
+        if (Math.Abs(volume.MasterVolumeLevelScalar - level) > 0.004f) volume.MasterVolumeLevelScalar = level;
         if (volume.Mute) volume.Mute = false;
-        // Above 100 %: Equalizer APO's preamp, when it processes this microphone.
-        if (EqualizerApoGain.IsActiveOn(mic.ID))
-            EqualizerApoGain.SetGain(mic.ID, s.GainDb);
+    }
+
+    /// <summary>Remembers what the knob set, and starts listening to the microphone the first time.</summary>
+    private void Hold(string deviceId, float level, bool mute)
+    {
+        lock (_heldGate)
+        {
+            if (!_held.TryGetValue(deviceId, out HeldMicrophone? held))
+            {
+                MMDevice device;
+                try { device = _enumerator.GetDevice(deviceId); }
+                catch (COMException) { return; }
+                held = new HeldMicrophone(device);
+                HeldMicrophone listening = held;
+                device.AudioEndpointVolume.OnVolumeNotification += data => OnMicrophoneChanged(listening, data);
+                _held[deviceId] = held;
+            }
+            held.Level = level;
+            held.Mute = mute;
+        }
+    }
+
+    /// <summary>Windows reports a change to a held microphone. Anything that is not the knob's value is undone.</summary>
+    private void OnMicrophoneChanged(HeldMicrophone held, AudioVolumeNotificationData data)
+    {
+        if (!MicrophoneLock) return;
+        float level;
+        bool mute;
+        lock (_heldGate)
+        {
+            level = held.Level;
+            mute = held.Mute;
+        }
+        bool moved = mute ? !data.Muted : data.Muted || Math.Abs(data.MasterVolume - level) > 0.01f;
+        if (!moved) return;
+
+        // Not from inside Windows' notification: put it back from a worker thread.
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try { SetMicrophone(held.Device.AudioEndpointVolume, level, mute); }
+            catch (COMException) { /* unplugged meanwhile */ }
+        });
     }
 
     /// <summary>Sets every plugged-in recording device whose name matches. Returns how many were changed.</summary>
@@ -121,13 +175,13 @@ public sealed class AudioMixer : IDisposable
         return names;
     }
 
-    /// <summary>The default recording device: its name, and whether Equalizer APO can add gain on it.</summary>
-    public (string Name, bool ApoInstalled, bool ApoOnMic)? MicrophoneInfo()
+    /// <summary>The name of the default recording device, or null when there is none.</summary>
+    public string? DefaultMicrophoneName()
     {
         try
         {
             using var mic = _enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
-            return (mic.FriendlyName, EqualizerApoGain.ConfigFolder() is not null, EqualizerApoGain.IsActiveOn(mic.ID));
+            return mic.FriendlyName;
         }
         catch (COMException)
         {
@@ -212,5 +266,13 @@ public sealed class AudioMixer : IDisposable
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 
-    public void Dispose() => _enumerator.Dispose();
+    public void Dispose()
+    {
+        lock (_heldGate)
+        {
+            foreach (HeldMicrophone held in _held.Values) held.Dispose();
+            _held.Clear();
+        }
+        _enumerator.Dispose();
+    }
 }
