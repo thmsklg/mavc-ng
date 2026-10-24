@@ -113,6 +113,17 @@ public partial class MainWindow : Window
             Width = Math.Min(area.Width, width + chromeW);
             Height = Math.Min(area.Height, height + chromeH);
             // Keep it on screen where it is.
+            // The estimate can come out a few pixels short. Grow by whatever still scrolls, until nothing does.
+            for (int i = 0; i < 4; i++)
+            {
+                UpdateLayout();
+                var scroller = VisualChildren<System.Windows.Controls.ScrollViewer>(CardsView).FirstOrDefault();
+                if (scroller is null) break;
+                double moreH = Math.Ceiling(scroller.ScrollableHeight), moreW = Math.Ceiling(scroller.ScrollableWidth);
+                if (moreH <= 0 && moreW <= 0) break;
+                Height = Math.Min(area.Height, Height + moreH);
+                Width = Math.Min(area.Width, Width + moreW);
+            }
             Left = Math.Clamp(Left, area.Left, Math.Max(area.Left, area.Right - Width));
             Top = Math.Clamp(Top, area.Top, Math.Max(area.Top, area.Bottom - Height));
             return;
