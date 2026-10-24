@@ -175,6 +175,49 @@ public sealed class AudioMixer : IDisposable
         return names;
     }
 
+    /// <summary>
+    /// The current volume of a target (0..1), or null when it has none to read: an app that is not playing, or a
+    /// function such as Focused app. A muted microphone reads as 0. Used to put a target back after a preset.
+    /// </summary>
+    public float? ReadVolume(KnobTarget target)
+    {
+        try
+        {
+            switch (target.Kind)
+            {
+                case TargetKind.Master:
+                    using (var device = DefaultDevice()) return device.AudioEndpointVolume.MasterVolumeLevelScalar;
+                case TargetKind.Application:
+                    using (var device = DefaultDevice())
+                    {
+                        var sessions = device.AudioSessionManager.Sessions;
+                        for (int i = 0; i < sessions.Count; i++)
+                        {
+                            using var session = sessions[i];
+                            if (string.Equals(SessionName(session), target.Name, StringComparison.OrdinalIgnoreCase))
+                                return session.SimpleAudioVolume.Volume;
+                        }
+                        return null;
+                    }
+                case TargetKind.Microphone when target.Name.Length == 0:
+                    using (var mic = _enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications))
+                        return mic.AudioEndpointVolume.Mute ? 0 : mic.AudioEndpointVolume.MasterVolumeLevelScalar;
+                case TargetKind.Microphone:
+                    foreach (MMDevice mic in _enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
+                        using (mic)
+                            if (string.Equals(mic.FriendlyName, target.Name, StringComparison.OrdinalIgnoreCase))
+                                return mic.AudioEndpointVolume.Mute ? 0 : mic.AudioEndpointVolume.MasterVolumeLevelScalar;
+                    return null;
+                default:
+                    return null;
+            }
+        }
+        catch (COMException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>The name of the default recording device, or null when there is none.</summary>
     public string? DefaultMicrophoneName()
     {

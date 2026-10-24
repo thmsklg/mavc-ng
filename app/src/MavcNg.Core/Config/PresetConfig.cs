@@ -16,6 +16,15 @@ public sealed class PresetConfig
 
     public List<TargetEntry> Targets { get; set; } = new();
 
+    /// <summary>Whole knobs this preset sets (0-based): everything on such a knob when the preset is applied.</summary>
+    public List<int> Knobs { get; set; } = new();
+
+    /// <summary>
+    /// The default preset: applied when MAVC-NG starts, and what other presets return to when switched off again.
+    /// Only one preset is the default.
+    /// </summary>
+    public bool IsDefault { get; set; }
+
     /// <summary>When set, applying the preset sets every knob's own targets to where that knob is now, instead of the percentage.</summary>
     public bool FromKnobs { get; set; }
 

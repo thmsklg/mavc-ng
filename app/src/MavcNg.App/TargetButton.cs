@@ -36,16 +36,28 @@ public sealed class TargetButton : Button
     {
         var rows = new List<DropdownRow>();
         if (DataContext is not ITargetHolder knob) return rows;
+        // A preset can also take whole knobs: they come first, ticked when chosen.
+        // A preset shows its chosen targets ticked (click again to remove); a knob card hides them (it has bubbles).
+        bool preset = knob is IKnobPicker;
+        if (knob is IKnobPicker picker && picker.KnobChoices.Count > 0)
+        {
+            rows.Add(DropdownRow.Header("Knobs"));
+            for (int i = 0; i < picker.KnobChoices.Count; i++)
+            {
+                int index = i;
+                rows.Add(new DropdownRow(picker.KnobChoices[i].LongTitle, picker.HasKnob(i), null, () => picker.ToggleKnob(index)));
+            }
+        }
         // Grouped under small labels: functions, input, output, then the apps.
         foreach ((string label, Func<KnobTarget, bool> belongs) in Groups)
         {
-            var group = knob.Options.Where(o => belongs(o) && !knob.Chosen.Contains(o)).ToList();
+            var group = knob.Options.Where(o => belongs(o) && (preset || !knob.Chosen.Contains(o))).ToList();
             if (group.Count == 0) continue;
             rows.Add(DropdownRow.Header(label));
             foreach (KnobTarget option in group)
             {
                 KnobTarget choice = option;
-                rows.Add(new DropdownRow(choice.ToString(), false, null, () => knob.ToggleTarget(choice)));
+                rows.Add(new DropdownRow(choice.ToString(), knob.Chosen.Contains(choice), null, () => knob.ToggleTarget(choice)));
             }
         }
 

@@ -194,6 +194,9 @@ public sealed class AppConfig
     /// <summary>How the knob cards are laid out: "columns" (side by side) or "rows" (stacked).</summary>
     public string CardLayout { get; set; } = "columns";
 
+    /// <summary>The sidebar shows the names next to its icons.</summary>
+    public bool SidebarExpanded { get; set; }
+
     /// <summary>Process names to hide from the target lists.</summary>
     public List<string> HiddenApps { get; set; } = new();
 

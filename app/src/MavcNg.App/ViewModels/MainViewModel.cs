@@ -390,6 +390,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ = Task.Run(ProcessAsync);
         StartSerial();
         _ = RefreshAppsAsync();
+        _ = ApplyDefaultPresetAsync();
 
         StatusText = string.IsNullOrEmpty(error)
             ? "Starting..."
@@ -770,6 +771,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                     or nameof(KnobViewModel.ChosenText) or nameof(KnobViewModel.IsAssigned))
                     MarkDirty();
             };
+            knob.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(KnobViewModel.Name))
+                    foreach (PresetViewModel p in Presets) p.RefreshTargetsText();
+            };
             knob.LevelChangedByUser += (_, level) => _work.Writer.TryWrite(new Work(knob.Index, level, FromHardware: false));
             Knobs.Add(knob);
         }
@@ -1075,12 +1081,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         Presets.Clear();
         foreach (PresetConfig config in _config.Presets)
-            Presets.Add(new PresetViewModel(config, Targets, MarkDirty));
+            Presets.Add(WatchPreset(new PresetViewModel(config, Targets, Knobs, MarkDirty)));
     }
 
     private void AddPreset()
     {
-        var preset = new PresetViewModel(new PresetConfig(), Targets, MarkDirty);
+        var preset = WatchPreset(new PresetViewModel(new PresetConfig(), Targets, Knobs, MarkDirty));
         Presets.Add(preset);
         SelectedPreset = preset;
         MarkDirty();
@@ -1093,36 +1099,108 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         MarkDirty();
     }
 
-    /// <summary>Sets every target of a preset to its percentage, now. Also runs from its hotkey.</summary>
-    public void ApplyPreset(PresetViewModel preset)
+    /// <summary>Only one preset is the default: making one the default clears it on the others.</summary>
+    private PresetViewModel WatchPreset(PresetViewModel preset)
     {
-        // A preset from the knobs sets each knob's own targets to where that knob is now.
-        // Any other preset sets its own targets to its percentage.
+        preset.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(PresetViewModel.IsDefault) || !preset.IsDefault) return;
+            foreach (PresetViewModel other in Presets)
+                if (!ReferenceEquals(other, preset)) other.IsDefault = false;
+        };
+        return preset;
+    }
+
+    /// <summary>
+    /// What a preset sets, and to how much. A "knob positions" preset sets every knob's targets to where the knob is.
+    /// Any other preset sets its chosen targets, and everything on its chosen knobs, to its percentage.
+    /// </summary>
+    private List<(KnobTarget Target, float Volume)> PresetSteps(PresetViewModel preset)
+    {
         var steps = new List<(KnobTarget Target, float Volume)>();
         if (preset.FromKnobs)
         {
             foreach (KnobViewModel knob in Knobs)
-            {
-                float knobVolume = KnobMath.ToVolume(knob.Level, knob.Reverse);
-                foreach (KnobTarget t in knob.Chosen) steps.Add((t, knobVolume));
-            }
+                foreach (KnobTarget t in knob.Chosen) steps.Add((t, KnobMath.ToVolume(knob.Level, knob.Reverse)));
+            return steps;
+        }
+        float volume = KnobMath.ToVolume(preset.Percent, false);
+        var targets = preset.Knobs.Where(k => k < Knobs.Count).SelectMany(k => Knobs[k].Chosen).Concat(preset.Targets).Distinct();
+        foreach (KnobTarget t in targets) steps.Add((t, volume));
+        return steps;
+    }
+
+    /// <summary>
+    /// A preset's hotkey (or Apply button): the first press sets the preset, the next press puts things back.
+    /// The default preset and a "knob positions" preset just apply each time.
+    /// </summary>
+    public void ApplyPreset(PresetViewModel preset)
+    {
+        if (preset.IsActive) { SwitchOff(preset); return; }
+
+        List<(KnobTarget Target, float Volume)> steps = PresetSteps(preset);
+        bool toggles = !preset.IsDefault && !preset.FromKnobs;
+        if (toggles)
+        {
+            preset.Before.Clear();
+            foreach ((KnobTarget target, _) in steps) preset.Before[target] = _mixer.ReadVolume(target);
+            preset.IsActive = true;
         }
         else
         {
-            float volume = KnobMath.ToVolume(preset.Percent, false);
-            foreach (KnobTarget t in preset.Targets) steps.Add((t, volume));
+            // Back to the baseline: nothing else stays switched on.
+            foreach (PresetViewModel p in Presets) p.IsActive = false;
         }
-
+        Run(steps);
         Services.MixerLog.Throttled($"preset{preset.Name}", $"preset '{preset.Name}' applied to {steps.Count} target(s)", TimeSpan.Zero);
-        Task.Run(() =>
+        StatusText = preset.FromKnobs ? $"Preset '{preset.Name}': knob positions"
+            : toggles ? $"Preset '{preset.Name}' on: {preset.Percent}%. Press its hotkey again to go back."
+            : $"Preset '{preset.Name}': {preset.Percent}%";
+    }
+
+    /// <summary>
+    /// Puts a preset's targets back: to the default preset's level when the default covers them, otherwise to where
+    /// their knob is, otherwise to the volume they had just before the preset.
+    /// </summary>
+    private void SwitchOff(PresetViewModel preset)
+    {
+        PresetViewModel? fallback = Presets.FirstOrDefault(p => p.IsDefault && !ReferenceEquals(p, preset));
+        var defaults = fallback is null ? new Dictionary<KnobTarget, float>()
+            : PresetSteps(fallback).GroupBy(s => s.Target).ToDictionary(g => g.Key, g => g.First().Volume);
+        var steps = new List<(KnobTarget Target, float Volume)>();
+        foreach ((KnobTarget target, float? before) in preset.Before)
         {
-            foreach ((KnobTarget target, float volume) in steps)
-            {
-                try { _mixer.Apply(target, volume, _claimed); }
-                catch (Exception) { /* A target that vanished is skipped; the others still change. */ }
-            }
+            if (defaults.TryGetValue(target, out float d)) { steps.Add((target, d)); continue; }
+            KnobViewModel? knob = Knobs.FirstOrDefault(k => k.Chosen.Contains(target));
+            if (knob is not null) { steps.Add((target, KnobMath.ToVolume(knob.Level, knob.Reverse))); continue; }
+            if (before is float b) steps.Add((target, b));
+        }
+        preset.IsActive = false;
+        preset.Before.Clear();
+        Run(steps);
+        StatusText = fallback is null ? $"Preset '{preset.Name}' off: back to the knobs" : $"Preset '{preset.Name}' off: back to '{fallback.Name}'";
+    }
+
+    private void Run(List<(KnobTarget Target, float Volume)> steps) => Task.Run(() =>
+    {
+        foreach ((KnobTarget target, float volume) in steps)
+        {
+            try { _mixer.Apply(target, volume, _claimed); }
+            catch (Exception) { /* A target that vanished is skipped; the others still change. */ }
+        }
+    });
+
+    /// <summary>
+    /// The default preset, a few seconds after start: after the board has sent where its knobs are,
+    /// so the default is what stays.
+    /// </summary>
+    private async Task ApplyDefaultPresetAsync()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        Post(() =>
+        {
+            if (Presets.FirstOrDefault(p => p.IsDefault) is { } preset) ApplyPreset(preset);
         });
-        StatusText = preset.FromKnobs ? $"Preset '{preset.Name}': knob positions" : $"Preset '{preset.Name}': {preset.Percent}%";
     }
 
     private void InitPresetCommands()
@@ -1163,11 +1241,33 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     /// </summary>
     private void ToggleLayout()
     {
-        _config.CardLayout = RowsLayout ? "columns" : "rows";
+        SaveViewChoice(c => c.CardLayout = RowsLayout ? "columns" : "rows");
+        Changed(nameof(RowsLayout));
+    }
+
+    /// <summary>True when the sidebar shows the names next to its icons.</summary>
+    public bool SidebarExpanded
+    {
+        get => _config.SidebarExpanded;
+        set
+        {
+            if (value == _config.SidebarExpanded) return;
+            SaveViewChoice(c => c.SidebarExpanded = value);
+            Changed(nameof(SidebarExpanded));
+        }
+    }
+
+    /// <summary>
+    /// A view choice (layout, sidebar) is saved straight away, but on its own: other changes that are not saved
+    /// yet stay unsaved.
+    /// </summary>
+    private void SaveViewChoice(Action<AppConfig> set)
+    {
+        set(_config);
         try
         {
             AppConfig saved = AppConfig.FromJson(_savedJson);
-            saved.CardLayout = _config.CardLayout;
+            set(saved);
             saved.Save(_configPath);
             if (Dirty)
             {
@@ -1181,9 +1281,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
         catch (Exception)
         {
-            // could not write the file: the layout still changes now and is saved with the next save
+            // could not write the file: the choice still applies now and is saved with the next save
         }
-        Changed(nameof(RowsLayout));
         Dirty = StateJson() != _savedJson;
     }
 
@@ -1249,7 +1348,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovOpacity = _config.OverlayOpacity;
         Changed(nameof(OverlayOpacity));
         Changed(nameof(OverlayNeedle));
-        Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(MicrophoneLock), nameof(MicrophoneText), nameof(RowsLayout));
+        Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(MicrophoneLock), nameof(MicrophoneText), nameof(RowsLayout), nameof(SidebarExpanded));
         Changed(nameof(OverlayBackground));
         Changed(nameof(KnobCount), nameof(CanAddKnob));
         Changed(nameof(OverlaySize));

@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:MavcNg.App"
         xmlns:helpers="clr-namespace:MavcNg.App.Helpers"
         Title="MAVC-NG"
-        Width="960" Height="560" MinWidth="740" MinHeight="420"
+        Width="960" Height="560" MinWidth="420" MinHeight="300"
         WindowStartupLocation="Manual">
 
     <Window.InputBindings>
@@ -16,6 +16,7 @@
     <Window.Resources>
         <local:PresenceBrushConverter x:Key="PresenceBrush" />
         <helpers:FillOrMinimumWidth x:Key="FillOrMinimumWidth" />
+        <helpers:ColumnsForWidth x:Key="ColumnsForWidth" />
         <!-- Slim rounded scrollbars -->
         <Style TargetType="ScrollBar">
             <Setter Property="Width" Value="6" />
@@ -119,6 +120,39 @@
             </Setter>
         </Style>
 
+        <!-- Sidebar button: the icon in a 32 px square, and its name (Tag) next to it while the sidebar is expanded -->
+        <Style x:Key="SideButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8">
+                            <DockPanel>
+                                <!-- Every icon centred in the same 32 px square, so they line up collapsed or expanded -->
+                                <Grid Width="32" Height="32">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock x:Name="Label" Text="{TemplateBinding Tag}" FontFamily="Segoe UI" FontSize="13" Margin="4,0,8,0"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Visibility="Collapsed" />
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushSurfaceHover}" />
+                                <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding DataContext.SidebarExpanded, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                <Setter TargetName="Label" Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- A section name in the settings list -->
         <!-- A row in a side list, such as the presets. Highlighted while selected. -->
         <Style x:Key="NavListItem" TargetType="ListBoxItem">
@@ -209,10 +243,27 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <!-- In the rows layout, targets sit side by side at a fixed width -->
+        <!-- In the rows layout, targets sit side by side and share each line evenly (see ColumnsForWidth) -->
         <Style x:Key="TargetItemInRow" TargetType="ListBoxItem" BasedOn="{StaticResource TargetItem}">
             <Setter Property="Margin" Value="0,0,6,6" />
-            <Setter Property="Width" Value="150" />
+        </Style>
+
+        <!-- A scroll area whose scrollbar floats over the content's edge instead of taking width from it,
+             so the cards keep their size when the bar appears -->
+        <Style x:Key="OverlayScrollViewer" TargetType="ScrollViewer">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollViewer">
+                        <Grid>
+                            <ScrollContentPresenter CanContentScroll="{TemplateBinding CanContentScroll}" />
+                            <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Orientation="Vertical"
+                                       Value="{TemplateBinding VerticalOffset}" Maximum="{TemplateBinding ScrollableHeight}"
+                                       ViewportSize="{TemplateBinding ViewportHeight}"
+                                       Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <!-- Card header: the knob's fixed number, then its name. Click the name to change it; empty shows "Knob 1". -->
@@ -332,7 +383,7 @@
                                                                          ItemContainerStyle="{StaticResource TargetItemInRow}" ItemTemplate="{StaticResource TargetBubble}">
                                                                     <ListBox.ItemsPanel>
                                                                         <ItemsPanelTemplate>
-                                                                            <WrapPanel />
+                                                                            <UniformGrid Columns="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource ColumnsForWidth}, ConverterParameter=150}" VerticalAlignment="Top" />
                                                                         </ItemsPanelTemplate>
                                                                     </ListBox.ItemsPanel>
                                                                 </ListBox>
@@ -345,7 +396,7 @@
 
     <Grid Background="{DynamicResource BrushBackground}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="42" />
+            <ColumnDefinition x:Name="SidebarColumn" Width="42" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
@@ -357,7 +408,7 @@
                 <DropShadowEffect BlurRadius="14" ShadowDepth="2" Direction="0" Opacity="0.45" Color="Black" />
             </Border.Effect>
         </Border>
-        <Border Grid.Column="0" Background="{DynamicResource BrushCard}" BorderBrush="{DynamicResource BrushTrack}" BorderThickness="0,0,1.5,0"
+        <Border x:Name="Sidebar" Grid.Column="0" Background="{DynamicResource BrushCard}" BorderBrush="{DynamicResource BrushTrack}" BorderThickness="0,0,1.5,0"
                 Panel.ZIndex="2">
             <Grid Margin="0,4,0,4">
                 <Grid.RowDefinitions>
@@ -369,7 +420,25 @@
 
                 <!-- Connection: hover to read it. A USB-C socket on the board, and the plug that slides into it when the
                      board connects. Both turn white when connected, grey when not. The dot option replaces the drawing. -->
-                <Border Grid.Row="0" Width="32" Height="32" CornerRadius="8" Margin="5,0,5,0" ToolTip="{Binding ConnectionText}">
+                <StackPanel Grid.Row="0" Margin="5,4,5,0">
+                <!-- Expand or collapse the sidebar: the classic pane icon, at the very top -->
+                <Button Click="Sidebar_Click" AutomationProperties.Name="Sidebar" Margin="0,0,0,4">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SideButton}">
+                            <Setter Property="Content" Value="&#xE8A0;" />
+                            <Setter Property="ToolTip" Value="Show the names next to the icons" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SidebarExpanded}" Value="True">
+                                    <Setter Property="Content" Value="&#xE89F;" />
+                                    <Setter Property="Tag" Value="Collapse" />
+                                    <Setter Property="ToolTip" Value="Show icons only" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <DockPanel>
+                <Border DockPanel.Dock="Left" Width="32" Height="32" CornerRadius="8" HorizontalAlignment="Left" ToolTip="{Binding ConnectionText}">
                     <Grid>
                         <Ellipse Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Ellipse.Style>
@@ -436,6 +505,22 @@
                         </Canvas>
                     </Grid>
                 </Border>
+                <!-- Expanded: the connection state in words next to the icon -->
+                <TextBlock Text="{Binding ConnectionText}" FontSize="13" Margin="4,0,8,0" VerticalAlignment="Center"
+                           Foreground="{DynamicResource BrushMuted}" TextTrimming="CharacterEllipsis">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SidebarExpanded}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                </DockPanel>
+                </StackPanel>
 
                 <!-- Save and discard: only while something is unsaved; the space is always kept -->
                 <StackPanel Grid.Row="2" Margin="5,0,5,4">
@@ -456,37 +541,46 @@
                             Command="{Binding RevertCommand}" ToolTip="Discard changes and go back to the saved state" />
                 </StackPanel>
 
-                <!-- Refresh: look again for apps that play sound -->
-                <Button Grid.Row="1" Style="{StaticResource IconButton}" VerticalAlignment="Top" Margin="5,8,5,0"
-                        x:Name="RefreshButton" RenderTransformOrigin="0.5,0.5" Click="Refresh_Click" Command="{Binding RefreshAppsCommand}" ToolTip="Look again for apps that play sound">
-                    <TextBlock x:Name="RefreshGlyph" Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="15" RenderTransformOrigin="0.5,0.5" />
-                </Button>
-                <!-- Presets: the volume presets page -->
-                <!-- Layout: knobs side by side (columns) or stacked (rows). The icon shows the layout a click switches to. -->
-                <Button Grid.Row="1" VerticalAlignment="Top" Margin="5,48,5,0"
-                        Command="{Binding ToggleLayoutCommand}" AutomationProperties.Name="Layout">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
-                            <Setter Property="Content" Value="&#xE8FD;" />
-                            <Setter Property="ToolTip" Value="Show the knobs as rows" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding RowsLayout}" Value="True">
-                                    <Setter Property="Content" Value="&#xECA5;" />
-                                    <Setter Property="ToolTip" Value="Show the knobs as columns" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-                <Button Grid.Row="1" Style="{StaticResource IconButton}" Content="&#xE765;" VerticalAlignment="Top" Margin="5,88,5,0"
-                        Click="Presets_Click" AutomationProperties.Name="Presets" ToolTip="Presets: set a target to a volume with a hotkey" />
-                <!-- Calibrate: the knobs' range, dead zones and curve -->
-                <Button Grid.Row="1" Style="{StaticResource IconButton}" Content="&#xE9E9;" VerticalAlignment="Top" Margin="5,128,5,0"
-                        Click="Calibrate_Click" AutomationProperties.Name="Calibrate" ToolTip="Calibrate the knobs" />
+                <!-- The main buttons, top to bottom. With the sidebar expanded each shows its name. -->
+                <StackPanel Grid.Row="1" Margin="5,8,5,0">
+                    <!-- Refresh: look again for apps that play sound -->
+                    <Button Style="{StaticResource SideButton}" Tag="Refresh apps" x:Name="RefreshButton" Click="Refresh_Click"
+                            Command="{Binding RefreshAppsCommand}" ToolTip="Look again for apps that play sound">
+                        <TextBlock x:Name="RefreshGlyph" Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="15" RenderTransformOrigin="0.5,0.5" />
+                    </Button>
+                    <!-- Layout: knobs side by side (columns) or stacked (rows). The icon shows the layout a click switches to. -->
+                    <Button Command="{Binding ToggleLayoutCommand}" AutomationProperties.Name="Layout">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SideButton}">
+                                <Setter Property="Content" Value="&#xE8FD;" />
+                                <Setter Property="Tag" Value="Rows" />
+                                <Setter Property="ToolTip" Value="Show the knobs as rows" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding RowsLayout}" Value="True">
+                                        <Setter Property="Content" Value="&#xECA5;" />
+                                        <Setter Property="Tag" Value="Columns" />
+                                        <Setter Property="ToolTip" Value="Show the knobs as columns" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <!-- Presets: the volume presets page -->
+                    <Button Style="{StaticResource SideButton}" Content="&#xE765;" Tag="Presets" Click="Presets_Click"
+                            AutomationProperties.Name="Presets" ToolTip="Presets: set knobs or targets to a volume with a hotkey" />
+                    <!-- Calibrate: the range, dead zones and curve of each knob -->
+                    <Button Style="{StaticResource SideButton}" Content="&#xE9E9;" Tag="Calibrate" Click="Calibrate_Click"
+                            AutomationProperties.Name="Calibrate" ToolTip="Calibrate the knobs" />
+                    <!-- Fit: the window takes the smallest size that still shows every knob -->
+                    <Button Style="{StaticResource SideButton}" Content="&#xE9A6;" Tag="Fit window" Click="Fit_Click"
+                            AutomationProperties.Name="Fit window" ToolTip="Size the window to fit the knobs, as small as possible" />
+                </StackPanel>
 
-
-                <!-- Settings: bottom -->
-                <Button Grid.Row="3" Style="{StaticResource IconButton}" AutomationProperties.Name="Settings" Content="&#xE713;" ToolTip="Settings" Margin="5,0,5,0" Click="Settings_Click" />
+                <!-- Bottom: settings -->
+                <StackPanel Grid.Row="3" Margin="5,0,5,0">
+                    <Button Style="{StaticResource SideButton}" AutomationProperties.Name="Settings" Content="&#xE713;" Tag="Settings"
+                            ToolTip="Settings" Margin="0" Click="Settings_Click" />
+                </StackPanel>
             </Grid>
         </Border><Grid Grid.Column="1">
             <Grid.RowDefinitions><RowDefinition Height="*" />
@@ -545,7 +639,7 @@
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="ItemsControl">
-                                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                                <ScrollViewer VerticalScrollBarVisibility="Auto" Style="{StaticResource OverlayScrollViewer}">
                                                     <!-- The rows, then "+ Add knob" under the last one; it scrolls with them -->
                                                     <StackPanel>
                                                         <ItemsPresenter />
@@ -606,19 +700,38 @@
                                                                        Value="{Binding Percent, Mode=TwoWay}" HorizontalAlignment="Left" />
 
 <ToggleButton Style="{StaticResource Switch}" Content="Set each knob's own targets to where the knob is now" IsChecked="{Binding FromKnobs}" Margin="0,10,0,0" HorizontalAlignment="Left" />
+                                                    <ToggleButton Style="{StaticResource Switch}" Content="Default: applied when MAVC-NG starts, and what other presets go back to"
+                                                                  IsChecked="{Binding IsDefault}" Margin="0,10,0,0" HorizontalAlignment="Left" />
                                                     <TextBlock Text="HOTKEY" Style="{StaticResource Label}" />
                                                     <TextBox Text="{Binding HotkeyText, Mode=OneWay}" IsReadOnly="True" Width="260" HorizontalAlignment="Left"
                                                              PreviewKeyDown="Hotkey_PreviewKeyDown" Cursor="Hand"
                                                              ToolTip="Click, then press the key combination. Escape clears it." />
+                                                    <TextBlock Style="{StaticResource Hint}"
+                                                               Text="Press it once to switch the preset on, and again to go back: to the default preset, or to where the knobs are." />
 
-                                                    <TextBlock Text="TARGETS" Style="{StaticResource Label}" />
-                                                    <local:TargetButton Content="+  Choose targets" Style="{StaticResource ButtonBase}" HorizontalAlignment="Left"
-                                                                        ToolTip="Pick the apps and devices this preset sets" />
+                                                    <TextBlock Text="KNOBS AND TARGETS" Style="{StaticResource Label}" />
+                                                    <local:TargetButton Content="+  Choose knobs or targets" Style="{StaticResource ButtonBase}" HorizontalAlignment="Left"
+                                                                        ToolTip="A knob covers everything on it, such as every game on your game knob" />
                                                     <TextBlock Text="{Binding TargetsText}" Style="{StaticResource Hint}" />
 
-                                                    <Button Content="Test now" HorizontalAlignment="Left" Margin="0,12,0,0"
+                                                    <!-- Same as the hotkey: switches the preset on, or back off -->
+                                                    <Button HorizontalAlignment="Left" Margin="0,12,0,0"
                                                             Command="{Binding DataContext.TestPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                            CommandParameter="{Binding}" />
+                                                            CommandParameter="{Binding}">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+                                                                <Setter Property="Content" Value="Switch on" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                        <Setter Property="Content" Value="Switch off" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsDefault}" Value="True">
+                                                                        <Setter Property="Content" Value="Apply now" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                    </Button>
                                                 </StackPanel>
                                             </Border>
                                         </DataTemplate>

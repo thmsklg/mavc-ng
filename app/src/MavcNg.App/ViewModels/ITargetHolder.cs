@@ -15,3 +15,13 @@ public interface ITargetHolder
     /// <summary>Adds the target if it is not chosen yet, removes it if it is.</summary>
     void ToggleTarget(KnobTarget target);
 }
+
+/// <summary>A preset, which can also choose whole knobs: everything on such a knob is set.</summary>
+public interface IKnobPicker
+{
+    IReadOnlyList<KnobViewModel> KnobChoices { get; }
+
+    bool HasKnob(int index);
+
+    void ToggleKnob(int index);
+}

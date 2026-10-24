@@ -32,6 +32,7 @@ public partial class MainWindow : Window
         };
 
         _viewModel.PropertyChanged += OnViewModelChanged;
+        ApplySidebar();
         Loaded += (_, _) => FitToContent();
         Closing += OnClosing;
         Deactivated += (_, _) => Dropdown.Close();
@@ -72,26 +73,63 @@ public partial class MainWindow : Window
     /// Opens at the size the cards need, and never smaller than that. The window can still be made bigger.
     /// The settings view is not counted, so it scrolls instead of forcing a bigger window.
     /// </summary>
-    private void FitToContent()
+    /// <summary>
+    /// Sizes the window to the knobs: as small as possible while every knob, target and button is shown, in the
+    /// current layout and with the sidebar as it is now. At startup it only makes sure the window is big enough.
+    /// </summary>
+    private void FitToContent(bool smallest = false)
     {
         if (Content is not FrameworkElement content) return;
-        CardsView.Visibility = Visibility.Visible;
-        content.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
-        var need = content.DesiredSize;
+        GoHome();
         UpdateLayout();
         double chromeW = ActualWidth - content.ActualWidth;
         double chromeH = ActualHeight - content.ActualHeight;
+        int knobs = Math.Max(1, _viewModel.Knobs.Count);
 
-        SizeToContent = SizeToContent.Manual;
-        MinWidth = Math.Max(740, need.Width + chromeW);
-        MinHeight = need.Height + chromeH;
-        Width = Math.Max(960, MinWidth);
-        Height = Math.Max(560, MinHeight);   // open at the height the cards need: no empty space above or below
+        // The width the cards need. Columns: 160 px per card and the "+" after them.
+        // Rows: name, slider, targets (two to a line at most, so no row grows taller than two lines), Add target.
+        double cardsWidth;
+        if (_viewModel.RowsLayout)
+        {
+            int mostTargets = _viewModel.Knobs.Count == 0 ? 1 : _viewModel.Knobs.Max(k => k.Chosen.Count);
+            int columns = Math.Clamp((mostTargets + 1) / 2, 1, 4);
+            cardsWidth = 12 + 12 + 27 + 170 + 200 + columns * 156 + 130;
+        }
+        else
+        {
+            cardsWidth = 12 + knobs * 160 + 48;
+        }
+
+        // The height they need at that width, and the sidebar's own height.
+        CardsView.Measure(new System.Windows.Size(cardsWidth, double.PositiveInfinity));
+        Sidebar.Measure(new System.Windows.Size(SidebarColumn.ActualWidth, double.PositiveInfinity));
+        double height = Math.Max(CardsView.DesiredSize.Height, Sidebar.DesiredSize.Height + 12);
+        double width = SidebarColumn.ActualWidth + cardsWidth;
 
         var area = SystemParameters.WorkArea;
+        SizeToContent = SizeToContent.Manual;
+        if (smallest)
+        {
+            Width = Math.Min(area.Width, width + chromeW);
+            Height = Math.Min(area.Height, height + chromeH);
+            // Keep it on screen where it is.
+            Left = Math.Clamp(Left, area.Left, Math.Max(area.Left, area.Right - Width));
+            Top = Math.Clamp(Top, area.Top, Math.Max(area.Top, area.Bottom - Height));
+            return;
+        }
+
+        Width = Math.Min(area.Width, Math.Max(960, width + chromeW));
+        Height = Math.Min(area.Height, Math.Max(560, height + chromeH));
         Left = area.Left + (area.Width - Width) / 2;
         Top = area.Top + 60;
     }
+
+    private void Fit_Click(object sender, RoutedEventArgs e) => FitToContent(smallest: true);
+
+    private void Sidebar_Click(object sender, RoutedEventArgs e) => _viewModel.SidebarExpanded = !_viewModel.SidebarExpanded;
+
+    /// <summary>Icons only (42 px), or icons with their names.</summary>
+    private void ApplySidebar() => SidebarColumn.Width = new GridLength(_viewModel.SidebarExpanded ? 150 : 42);
 
     /// <summary>Shows the overlay for about a second after an overlay setting changes, so you can see the result.</summary>
     private void FlashOverlay()
@@ -111,6 +149,8 @@ public partial class MainWindow : Window
             FlashOverlay();
         if (e.PropertyName == nameof(MainViewModel.Connected))
             PlayPlug(_viewModel.Connected);
+        if (e.PropertyName == nameof(MainViewModel.SidebarExpanded))
+            ApplySidebar();
     }
 
     private static bool IsInside(DependencyObject start, DependencyObject container)
