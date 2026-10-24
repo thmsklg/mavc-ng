@@ -613,7 +613,7 @@
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="ItemsControl">
-                                                <ScrollViewer VerticalScrollBarVisibility="Auto" Style="{StaticResource OverlayScrollViewer}">
+                                                <ScrollViewer VerticalScrollBarVisibility="Auto">
                                                     <!-- The rows, then "+ Add knob" under the last one; it scrolls with them -->
                                                     <StackPanel>
                                                         <ItemsPresenter />
