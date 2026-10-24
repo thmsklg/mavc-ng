@@ -7,8 +7,10 @@ namespace MavcNg.Core.Knobs;
 ///   2. Dead zone: a small slice at each end is removed, so the knob reaches exactly 0 and 100 without needing the last millimetre.
 ///      DeadZonePercent is the start; DeadZoneEndPercent is the end, or null for "the same as the start".
 ///   3. Curve: a response exponent bends the travel (below 1 = more sensitive at the start, above 1 = finer at the start).
+/// With Off set, all of this is kept but not used: readings pass through unchanged until it is switched on again.
 /// </summary>
-public readonly record struct Calibration(int Min, int Max, int DeadZonePercent = 0, double Curve = 1.0, int? DeadZoneEndPercent = null)
+public readonly record struct Calibration(int Min, int Max, int DeadZonePercent = 0, double Curve = 1.0, int? DeadZoneEndPercent = null,
+    bool Off = false)
 {
     public const double MinCurve = 0.5;
     public const double MaxCurve = 2.0;
@@ -40,7 +42,7 @@ public readonly record struct Calibration(int Min, int Max, int DeadZonePercent 
     /// <summary>Maps a measured value to 0..100 after range, dead zone and curve.</summary>
     public int Apply(int raw)
     {
-        if (!IsValid)
+        if (!IsValid || Off)
             return Math.Clamp(raw, KnobMath.RawMin, KnobMath.RawMax);
 
         double t = (raw - Min) / (double)(Max - Min);

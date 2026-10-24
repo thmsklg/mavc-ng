@@ -59,25 +59,58 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <DockPanel>
-                                <!-- Status icon: a filled accent circle with a tick when calibrated, an empty ring when not -->
-                                <Grid DockPanel.Dock="Right" Width="18" Height="18" VerticalAlignment="Center" Margin="8,0,0,0">
-                                    <Ellipse x:Name="Ring" Stroke="{DynamicResource BrushMuted}" StrokeThickness="1.5" />
-                                    <Ellipse x:Name="Fill" Fill="{DynamicResource BrushAccent}" Visibility="Collapsed" />
-                                    <Path x:Name="Tick" Data="M 5,9.5 L 8,12.5 L 13.5,6" Stroke="White" StrokeThickness="2"
-                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed" />
-                                </Grid>
+                                <!-- Use this knob's calibration: ticked = on, empty ring = off (the values are kept).
+                                     Faded and not clickable until the knob has been calibrated. -->
+                                <ToggleButton DockPanel.Dock="Right" Width="18" Height="18" VerticalAlignment="Center" Margin="8,0,0,0"
+                                              IsChecked="{Binding CalibrationOn, Mode=TwoWay}" IsEnabled="{Binding IsCalibrated}"
+                                              Cursor="Hand" Focusable="False" ToolTipService.ShowOnDisabled="True">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="ToggleButton">
+                                            <Grid Background="Transparent">
+                                                <Ellipse x:Name="Ring" Stroke="{DynamicResource BrushMuted}" StrokeThickness="1.5" />
+                                                <Ellipse x:Name="Fill" Fill="{DynamicResource BrushAccent}" Visibility="Collapsed" />
+                                                <Path x:Name="Tick" Data="M 5,9.5 L 8,12.5 L 13.5,6" Stroke="White" StrokeThickness="2"
+                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed" />
+                                            </Grid>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource BrushAccent}" />
+                                                </Trigger>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter TargetName="Ring" Property="Visibility" Value="Collapsed" />
+                                                    <Setter TargetName="Fill" Property="Visibility" Value="Visible" />
+                                                    <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
+                                                </Trigger>
+                                                <Trigger Property="IsEnabled" Value="False">
+                                                    <Setter TargetName="Ring" Property="Opacity" Value="0.4" />
+                                                    <Setter Property="Cursor" Value="Arrow" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                    <ToggleButton.Style>
+                                        <Style TargetType="ToggleButton">
+                                            <Setter Property="ToolTip" Value="Calibrate this knob first" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding CalibrationOn}" Value="True">
+                                                    <Setter Property="ToolTip" Value="Calibration on. Click to switch it off; the values are kept." />
+                                                </DataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsCalibrated}" Value="True" />
+                                                        <Condition Binding="{Binding CalibrationOn}" Value="False" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="ToolTip" Value="Calibration off. Click to use it again." />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ToggleButton.Style>
+                                </ToggleButton>
                                 <StackPanel>
                                     <TextBlock Text="{Binding LongTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding CalibrationBadge}" Style="{StaticResource Muted}" FontSize="11" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </DockPanel>
-                            <DataTemplate.Triggers>
-                                <DataTrigger Binding="{Binding IsCalibrated}" Value="True">
-                                    <Setter TargetName="Ring" Property="Visibility" Value="Collapsed" />
-                                    <Setter TargetName="Fill" Property="Visibility" Value="Visible" />
-                                    <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </DataTemplate.Triggers>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>

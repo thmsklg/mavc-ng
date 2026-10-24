@@ -157,6 +157,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
         get
         {
             if (!Calibration.IsCustomized) return "not calibrated";
+            if (Calibration.Off) return "calibration off";
             var extras = new List<string>();
             int start = Calibration.DeadZonePercent, end = Calibration.EndDeadZone;
             if (start > 0 || end > 0) extras.Add(start == end ? $"dead {start}%" : $"dead {start}/{end}%");
@@ -182,11 +183,27 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     public Calibration Calibration
     {
         get => _calibration;
-        private set => SetField(ref _calibration, value, nameof(Calibration), nameof(CalibrationText), nameof(CalibrationBadge), nameof(IsCalibrated));
+        private set => SetField(ref _calibration, value, nameof(Calibration), nameof(CalibrationText), nameof(CalibrationBadge),
+            nameof(IsCalibrated), nameof(CalibrationOn));
     }
 
-    /// <summary>True when this knob has its own range, dead zone or curve. Drives the tick in the calibration list.</summary>
+    /// <summary>True when this knob has its own range, dead zone or curve, switched on or off.</summary>
     public bool IsCalibrated => Calibration.IsCustomized;
+
+    /// <summary>
+    /// The tick in the calibration list: the knob uses its calibration. Unticking keeps the values and only stops
+    /// using them, so ticking again brings them back without measuring again.
+    /// </summary>
+    public bool CalibrationOn
+    {
+        get => IsCalibrated && !Calibration.Off;
+        set
+        {
+            if (!IsCalibrated || value == CalibrationOn) return;
+            Calibration = Calibration with { Off = !value };
+            SetPhysical(Raw);   // show the level the knob gives now
+        }
+    }
 
     public string CalibrationText => Calibration.IsValid
         ? $"range {Calibration.Min}–{Calibration.Max}"

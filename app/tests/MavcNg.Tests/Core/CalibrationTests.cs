@@ -141,6 +141,21 @@ public class CalibrationTests
     }
 
     [Fact]
+    public void SwitchedOffCalibrationPassesReadingsThroughAndKeepsItsValues()
+    {
+        var on = new Calibration(10, 90, DeadZonePercent: 3, Curve: 1.5);
+        var off = on with { Off = true };
+        Assert.Equal(50, off.Apply(50));
+        Assert.NotEqual(50, on.Apply(50));
+        Assert.True(off.IsCustomized);
+
+        var source = new MavcNg.Core.Config.AppConfig();
+        source.Knobs[0].Calibration = off;
+        var loaded = MavcNg.Core.Config.AppConfig.FromJson(source.ToJson());
+        Assert.Equal(off, loaded.Knobs[0].Calibration);
+    }
+
+    [Fact]
     public void EndDeadZoneSurvivesSaveAndLoad()
     {
         var source = new MavcNg.Core.Config.AppConfig();

@@ -60,10 +60,13 @@ public sealed class KnobSettings
     /// <summary>Response curve exponent (0.5..2, 1 = linear).</summary>
     public double CalibrationCurve { get; set; } = 1.0;
 
+    /// <summary>The calibration is kept but switched off: readings are used as they come.</summary>
+    public bool CalibrationOff { get; set; }
+
     [JsonIgnore]
     public Knobs.Calibration Calibration
     {
-        get => new(CalibrationMin, CalibrationMax, CalibrationDeadZone, CalibrationCurve, CalibrationDeadZoneEnd);
+        get => new(CalibrationMin, CalibrationMax, CalibrationDeadZone, CalibrationCurve, CalibrationDeadZoneEnd, CalibrationOff);
         set
         {
             var c = value.Clamped();
@@ -72,6 +75,7 @@ public sealed class KnobSettings
             CalibrationDeadZone = c.DeadZonePercent;
             CalibrationDeadZoneEnd = c.DeadZoneEndPercent;
             CalibrationCurve = c.Curve;
+            CalibrationOff = c.Off;
         }
     }
 

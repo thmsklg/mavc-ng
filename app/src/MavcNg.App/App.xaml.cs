@@ -15,6 +15,7 @@ public partial class App : System.Windows.Application
     private const string RunValue = "MAVC-NG";
 
     private Mutex? _mutex;
+    private bool _ownsMutex;
     private WinForms.NotifyIcon? _tray;
     private MainWindow? _window;
     private Drawing.Icon? _trayIcon;
@@ -38,6 +39,7 @@ public partial class App : System.Windows.Application
         }
 
         _mutex = new Mutex(initiallyOwned: true, MutexName, out bool createdNew);
+        _ownsMutex = createdNew;
         if (!createdNew)
         {
             // A second copy was started: ask the running one to show its window, then leave quietly.
@@ -179,7 +181,9 @@ public partial class App : System.Windows.Application
             _tray.Dispose();
         }
         _trayIcon?.Dispose();
-        _mutex?.ReleaseMutex();
+        // Only the running copy owns the lock. A second copy that just hands over to it must not release it,
+        // or it crashes on the way out.
+        if (_ownsMutex) _mutex?.ReleaseMutex();
         _mutex?.Dispose();
         base.OnExit(e);
     }
