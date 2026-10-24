@@ -63,10 +63,13 @@ public sealed class KnobSettings
     /// <summary>The calibration is kept but switched off: readings are used as they come.</summary>
     public bool CalibrationOff { get; set; }
 
+    /// <summary>The knob's range was measured with a sweep.</summary>
+    public bool CalibrationMeasured { get; set; }
+
     [JsonIgnore]
     public Knobs.Calibration Calibration
     {
-        get => new(CalibrationMin, CalibrationMax, CalibrationDeadZone, CalibrationCurve, CalibrationDeadZoneEnd, CalibrationOff);
+        get => new(CalibrationMin, CalibrationMax, CalibrationDeadZone, CalibrationCurve, CalibrationDeadZoneEnd, CalibrationOff, CalibrationMeasured);
         set
         {
             var c = value.Clamped();
@@ -76,6 +79,7 @@ public sealed class KnobSettings
             CalibrationDeadZoneEnd = c.DeadZoneEndPercent;
             CalibrationCurve = c.Curve;
             CalibrationOff = c.Off;
+            CalibrationMeasured = c.Measured;
         }
     }
 

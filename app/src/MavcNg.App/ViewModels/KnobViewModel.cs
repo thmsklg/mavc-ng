@@ -214,6 +214,9 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     /// <summary>Lowest and highest values seen so far in the current sweep, or null when nothing has been recorded yet.</summary>
     public (int Min, int Max)? SweepRange => _recorder is { HasSamples: true } r ? (r.Min, r.Max) : null;
 
+    /// <summary>True while sweeping, once the knob has been near both ends and sits at one of them now.</summary>
+    public bool SweepCanFinish => _recorder is { ReachedBothEnds: true } r && r.IsAtAnEnd(Raw);
+
     public string CalibrateButtonText => IsRecording ? "Stop" : "Calibrate";
 
     /// <summary>Called from the physical-input path. Updates the bar and the level, without re-sending to audio.</summary>
@@ -263,7 +266,9 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
             DeadZonePercent = _calibration.DeadZonePercent,
             DeadZoneEndPercent = _calibration.DeadZoneEndPercent,
             Curve = _calibration.Curve,
+            Measured = true,
         };
+        SetPhysical(Raw);   // the level now follows the new range
         return true;
     }
 

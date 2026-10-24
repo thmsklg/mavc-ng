@@ -480,6 +480,9 @@
                 </Button>
                 <Button Grid.Row="1" Style="{StaticResource IconButton}" Content="&#xE765;" VerticalAlignment="Top" Margin="5,88,5,0"
                         Click="Presets_Click" AutomationProperties.Name="Presets" ToolTip="Presets: set a target to a volume with a hotkey" />
+                <!-- Calibrate: the knobs' range, dead zones and curve -->
+                <Button Grid.Row="1" Style="{StaticResource IconButton}" Content="&#xE9E9;" VerticalAlignment="Top" Margin="5,128,5,0"
+                        Click="Calibrate_Click" AutomationProperties.Name="Calibrate" ToolTip="Calibrate the knobs" />
 
 
                 <!-- Settings: bottom -->
@@ -809,6 +812,10 @@
                                 <TextBlock Text="Number of knobs" Style="{StaticResource SettingsHeading}" />
                                 <TextBlock Text="Match the potentiometers on your board. The firmware reads five; extra knobs work from their on-screen slider." Style="{StaticResource Hint}" />
                                 <local:ValueSlider Minimum="1" Maximum="16" TickFrequency="1" Decimals="0" Value="{Binding KnobCount, Mode=TwoWay}" HorizontalAlignment="Left" Margin="0,0,0,10" />
+                                <TextBlock Text="Calibration" Style="{StaticResource SettingsHeading}" />
+                                <TextBlock Text="Makes the knobs reach exactly 0 and 100 %. Open it, press Start, and turn each knob all the way down and up; it stops by itself."
+                                           Style="{StaticResource Hint}" Margin="0,0,0,10" />
+                                <Button Content="Calibrate knobs…" HorizontalAlignment="Left" Click="CalibrateFromSettings_Click" />
 
                                 <TextBlock Text="Live positions" Style="{StaticResource SettingsHeading}" />
 <TextBlock Text="Where each knob is right now, and the volume it sends to Windows." Style="{StaticResource Hint}" />
@@ -873,10 +880,6 @@
                                 <ToggleButton Style="{StaticResource Switch}" Content="Number the knobs from the right"
                                               IsChecked="{Binding ReverseKnobOrder}" ToolTip="Knob 1 is on the right" Margin="0,0,0,10" HorizontalAlignment="Left" />
 
-                                <TextBlock Text="Calibration" Style="{StaticResource SettingsHeading}" />
-                                <TextBlock Text="Measure each knob's range, and set its dead zone and curve so the knobs feel alike."
-                                           Style="{StaticResource Hint}" Margin="0,0,0,10" />
-                                <Button Content="Calibrate knobs…" HorizontalAlignment="Left" Click="CalibrateFromSettings_Click" />
                             </StackPanel>
                         </Grid>
                     </ScrollViewer>

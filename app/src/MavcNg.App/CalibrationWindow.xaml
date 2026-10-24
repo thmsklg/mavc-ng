@@ -59,10 +59,10 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <DockPanel>
-                                <!-- Use this knob's calibration: ticked = on, empty ring = off (the values are kept).
-                                     Faded and not clickable until the knob has been calibrated. -->
+                                <!-- Ticked: the knob uses its calibration; click to switch it off (the values are kept) and on again.
+                                     Empty and faded: not calibrated yet; a click starts calibrating this knob. -->
                                 <ToggleButton DockPanel.Dock="Right" Width="18" Height="18" VerticalAlignment="Center" Margin="8,0,0,0"
-                                              IsChecked="{Binding CalibrationOn, Mode=TwoWay}" IsEnabled="{Binding IsCalibrated}"
+                                              IsChecked="{Binding CalibrationOn, Mode=TwoWay}" Click="CalibrationToggle_Click"
                                               Cursor="Hand" Focusable="False" ToolTipService.ShowOnDisabled="True">
                                     <ToggleButton.Template>
                                         <ControlTemplate TargetType="ToggleButton">
@@ -81,16 +81,15 @@
                                                     <Setter TargetName="Fill" Property="Visibility" Value="Visible" />
                                                     <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
                                                 </Trigger>
-                                                <Trigger Property="IsEnabled" Value="False">
-                                                    <Setter TargetName="Ring" Property="Opacity" Value="0.4" />
-                                                    <Setter Property="Cursor" Value="Arrow" />
-                                                </Trigger>
+                                                <DataTrigger Binding="{Binding IsCalibrated}" Value="False">
+                                                    <Setter TargetName="Ring" Property="Opacity" Value="0.55" />
+                                                </DataTrigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
                                     </ToggleButton.Template>
                                     <ToggleButton.Style>
                                         <Style TargetType="ToggleButton">
-                                            <Setter Property="ToolTip" Value="Calibrate this knob first" />
+                                            <Setter Property="ToolTip" Value="Not calibrated. Click to calibrate this knob." />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding CalibrationOn}" Value="True">
                                                     <Setter Property="ToolTip" Value="Calibration on. Click to switch it off; the values are kept." />

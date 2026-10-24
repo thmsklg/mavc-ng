@@ -141,6 +141,31 @@ public class CalibrationTests
     }
 
     [Fact]
+    public void SweepIsDoneOnlyAfterBothEndsAndResting()
+    {
+        var r = new CalibrationRecorder();
+        foreach (int v in new[] { 50, 40, 20, 5, 3 }) r.Add(v);
+        Assert.False(r.ReachedBothEnds);              // only the bottom so far
+        foreach (int v in new[] { 30, 60, 90, 97 }) r.Add(v);
+        Assert.True(r.ReachedBothEnds);
+        Assert.True(r.IsAtAnEnd(97));
+        Assert.True(r.IsAtAnEnd(4));
+        Assert.False(r.IsAtAnEnd(50));                // still turning in the middle
+    }
+
+    [Fact]
+    public void FullRangeSweepStillCountsAsCalibrated()
+    {
+        var swept = new Calibration(0, 100, Measured: true);
+        Assert.True(swept.IsCustomized);
+        Assert.False(Calibration.Identity.IsCustomized);
+
+        var source = new MavcNg.Core.Config.AppConfig();
+        source.Knobs[1].Calibration = swept;
+        Assert.True(MavcNg.Core.Config.AppConfig.FromJson(source.ToJson()).Knobs[1].Calibration.Measured);
+    }
+
+    [Fact]
     public void SwitchedOffCalibrationPassesReadingsThroughAndKeepsItsValues()
     {
         var on = new Calibration(10, 90, DeadZonePercent: 3, Curve: 1.5);

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
@@ -93,29 +94,67 @@ public partial class CalibrationWindow : Window
     private Calibration Draft()
     {
         if (_knob is null) return Calibration.Identity;
-        var measured = _knob.Calibration;
         int? end = LinkToggle.IsChecked == true ? null : (int)DeadEnd.Value;
-        return new Calibration(measured.Min, measured.Max, (int)DeadStart.Value, Curve.Value, end).Clamped();
+        // Keep the measured range (and that it was measured); Apply also switches the calibration on.
+        return (_knob.Calibration with { DeadZonePercent = (int)DeadStart.Value, Curve = Curve.Value, DeadZoneEndPercent = end, Off = false }).Clamped();
     }
 
     private void Sweep_Click(object sender, RoutedEventArgs e)
     {
         if (_knob is null) return;
+        if (_knob.IsRecording) FinishSweep();
+        else StartSweep();
+    }
 
-        if (_knob.IsRecording)
-        {
-            bool kept = _knob.StopCalibration();
-            HintText.Text = kept
-                ? $"Range measured: {_knob.CalibrationBadge}. Choose the feel, then Apply."
-                : "That sweep was too short to use. Turn the knob fully from one end to the other.";
-        }
-        else
-        {
-            _knob.StartCalibration();
-            HintText.Text = "Recording. Turn the knob slowly from its minimum to its maximum, then press Stop.";
-        }
+    private void StartSweep()
+    {
+        if (_knob is null) return;
+        _knob.StartCalibration();
+        _stillSince = DateTime.UtcNow;
+        HintText.Text = "Turn the knob all the way down and all the way up. It stops by itself.";
+        Refresh();
+    }
+
+    private void FinishSweep()
+    {
+        if (_knob is null || !_knob.IsRecording) return;
+        bool kept = _knob.StopCalibration();
+        HintText.Text = kept
+            ? $"Done: this knob goes from {_knob.Calibration.Min}% to {_knob.Calibration.Max}%. It is calibrated."
+            : "That was too short to use. Press Start and turn the knob all the way down and all the way up.";
         Refresh();
         DrawPreview();
+    }
+
+    /// <summary>
+    /// The circle in the knob list. On a calibrated knob it switches the calibration (the binding does that).
+    /// On a knob that is not calibrated yet, it starts calibrating that knob.
+    /// </summary>
+    private void CalibrationToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ToggleButton toggle || toggle.DataContext is not KnobViewModel knob || knob.IsCalibrated) return;
+        toggle.GetBindingExpression(ToggleButton.IsCheckedProperty)?.UpdateTarget();   // stays empty until the sweep is done
+        if (_knob is { IsRecording: true } && !ReferenceEquals(_knob, knob)) _knob.StopCalibration();
+        ShowFor(knob);
+        if (!knob.IsRecording) StartSweep();
+    }
+
+    // The sweep stops by itself: once the knob has been near both ends and then rests at one of them for a moment.
+    private const int EndZone = CalibrationRecorder.EndZone;
+    private static readonly TimeSpan RestTime = TimeSpan.FromMilliseconds(700);
+    private int _lastRaw = -1;
+    private DateTime _stillSince = DateTime.UtcNow;
+
+    private void CheckSweepDone()
+    {
+        if (_knob is not { IsRecording: true }) return;
+        if (_knob.Raw != _lastRaw)
+        {
+            _lastRaw = _knob.Raw;
+            _stillSince = DateTime.UtcNow;
+        }
+        if (_knob.SweepCanFinish && DateTime.UtcNow - _stillSince >= RestTime)
+            FinishSweep();
     }
 
     private void Apply_Click(object sender, RoutedEventArgs e)
@@ -149,12 +188,14 @@ public partial class CalibrationWindow : Window
     {
         if (_knob is null) return;
 
+        CheckSweepDone();
         HeadingText.Text = _knob.LongTitle;
         bool recording = _knob.IsRecording;
         StepText.Text = recording
-            ? "Turn the knob slowly from its physical minimum to its maximum. Then press Stop."
-            : "1. Press Start sweep.  2. Turn the knob slowly from one end to the other.  3. Press Stop. Then choose the feel and press Apply.";
-        SweepButton.Content = recording ? "Stop sweep" : "Start sweep";
+            ? "Turn the knob all the way down and all the way up. It stops by itself once it has seen both ends."
+            : "Press Start, then turn the knob all the way down and all the way up. That's all: it stops by itself. " +
+              "The feel settings on the right are optional.";
+        SweepButton.Content = recording ? "Stop" : "Start";
 
         RawFill.Width = RawTrack.ActualWidth * Math.Clamp(_knob.Raw, 0, 100) / 100.0;
         RawText.Text = $"Hardware position: {_knob.Raw}%";
@@ -163,8 +204,10 @@ public partial class CalibrationWindow : Window
 
         var sweep = _knob.SweepRange;
         RangeText.Text = sweep is { } r
-            ? $"Sweep so far: {r.Min}% to {r.Max}%"
-            : $"Measured range: {_knob.Calibration.Min}% to {_knob.Calibration.Max}%";
+            ? $"Bottom {(r.Min <= EndZone ? "✓ reached" : "not yet")}   ·   Top {(r.Max >= 100 - EndZone ? "✓ reached" : "not yet")}   ({r.Min}% to {r.Max}%)"
+            : recording
+                ? "Bottom not yet   ·   Top not yet"
+                : _knob.IsCalibrated ? $"Measured range: {_knob.Calibration.Min}% to {_knob.Calibration.Max}%" : "Not calibrated yet";
     }
 
     /// <summary>Draws the response curve: the default straight line for comparison, and the curve this knob will follow.</summary>

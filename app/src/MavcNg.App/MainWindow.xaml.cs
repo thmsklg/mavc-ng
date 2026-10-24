@@ -242,6 +242,9 @@ foreach (NavItem item in SettingsItems) item.IsSelected = item.Tag == name;
         SettingsScroll.ScrollToTop();   // each section starts at its top
     }
 
+    /// <summary>The sidebar's Calibrate button: opens the calibration window from anywhere.</summary>
+    private void Calibrate_Click(object sender, RoutedEventArgs e) => _viewModel.OpenCalibrationFromSettings();
+
     private void CalibrateFromSettings_Click(object sender, RoutedEventArgs e)
     {
         _viewModel.SettingsOpen = false;

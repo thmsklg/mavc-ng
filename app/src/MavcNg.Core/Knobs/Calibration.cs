@@ -8,9 +8,10 @@ namespace MavcNg.Core.Knobs;
 ///      DeadZonePercent is the start; DeadZoneEndPercent is the end, or null for "the same as the start".
 ///   3. Curve: a response exponent bends the travel (below 1 = more sensitive at the start, above 1 = finer at the start).
 /// With Off set, all of this is kept but not used: readings pass through unchanged until it is switched on again.
+/// Measured is set by a sweep, so a knob that really reaches 0 and 100 still counts as calibrated.
 /// </summary>
 public readonly record struct Calibration(int Min, int Max, int DeadZonePercent = 0, double Curve = 1.0, int? DeadZoneEndPercent = null,
-    bool Off = false)
+    bool Off = false, bool Measured = false)
 {
     public const double MinCurve = 0.5;
     public const double MaxCurve = 2.0;
@@ -27,8 +28,8 @@ public readonly record struct Calibration(int Min, int Max, int DeadZonePercent 
     /// <summary>True when the end dead zone follows the start one.</summary>
     public bool DeadZonesLinked => DeadZoneEndPercent is null;
 
-    /// <summary>True when anything differs from the plain full range: a measured range, a dead zone or a curve.</summary>
-    public bool IsCustomized => IsValid && (Min != KnobMath.RawMin || Max != KnobMath.RawMax
+    /// <summary>True when the knob was swept, or anything differs from the plain full range: a range, a dead zone or a curve.</summary>
+    public bool IsCustomized => IsValid && (Measured || Min != KnobMath.RawMin || Max != KnobMath.RawMax
         || DeadZonePercent > 0 || EndDeadZone > 0 || Math.Abs(Curve - 1.0) > 0.005);
 
     /// <summary>Returns a copy with all values kept inside their allowed ranges.</summary>
@@ -94,4 +95,13 @@ public sealed class CalibrationRecorder
     }
 
     public Calibration Result() => new(Min, Max);
+
+    /// <summary>How close to 0 or 100 counts as "an end": real pots often stop a little short.</summary>
+    public const int EndZone = 20;
+
+    /// <summary>True once the sweep has been near the bottom and near the top.</summary>
+    public bool ReachedBothEnds => HasSamples && Min <= EndZone && Max >= KnobMath.RawMax - EndZone;
+
+    /// <summary>True when the knob is at the lowest or highest point the sweep has seen.</summary>
+    public bool IsAtAnEnd(int raw) => HasSamples && (raw <= Min + 2 || raw >= Max - 2);
 }
