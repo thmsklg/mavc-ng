@@ -313,25 +313,26 @@
                                         </ListBox.ItemContainerStyle>
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
-                                                <Border x:Name="Row" CornerRadius="8" Padding="12,9,8,9" SnapsToDevicePixels="True" Background="Transparent" BorderBrush="{DynamicResource BrushTrack}" BorderThickness="1">
+                                                <!-- A target: the label centred, a status edge on the left (green: running, red: not),
+                                                     and a remove button that appears on hover without moving the label. -->
+                                                <Border x:Name="Row" CornerRadius="8" Height="36" SnapsToDevicePixels="True" Background="Transparent" BorderBrush="{DynamicResource BrushTrack}" BorderThickness="1">
                                                     <Grid>
-                                                        <Ellipse Width="8" Height="8" HorizontalAlignment="Left" VerticalAlignment="Center" >
-                                                            <Ellipse.Fill>
+                                                        <Border Width="4" CornerRadius="7,0,0,7" HorizontalAlignment="Left">
+                                                            <Border.Background>
                                                                 <MultiBinding Converter="{StaticResource PresenceBrush}">
-                                                                    <Binding /> 
+                                                                    <Binding />
                                                                     <Binding Path="DataContext.OnlineTick" RelativeSource="{RelativeSource AncestorType=ListBox}" />
                                                                 </MultiBinding>
-                                                            </Ellipse.Fill>
-                                                        </Ellipse>
-                                                    <DockPanel LastChildFill="True" Margin="16,0,0,0">
-                                                        <Button x:Name="RemoveBtn" Visibility="Hidden" DockPanel.Dock="Right" Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10"
-                                                                Width="22" Height="22" MinWidth="0" MinHeight="0" Padding="0" Margin="8,0,0,0"
+                                                            </Border.Background>
+                                                        </Border>
+                                                        <TextBlock Text="{Binding}" Margin="26,0,26,1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                   TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                        <Button x:Name="RemoveBtn" Visibility="Hidden" HorizontalAlignment="Right" Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                                                                Width="22" Height="22" MinWidth="0" MinHeight="0" Padding="0" Margin="0,0,4,0"
                                                                 Background="Transparent" BorderThickness="0" Foreground="{DynamicResource BrushMuted}"
                                                                 ToolTip="Remove this target from the knob"
                                                                 Command="{Binding DataContext.RemoveTargetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                                 CommandParameter="{Binding}" />
-                                                        <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                                    </DockPanel>
                                                     </Grid>
                                                 </Border>
                                             <DataTemplate.Triggers>
@@ -574,9 +575,9 @@
                                 <TextBlock Text="Microphone" Style="{StaticResource SettingsHeading}" />
                                 <TextBlock Text="Give a knob the Microphone target to control your default recording device. Turning it to 0 mutes you."
                                            Style="{StaticResource Hint}" />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Halfway is normal; the upper half adds gain, up to 200 %"
+                                <ToggleButton Style="{StaticResource Switch}" Content="Halfway is 100 %; the upper half adds gain, up to 200 %"
                                               IsChecked="{Binding MicrophoneGain}" HorizontalAlignment="Left"
-                                              ToolTip="Off: the knob sets the microphone's Windows volume from 0 to 100 %." />
+                                              ToolTip="Off: the whole knob is the microphone's Windows volume, 0 to 100 %." />
                                 <TextBlock Text="{Binding MicrophoneText}" Style="{StaticResource Hint}" Margin="0,8,0,12" />
 
                                 <TextBlock Text="Add an app" Style="{StaticResource SettingsHeading}" />

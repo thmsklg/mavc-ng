@@ -1,41 +1,28 @@
 namespace MavcNg.Core.Knobs;
 
 /// <summary>
-/// How a knob drives a microphone when gain is on. Halfway is normal (0 dB, the microphone's own level):
+/// How a knob drives a microphone when gain is on. Halfway is the microphone at 100 % in Windows:
 ///   0           mutes the microphone,
-///   0 .. 50 %   goes from quiet to normal (0 .. 100 % of the normal signal),
-///   50 .. 100 % adds gain on top, up to 200 % of the normal signal (+6 dB).
-/// Windows only offers the gain a microphone's driver allows. Each value is kept inside the device's own
-/// dB range, so a microphone that cannot go above normal simply stays at normal in the upper half.
+///   0 .. 50 %   is the Windows volume 0 .. 100 %,
+///   50 .. 100 % keeps Windows at 100 % and adds gain on top, up to 200 % of the signal (+6 dB).
+/// Windows itself cannot go above 100 %, so the gain needs a processing stage on the microphone
+/// (Equalizer APO). Without one, the upper half stays at 100 %.
 /// </summary>
 public static class MicrophoneCurve
 {
-    /// <summary>The most the upper half adds: 200 % of the normal signal.</summary>
+    /// <summary>The most the upper half adds: 200 % of the signal.</summary>
     public static readonly double MaxGainDb = 20 * Math.Log10(2);   // +6.02 dB
 
-    /// <summary>
-    /// The level in dB for a knob position (0..1), inside the device's range <paramref name="minDb"/>..<paramref name="maxDb"/>.
-    /// Returns null at 0, which means mute.
-    /// </summary>
-    public static double? TargetDb(double knob, double minDb, double maxDb)
+    /// <summary>What a knob position (0..1) asks of the microphone.</summary>
+    public readonly record struct Setting(bool Mute, double WindowsVolume, double GainDb);
+
+    public static Setting Map(double knob)
     {
         knob = Math.Clamp(knob, 0, 1);
-        if (knob <= 0.005) return null;
-
-        double normal = Math.Clamp(0, minDb, maxDb);
-        if (knob <= 0.5)
-        {
-            // Lower half: the share of the normal signal, as an amplitude (25 % of the knob = half the signal).
-            double share = knob / 0.5;
-            return Math.Clamp(20 * Math.Log10(share), minDb, normal);
-        }
-
-        // Upper half: from the normal signal up to twice the signal.
+        if (knob <= 0.005) return new Setting(true, 0, 0);
+        if (knob <= 0.5) return new Setting(false, knob / 0.5, 0);
+        // Upper half: from 100 % to twice the signal, even in loudness steps along the way.
         double factor = 1 + (knob - 0.5) / 0.5;
-        return Math.Clamp(20 * Math.Log10(factor), normal, Math.Max(normal, Math.Min(maxDb, MaxGainDb)));
+        return new Setting(false, 1, 20 * Math.Log10(factor));
     }
-
-    /// <summary>The most gain above normal this device allows within the curve, in dB (0 when it has none).</summary>
-    public static double AvailableGainDb(double minDb, double maxDb) =>
-        Math.Max(0, Math.Min(maxDb, MaxGainDb) - Math.Clamp(0, minDb, maxDb));
 }

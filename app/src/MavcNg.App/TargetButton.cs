@@ -24,15 +24,29 @@ public sealed class TargetButton : Button
         if (DataContext is ITargetHolder) Dropdown.Show(this, BuildRows, searchable: true);
     }
 
+    private static readonly (string Label, Func<KnobTarget, bool> Belongs)[] Groups =
+    {
+        ("Functions", t => t.Kind is TargetKind.Focused or TargetKind.OtherApps),
+        ("Input", t => t.Kind is TargetKind.Microphone),
+        ("Output", t => t.Kind is TargetKind.Master),
+        ("Apps", t => t.Kind is TargetKind.Application),
+    };
+
     private IEnumerable<DropdownRow> BuildRows()
     {
         var rows = new List<DropdownRow>();
         if (DataContext is not ITargetHolder knob) return rows;
-        foreach (KnobTarget option in knob.Options)
+        // Grouped under small labels: functions, input, output, then the apps.
+        foreach ((string label, Func<KnobTarget, bool> belongs) in Groups)
         {
-            KnobTarget choice = option;
-            if (knob.Chosen.Contains(choice)) continue;
-            rows.Add(new DropdownRow(choice.ToString(), false, null, () => knob.ToggleTarget(choice)));
+            var group = knob.Options.Where(o => belongs(o) && !knob.Chosen.Contains(o)).ToList();
+            if (group.Count == 0) continue;
+            rows.Add(DropdownRow.Header(label));
+            foreach (KnobTarget option in group)
+            {
+                KnobTarget choice = option;
+                rows.Add(new DropdownRow(choice.ToString(), false, null, () => knob.ToggleTarget(choice)));
+            }
         }
 
         // Apps that started playing sound after MAVC-NG opened only show up after a refresh.

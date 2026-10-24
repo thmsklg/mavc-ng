@@ -607,14 +607,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         get
         {
             if (_mixer.MicrophoneInfo() is not { } mic) return "No recording device found.";
-            double gain = MavcNg.Core.Knobs.MicrophoneCurve.AvailableGainDb(mic.MinDb, mic.MaxDb);
-            string range = $"Its driver allows {mic.MinDb:0.#} to {mic.MaxDb:+0.#;-0.#;0} dB.";
-            if (!_micGain) return $"{mic.Name}. {range}";
-            return gain >= MavcNg.Core.Knobs.MicrophoneCurve.MaxGainDb - 0.05
-                ? $"{mic.Name}: the upper half reaches 200 %. {range}"
-                : gain > 0.05
-                    ? $"{mic.Name}: the upper half reaches {Math.Pow(10, gain / 20) * 100:0} %, the most its driver allows. {range}"
-                    : $"{mic.Name} cannot go above normal, so the upper half stays at normal. {range}";
+            if (!_micGain) return $"{mic.Name}: the whole knob is its Windows volume, 0 to 100 %.";
+            if (mic.ApoOnMic)
+                return $"{mic.Name}: the upper half adds up to 200 % through Equalizer APO.";
+            return mic.ApoInstalled
+                ? $"{mic.Name}: Windows cannot go above 100 %, so the upper half stays at 100 % for now. For the extra gain, " +
+                  "open Equalizer APO's Configurator, tick this microphone under Capture devices, and restart Windows."
+                : $"{mic.Name}: Windows cannot go above 100 %, so the upper half stays at 100 %. " +
+                  "For the extra gain, install Equalizer APO and enable it on this microphone.";
         }
     }
 

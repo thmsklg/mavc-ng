@@ -14,10 +14,15 @@ using ScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility;
 
 namespace MavcNg.App;
 
-/// <summary>One line of a dropdown. A row with no Pick is a separator line.</summary>
+/// <summary>One line of a dropdown. A row with no Pick is a separator line, or a group label when it has text.</summary>
 public sealed record DropdownRow(string Text, bool Checked, Brush? Swatch, Action? Pick, bool KeepOpen = false)
 {
     public static DropdownRow Separator { get; } = new(string.Empty, false, null, null);
+
+    /// <summary>A small label above a group of rows, such as "Input".</summary>
+    public static DropdownRow Header(string text) => new(text, false, null, null);
+
+    public bool IsHeader => Pick is null && Text.Length > 0;
 }
 
 /// <summary>
@@ -103,13 +108,17 @@ public static class Dropdown
         if (_open is { IsOpen: true }) FillRows();
     }
 
-    /// <summary>The rows that match the search text. Separators and rows that keep the menu open always stay.</summary>
+    /// <summary>
+    /// The rows that match the search text. Separators and rows that keep the menu open always stay;
+    /// a group label stays only while its group still has a row.
+    /// </summary>
     private static IEnumerable<DropdownRow> VisibleRows()
     {
         if (_build is null) return Array.Empty<DropdownRow>();
         string filter = _search?.Text.Trim() ?? "";
-        if (filter.Length == 0) return _build();
-        return _build().Where(r => r.Pick is null || r.KeepOpen || r.Text.Contains(filter, StringComparison.OrdinalIgnoreCase));
+        var rows = _build().Where(r => r.Pick is null || r.KeepOpen || filter.Length == 0
+            || r.Text.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
+        return rows.Where((r, i) => !r.IsHeader || (i + 1 < rows.Count && rows[i + 1].Pick is not null && !rows[i + 1].KeepOpen));
     }
 
     private static void FillRows()
@@ -117,8 +126,18 @@ public static class Dropdown
         if (_rows is null) return;
         _rows.Children.Clear();
         foreach (DropdownRow row in VisibleRows())
-            _rows.Children.Add(row.Pick is null ? Line() : Entry(row));
+            _rows.Children.Add(row.IsHeader ? Header(row.Text) : row.Pick is null ? Line() : Entry(row));
     }
+
+    /// <summary>A group label: small, grey capitals, like the cards' captions.</summary>
+    private static TextBlock Header(string text) => new()
+    {
+        Text = text.ToUpperInvariant(),
+        FontSize = 10.5,
+        FontWeight = FontWeights.SemiBold,
+        Margin = new Thickness(12, 8, 12, 3),
+        Foreground = (Brush)System.Windows.Application.Current.Resources["BrushMuted"],
+    };
 
     private static void PickFirst()
     {

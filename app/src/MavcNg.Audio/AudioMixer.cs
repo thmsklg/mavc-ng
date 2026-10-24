@@ -45,7 +45,7 @@ public sealed class AudioMixer : IDisposable
                 try
                 {
                     using var mic = _enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
-                    ApplyMicrophone(mic.AudioEndpointVolume, level);
+                    ApplyMicrophone(mic, level);
                     return 1;
                 }
                 catch (COMException)
@@ -59,39 +59,38 @@ public sealed class AudioMixer : IDisposable
     }
 
     /// <summary>
-    /// When true, a knob on the microphone has halfway as normal and adds gain above it (see MicrophoneCurve).
-    /// When false, the knob sets the microphone's Windows volume, 0..100 %. Either way, 0 mutes it.
+    /// When true, a knob on the microphone is Windows 0..100 % in its lower half and adds gain above 100 % in its
+    /// upper half (see MicrophoneCurve). When false, the whole knob is the Windows volume 0..100 %. Either way 0 mutes.
     /// </summary>
     public bool MicrophoneGain { get; set; } = true;
 
-    private void ApplyMicrophone(AudioEndpointVolume volume, float level)
+    private void ApplyMicrophone(MMDevice mic, float level)
     {
-        if (level <= 0.005f)
+        var volume = mic.AudioEndpointVolume;
+        if (!MicrophoneGain)
         {
-            volume.Mute = true;
+            if (level <= 0.005f) { volume.Mute = true; return; }
+            volume.MasterVolumeLevelScalar = level;
+            if (volume.Mute) volume.Mute = false;
             return;
         }
-        if (MicrophoneGain)
-        {
-            var range = volume.VolumeRange;
-            double db = MicrophoneCurve.TargetDb(level, range.MinDecibels, range.MaxDecibels) ?? range.MinDecibels;
-            volume.MasterVolumeLevel = (float)db;
-        }
-        else
-        {
-            volume.MasterVolumeLevelScalar = level;
-        }
+
+        MicrophoneCurve.Setting s = MicrophoneCurve.Map(level);
+        if (s.Mute) { volume.Mute = true; return; }
+        volume.MasterVolumeLevelScalar = (float)s.WindowsVolume;
         if (volume.Mute) volume.Mute = false;
+        // Above 100 %: Equalizer APO's preamp, when it processes this microphone.
+        if (EqualizerApoGain.IsActiveOn(mic.ID))
+            EqualizerApoGain.SetGain(mic.ID, s.GainDb);
     }
 
-    /// <summary>The default recording device's name and dB range, or null when there is none.</summary>
-    public (string Name, double MinDb, double MaxDb)? MicrophoneInfo()
+    /// <summary>The default recording device: its name, and whether Equalizer APO can add gain on it.</summary>
+    public (string Name, bool ApoInstalled, bool ApoOnMic)? MicrophoneInfo()
     {
         try
         {
             using var mic = _enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
-            var range = mic.AudioEndpointVolume.VolumeRange;
-            return (mic.FriendlyName, range.MinDecibels, range.MaxDecibels);
+            return (mic.FriendlyName, EqualizerApoGain.ConfigFolder() is not null, EqualizerApoGain.IsActiveOn(mic.ID));
         }
         catch (COMException)
         {
