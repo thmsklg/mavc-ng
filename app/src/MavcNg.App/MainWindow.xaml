@@ -422,14 +422,15 @@
                      board connects. Both turn white when connected, grey when not. The dot option replaces the drawing. -->
                 <StackPanel Grid.Row="0" Margin="5,4,5,0">
                 <!-- Expand or collapse the sidebar: the classic pane icon, at the very top -->
-                <Button Click="Sidebar_Click" AutomationProperties.Name="Sidebar" Margin="0,0,0,4">
+                <Button Click="Sidebar_Click" AutomationProperties.Name="Sidebar" Margin="0,0,0,8">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource SideButton}">
-                            <Setter Property="Content" Value="&#xE8A0;" />
+                            <!-- The arrow points where the click takes the sidebar: right to expand, left to collapse -->
+                            <Setter Property="Content" Value="&#xE89F;" />
                             <Setter Property="ToolTip" Value="Show the names next to the icons" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding SidebarExpanded}" Value="True">
-                                    <Setter Property="Content" Value="&#xE89F;" />
+                                    <Setter Property="Content" Value="&#xE8A0;" />
                                     <Setter Property="Tag" Value="Collapse" />
                                     <Setter Property="ToolTip" Value="Show icons only" />
                                 </DataTrigger>
@@ -457,8 +458,8 @@
                             </Ellipse.Style>
                         </Ellipse>
 
-                        <Canvas x:Name="UsbIcon" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0">
-                            <!-- Sits low in its square and is clipped 4 px below its top, so it is centred between the window top and the next icon -->
+                        <Canvas x:Name="UsbIcon" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <!-- Centred in its square like the other icons; clipped 4 px below its top, where the plug comes in from -->
                             <Canvas.Clip>
                                 <RectangleGeometry Rect="0,4,24,20" />
                             </Canvas.Clip>
