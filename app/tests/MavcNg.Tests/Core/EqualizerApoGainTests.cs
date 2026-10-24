@@ -19,7 +19,7 @@ public class EqualizerApoGainTests
     {
         string block = EqualizerApoGain.ConfigBlock(EndpointId);
         Assert.Contains("Device: {02163f84-f121-4428-a6a7-d511acac84a0}", block);
-        Assert.Contains($"Include: {EqualizerApoGain.GainFile}", block);
+        Assert.Contains("Include: mavc-ng-mic-02163f84.txt", block);
         // Back to all devices afterwards, so lines the user adds below keep their meaning.
         Assert.EndsWith("Device: all\r\n", block);
     }

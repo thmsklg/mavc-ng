@@ -27,7 +27,8 @@ public partial class MainWindow : Window
             if (!_viewModel.ShowOverlay) return;
             _overlay.ShowLevel(e.Knob + 1, e.Level, _viewModel.OverlayX, _viewModel.OverlayY, _viewModel.OverlayStyle, _viewModel.OverlayHideSeconds,
                 _viewModel.OverlayNeedle, _viewModel.OverlayNumber, _viewModel.OverlayIndicator, _viewModel.OverlayBackground,
-                _viewModel.OverlayClickable, _viewModel.OverlayScale / 100.0, _viewModel.OverlayOpacity, _viewModel.OverlayName);
+                _viewModel.OverlayClickable, _viewModel.OverlayScale / 100.0, _viewModel.OverlayOpacity, _viewModel.OverlayName,
+                e.Knob < _viewModel.Knobs.Count ? _viewModel.Knobs[e.Knob].LongTitle : null);
         };
 
         _viewModel.PropertyChanged += OnViewModelChanged;
@@ -98,7 +99,8 @@ public partial class MainWindow : Window
         if (_viewModel.Knobs.Count == 0) return;
         _overlay.ShowLevel(1, _viewModel.Knobs[0].Level, _viewModel.OverlayX, _viewModel.OverlayY, _viewModel.OverlayStyle, 1.0,
             _viewModel.OverlayNeedle, _viewModel.OverlayNumber, _viewModel.OverlayIndicator, _viewModel.OverlayBackground,
-            _viewModel.OverlayClickable, _viewModel.OverlayScale / 100.0, _viewModel.OverlayOpacity, _viewModel.OverlayName);
+            _viewModel.OverlayClickable, _viewModel.OverlayScale / 100.0, _viewModel.OverlayOpacity, _viewModel.OverlayName,
+            _viewModel.Knobs[0].LongTitle);
     }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
@@ -330,10 +332,28 @@ foreach (NavItem item in SettingsItems) item.IsSelected = item.Tag == name;
         e.Handled = true;
     }
 
+    /// <summary>
+    /// The blacklist picker: every known app that is not on the blacklist yet, searchable. A typed name that is not
+    /// in the list can be added too, for apps that have not played sound yet.
+    /// </summary>
     private void AddBlacklist_Click(object sender, RoutedEventArgs e)
     {
-        _viewModel.AddHidden(NewBlacklistBox.Text);
-        NewBlacklistBox.Clear();
+        if (Dropdown.ConsumeClosingPress() || sender is not FrameworkElement button) return;
+        Dropdown.Show(button, () =>
+        {
+            var hidden = new HashSet<string>(_viewModel.HiddenNames, StringComparer.OrdinalIgnoreCase);
+            var apps = _viewModel.Targets.Where(t => t.Kind == MavcNg.Core.Knobs.TargetKind.Application && !hidden.Contains(t.Name))
+                .Select(t => t.Name).ToList();
+            var rows = new List<DropdownRow> { DropdownRow.Header("Apps") };
+            rows.AddRange(apps.Select(name => new DropdownRow(name, false, null, () => _viewModel.AddHidden(name))));
+            string typed = Dropdown.SearchText;
+            if (typed.Length > 0 && !apps.Contains(typed, StringComparer.OrdinalIgnoreCase) && !hidden.Contains(typed))
+            {
+                rows.Add(DropdownRow.Separator);
+                rows.Add(new DropdownRow($"Add “{typed}”", false, null, () => _viewModel.AddHidden(typed)));
+            }
+            return rows;
+        }, searchable: true);
     }
 
     /// <summary>Opens a link from the settings in the default browser.</summary>

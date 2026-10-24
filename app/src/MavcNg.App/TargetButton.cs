@@ -27,7 +27,7 @@ public sealed class TargetButton : Button
     private static readonly (string Label, Func<KnobTarget, bool> Belongs)[] Groups =
     {
         ("Functions", t => t.Kind is TargetKind.Focused or TargetKind.OtherApps),
-        ("Input", t => t.Kind is TargetKind.Microphone),
+        ("Input", t => t.Kind is TargetKind.Microphone or TargetKind.AllMicrophones),
         ("Output", t => t.Kind is TargetKind.Master),
         ("Apps", t => t.Kind is TargetKind.Application),
     };

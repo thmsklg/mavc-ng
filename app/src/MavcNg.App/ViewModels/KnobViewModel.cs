@@ -25,6 +25,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
         Options = options;
         RemoveTargetCommand = new MavcNg.App.Helpers.RelayCommand<KnobTarget>(t => { if (t is not null) RemoveTarget(t); });
         _reverse = settings.Reverse;
+        _name = settings.Name?.Trim() ?? "";
         foreach (var t in settings.ResolvedTargets) _chosen.Add(t);
         _calibration = settings.Calibration;
     }
@@ -41,7 +42,26 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     /// <summary>The shared list of targets. Every card points at the same list.</summary>
     public ObservableCollection<KnobTarget> Options { get; }
 
-    public string Title => $"Knob {Index + 1}";
+    private string _name = "";
+
+    /// <summary>The name the user gave this knob, or empty.</summary>
+    public string Name
+    {
+        get => _name;
+        set => SetField(ref _name, (value ?? "").Trim(), nameof(Name), nameof(Title), nameof(LongTitle));
+    }
+
+    /// <summary>The knob's number, which never changes: "#1".</summary>
+    public string IndexText => $"#{Index + 1}";
+
+    /// <summary>The name shown when none is given: "Knob 1".</summary>
+    public string DefaultName => $"Knob {Index + 1}";
+
+    /// <summary>The name, or "Knob 1" when none is given.</summary>
+    public string Title => _name.Length > 0 ? _name : DefaultName;
+
+    /// <summary>Number and name together, for lists and the overlay: "#1 Game", or "Knob 1".</summary>
+    public string LongTitle => _name.Length > 0 ? $"{IndexText} {_name}" : DefaultName;
 
     /// <summary>True when this knob controls something. Drives the highlight on its card.</summary>
     public bool IsAssigned => _chosen.Count > 0;
@@ -238,6 +258,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     public void ApplyTo(KnobSettings settings)
     {
         settings.Reverse = Reverse;
+        settings.Name = _name;
         settings.SetTargets(_chosen.ToList());
         settings.Calibration = Calibration;
     }

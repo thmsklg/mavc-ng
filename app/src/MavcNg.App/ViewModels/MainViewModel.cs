@@ -773,7 +773,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             // Only the knob's settings count as unsaved changes. Live readings, the level, and the running-app dots do not.
             knob.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName is nameof(KnobViewModel.Reverse) or nameof(KnobViewModel.Calibration)
+                if (e.PropertyName is nameof(KnobViewModel.Reverse) or nameof(KnobViewModel.Calibration) or nameof(KnobViewModel.Name)
                     or nameof(KnobViewModel.ChosenText) or nameof(KnobViewModel.IsAssigned))
                     MarkDirty();
             };
@@ -881,8 +881,16 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
 
-        var list = new List<KnobTarget> { KnobTarget.None, KnobTarget.Master, KnobTarget.Microphone, KnobTarget.Focused, KnobTarget.OtherApps };
+        var list = new List<KnobTarget> { KnobTarget.None, KnobTarget.Master, KnobTarget.AllMicrophones, KnobTarget.Microphone };
+        // Each microphone by name, plus any chosen one that is unplugged right now, so it stays listed.
+        var mics = _mixer.ListMicrophones()
+            .Concat(Knobs.SelectMany(k => k.Chosen).Where(t => t.Kind == TargetKind.Microphone && t.Name.Length > 0).Select(t => t.Name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
+        list.AddRange(mics.Select(KnobTarget.ForMicrophone));
+        list.AddRange(new[] { KnobTarget.Focused, KnobTarget.OtherApps });
         list.AddRange(names.Select(KnobTarget.ForApplication));
+        AppPresence.Microphones = new HashSet<string>(_mixer.ListMicrophones(), StringComparer.OrdinalIgnoreCase);
 
         // Update in place, so existing ComboBox selections keep working.
         for (int i = Targets.Count - 1; i >= 0; i--)
@@ -1144,6 +1152,42 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         StatusText = $"Saved to {_configPath}";
     }
 
+    /// <summary>True when the knob cards are stacked as rows instead of side by side.</summary>
+    public bool RowsLayout => _config.CardLayout == "rows";
+
+    public ICommand ToggleLayoutCommand => _toggleLayout ??= new RelayCommand(ToggleLayout);
+    private ICommand? _toggleLayout;
+
+    /// <summary>
+    /// Switches between columns and rows. A view choice like this is saved straight away, but on its own:
+    /// other changes that are not saved yet stay unsaved.
+    /// </summary>
+    private void ToggleLayout()
+    {
+        _config.CardLayout = RowsLayout ? "columns" : "rows";
+        try
+        {
+            AppConfig saved = AppConfig.FromJson(_savedJson);
+            saved.CardLayout = _config.CardLayout;
+            saved.Save(_configPath);
+            if (Dirty)
+            {
+                _savedJson = saved.ToJson();
+            }
+            else
+            {
+                _savedJson = StateJson();
+                _lastState = _savedJson;
+            }
+        }
+        catch (Exception)
+        {
+            // could not write the file: the layout still changes now and is saved with the next save
+        }
+        Changed(nameof(RowsLayout));
+        Dirty = StateJson() != _savedJson;
+    }
+
     /// <summary>Copies everything the user can change into the config, without saving it.</summary>
     private void WriteToConfig()
     {
@@ -1206,7 +1250,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovOpacity = _config.OverlayOpacity;
         Changed(nameof(OverlayOpacity));
         Changed(nameof(OverlayNeedle));
-        Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(MicrophoneGain), nameof(MicrophoneText));
+        Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(MicrophoneGain), nameof(MicrophoneText), nameof(RowsLayout));
         Changed(nameof(OverlayBackground));
         Changed(nameof(KnobCount));
         Changed(nameof(OverlaySize));

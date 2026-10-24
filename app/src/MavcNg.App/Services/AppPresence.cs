@@ -14,8 +14,16 @@ public static class AppPresence
 {
     public static HashSet<string> Running { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    public static bool IsRunning(KnobTarget target) =>
-        target.Kind != TargetKind.Application || Running.Contains(target.Name);
+    /// <summary>The recording devices plugged in right now, by name.</summary>
+    public static HashSet<string> Microphones { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>An app is "running" while it has an audio session; a named microphone while it is plugged in.</summary>
+    public static bool IsRunning(KnobTarget target) => target.Kind switch
+    {
+        TargetKind.Application => Running.Contains(target.Name),
+        TargetKind.Microphone when target.Name.Length > 0 => Microphones.Contains(target.Name),
+        _ => true,
+    };
 }
 
 /// <summary>Green for a target that is running, red for an app that is not. Refreshed with the presence table.</summary>

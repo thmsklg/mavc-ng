@@ -53,6 +53,9 @@ public static class Dropdown
     private static TextBox? _search;
     private static StackPanel? _rows;
 
+    /// <summary>What is typed in the open dropdown's search box, or empty.</summary>
+    public static string SearchText => _search?.Text.Trim() ?? "";
+
     /// <summary>
     /// Opens the dropdown under owner. build is called now and again whenever Rebuild runs.
     /// With searchable, a search box at the top filters the rows as you type; Enter picks the first match.

@@ -67,6 +67,21 @@ public class KnobCountTests
     }
 
     [Fact]
+    public void NamedAndAllMicrophonesSurviveSaveAndLoad()
+    {
+        var source = new AppConfig();
+        source.Knobs[4].SetTargets(new[] { KnobTarget.ForMicrophone("External Mic (Razer Seiren Mini)"), KnobTarget.AllMicrophones });
+        source.Knobs[4].Name = "Voice";
+
+        AppConfig loaded = AppConfig.FromJson(source.ToJson());
+
+        Assert.Equal(new[] { KnobTarget.ForMicrophone("External Mic (Razer Seiren Mini)"), KnobTarget.AllMicrophones }, loaded.Knobs[4].ResolvedTargets);
+        Assert.Equal("Voice", loaded.Knobs[4].Name);
+        Assert.Equal("Default microphone", KnobTarget.Microphone.ToString());
+        Assert.Equal("External Mic (Razer Seiren Mini)", KnobTarget.ForMicrophone("External Mic (Razer Seiren Mini)").ToString());
+    }
+
+    [Fact]
     public void MicrophoneTargetSurvivesSaveAndLoad()
     {
         var source = new AppConfig();
@@ -75,6 +90,6 @@ public class KnobCountTests
         AppConfig loaded = AppConfig.FromJson(source.ToJson());
 
         Assert.Equal(new[] { KnobTarget.Microphone, KnobTarget.ForApplication("System sounds") }, loaded.Knobs[1].ResolvedTargets);
-        Assert.Equal("Microphone", KnobTarget.Microphone.ToString());
+        Assert.Equal("Default microphone", KnobTarget.Microphone.ToString());
     }
 }

@@ -81,7 +81,7 @@ public partial class OverlayWindow : Window
     /// <summary>Shows a knob level at the chosen position (x and y 0..100) and style, and hides again after the delay.</summary>
     public void ShowLevel(int knobNumber, int level, double x, double y, string style, double hideSeconds,
         bool needle = false, bool number = true, bool indicator = true, bool background = true, bool clickable = false,
-        double scale = 0.6, double opacity = 0.6, bool name = true)
+        double scale = 0.6, double opacity = 0.6, bool name = true, string? title = null)
     {
         if (style == "percent") style = "both";   // the old number-only style now always has its bar
         Clickable = clickable;
@@ -89,7 +89,7 @@ public partial class OverlayWindow : Window
         ApplyStyle(style, number, name);
         ApplyParts(needle, indicator, background, scale, opacity);
 
-        TitleText.Text = $"Knob {knobNumber}";
+        TitleText.Text = title ?? $"Knob {knobNumber}";   // "#2 Discord" when the knob has a name
         DialName.Text = $"{knobNumber}";   // the arc's gap is narrow: the number alone reads well there
         BarPercentText.Text = $"{level}%";
         LevelText.Text = $"{level}%";

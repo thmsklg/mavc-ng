@@ -41,7 +41,7 @@ public sealed class AudioMixer : IDisposable
                 var taken = claimed ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 return SetSessions(name => !taken.Contains(name), level);
 
-            case TargetKind.Microphone:
+            case TargetKind.Microphone when target.Name.Length == 0:
                 try
                 {
                     using var mic = _enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
@@ -52,6 +52,12 @@ public sealed class AudioMixer : IDisposable
                 {
                     return 0; // no recording device
                 }
+
+            case TargetKind.Microphone:
+                return ApplyMicrophones(name => string.Equals(name, target.Name, StringComparison.OrdinalIgnoreCase), level);
+
+            case TargetKind.AllMicrophones:
+                return ApplyMicrophones(_ => true, level);
 
             default:
                 return 0;
@@ -82,6 +88,37 @@ public sealed class AudioMixer : IDisposable
         // Above 100 %: Equalizer APO's preamp, when it processes this microphone.
         if (EqualizerApoGain.IsActiveOn(mic.ID))
             EqualizerApoGain.SetGain(mic.ID, s.GainDb);
+    }
+
+    /// <summary>Sets every plugged-in recording device whose name matches. Returns how many were changed.</summary>
+    private int ApplyMicrophones(Func<string, bool> matches, float level)
+    {
+        int changed = 0;
+        foreach (MMDevice mic in _enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
+        {
+            using (mic)
+            {
+                if (!matches(mic.FriendlyName)) continue;
+                try { ApplyMicrophone(mic, level); changed++; }
+                catch (COMException) { /* the device went away meanwhile */ }
+            }
+        }
+        return changed;
+    }
+
+    /// <summary>The names of the recording devices that are plugged in right now.</summary>
+    public IReadOnlyList<string> ListMicrophones()
+    {
+        var names = new List<string>();
+        try
+        {
+            foreach (MMDevice mic in _enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
+                using (mic) names.Add(mic.FriendlyName);
+        }
+        catch (COMException)
+        {
+        }
+        return names;
     }
 
     /// <summary>The default recording device: its name, and whether Equalizer APO can add gain on it.</summary>

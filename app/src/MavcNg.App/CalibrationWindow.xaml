@@ -67,7 +67,7 @@
                                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed" />
                                 </Grid>
                                 <StackPanel>
-                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding LongTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding CalibrationBadge}" Style="{StaticResource Muted}" FontSize="11" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </DockPanel>

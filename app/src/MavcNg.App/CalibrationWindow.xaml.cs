@@ -149,7 +149,7 @@ public partial class CalibrationWindow : Window
     {
         if (_knob is null) return;
 
-        HeadingText.Text = _knob.Title;
+        HeadingText.Text = _knob.LongTitle;
         bool recording = _knob.IsRecording;
         StepText.Text = recording
             ? "Turn the knob slowly from its physical minimum to its maximum. Then press Stop."

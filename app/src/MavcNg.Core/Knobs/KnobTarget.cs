@@ -18,8 +18,11 @@ public enum TargetKind
     /// <summary>Every app that no other knob controls.</summary>
     OtherApps,
 
-    /// <summary>The volume of the default recording device, such as a headset microphone.</summary>
+    /// <summary>A recording device: the default one when Name is empty, otherwise the device with that name.</summary>
     Microphone,
+
+    /// <summary>Every recording device at once.</summary>
+    AllMicrophones,
 }
 
 /// <summary>An assignment of a knob to an audio target.</summary>
@@ -33,7 +36,13 @@ public sealed record KnobTarget(TargetKind Kind, string Name = "")
 
     public static KnobTarget OtherApps { get; } = new(TargetKind.OtherApps);
 
+    /// <summary>The default recording device, whichever it is.</summary>
     public static KnobTarget Microphone { get; } = new(TargetKind.Microphone);
+
+    public static KnobTarget AllMicrophones { get; } = new(TargetKind.AllMicrophones);
+
+    /// <summary>One recording device, by the name Windows shows for it.</summary>
+    public static KnobTarget ForMicrophone(string deviceName) => new(TargetKind.Microphone, deviceName);
 
     public static KnobTarget ForApplication(string processName) =>
         new(TargetKind.Application, processName);
@@ -44,7 +53,8 @@ public sealed record KnobTarget(TargetKind Kind, string Name = "")
         TargetKind.Application => Name,
         TargetKind.Focused => "Focused app",
         TargetKind.OtherApps => "Other apps",
-        TargetKind.Microphone => "Microphone",
+        TargetKind.Microphone => Name.Length == 0 ? "Default microphone" : Name,
+        TargetKind.AllMicrophones => "All microphones",
         _ => "(unassigned)",
     };
 }

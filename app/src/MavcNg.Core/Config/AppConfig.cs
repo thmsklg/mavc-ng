@@ -18,14 +18,15 @@ public sealed class TargetEntry
         TargetKind.Application => KnobTarget.ForApplication(Name),
         TargetKind.Focused => KnobTarget.Focused,
         TargetKind.OtherApps => KnobTarget.OtherApps,
-        TargetKind.Microphone => KnobTarget.Microphone,
+        TargetKind.Microphone => Name.Length == 0 ? KnobTarget.Microphone : KnobTarget.ForMicrophone(Name),
+        TargetKind.AllMicrophones => KnobTarget.AllMicrophones,
         _ => KnobTarget.None,
     };
 
     public static TargetEntry From(KnobTarget t) => new()
     {
         Kind = t.Kind,
-        Name = t.Kind == TargetKind.Application ? t.Name : "",
+        Name = t.Kind is TargetKind.Application or TargetKind.Microphone ? t.Name : "",
     };
 }
 
@@ -41,6 +42,9 @@ public sealed class KnobSettings
     public string TargetName { get; set; } = "";
 
     public bool Reverse { get; set; }
+
+    /// <summary>The name the user gave this knob, or empty for "Knob 1" and so on.</summary>
+    public string Name { get; set; } = "";
 
     /// <summary>Measured physical range. Defaults to the full scale, which means "not calibrated".</summary>
     public int CalibrationMin { get; set; } = 0;
@@ -178,6 +182,9 @@ public sealed class AppConfig
     /// microphone allows it). Off: the knob sets the Windows volume 0..100 %. Either way 0 mutes the microphone.
     /// </summary>
     public bool MicrophoneGain { get; set; } = true;
+
+    /// <summary>How the knob cards are laid out: "columns" (side by side) or "rows" (stacked).</summary>
+    public string CardLayout { get; set; } = "columns";
 
     /// <summary>Process names to hide from the target lists.</summary>
     public List<string> HiddenApps { get; set; } = new();
