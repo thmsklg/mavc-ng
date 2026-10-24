@@ -69,6 +69,7 @@ public partial class App : System.Windows.Application
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+        SmoothScroll.Register();
 
         // --config <file> uses another config file, so development never touches the real settings.
         int configArg = Array.IndexOf(e.Args, "--config");

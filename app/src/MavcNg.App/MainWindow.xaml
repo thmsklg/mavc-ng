@@ -667,7 +667,8 @@
                                     </ContentControl.Style>
                                     <ContentControl.ContentTemplate>
                                         <DataTemplate>
-                                            <Border Padding="0" Background="Transparent" BorderThickness="0">
+                                            <!-- The right margin keeps the Delete button and text clear of the scrollbar, as on the settings pages -->
+                                            <Border Padding="0,0,20,0" Background="Transparent" BorderThickness="0">
                                                 <StackPanel>
                                                     <DockPanel>
                                                         <Button DockPanel.Dock="Right" Content="Delete" Padding="12,6" Margin="10,0,0,0"
