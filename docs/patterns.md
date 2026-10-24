@@ -1,0 +1,210 @@
+# How the MAVC-NG app is built
+
+A guide for anyone changing the desktop app. It explains the parts that are shared across the app, the rules the
+interface follows, and the mistakes we already made once, so you can extend the app without reading every file first.
+
+The app lives in `app/`:
+
+| Project | What it holds |
+|---|---|
+| `MavcNg.Core` | Plain logic with no Windows UI: the config file, knob targets, calibration, the serial frame parser. Everything here has unit tests. |
+| `MavcNg.Audio` | Talking to Windows audio (NAudio): app sessions, master volume, microphones. |
+| `MavcNg.App` | The WPF app: windows, view models, the shared controls described below. |
+| `tests/MavcNg.Tests` | Unit tests for Core and the testable parts of Audio. |
+
+If a piece of logic can be written without WPF, put it in Core and test it there. The calibration sweep's
+"is it done?" rule, the knob count limits and the preset config all started in the app and moved to Core so they
+could be tested.
+
+---
+
+## 1. Interface rules
+
+### Wording
+
+- Write for the person using the app, in plain words. Say what something does, not how it is built.
+- Names: the device is the **knob box**. A thing a knob controls is a **target**. The Windows volume of an app is its
+  **volume**; percentages are written `50%`, without a space.
+- Labels are short nouns ("Hardware", "Fit window"). Hints under a heading are full sentences that end with a full stop.
+- Every icon-only button has a `ToolTip` and an `AutomationProperties.Name`. The name is also what screen readers and
+  UI tests use, so keep it short and stable ("Settings", "Presets", "Add knob").
+- British spelling (colour, centre), because the rest of the text uses it.
+
+### Spacing and shape
+
+- Base unit: 4 px. Common gaps are 6, 8 and 12 px.
+- Cards and panels: corner radius 12 to 14, a 1.5 px border in `BrushTrack`, card colour `BrushCard`.
+- Buttons, text boxes, bubbles: corner radius 8, height 36.
+- Sidebar icons: each sits centred in a 32 px square, 8 px apart. Every icon uses the same square, so they line up.
+- Settings pages: green section heading (`SettingsHeading`), a grey hint below it (`Hint`), then the control.
+
+### Colours
+
+Use the theme brushes, never fixed colours, so light and dark themes and the accent choice keep working:
+`BrushBackground`, `BrushSurface`, `BrushSurfaceHover`, `BrushCard`, `BrushTrack`, `BrushText`, `BrushMuted`,
+`BrushAccent`, `BrushPrimary` (calmer accent for filled buttons), `BrushDanger`, `BrushOnAccent`.
+They are set in `Themes/ThemePalettes.cs`. Reference them with `{DynamicResource ...}` so a theme change applies
+straight away.
+
+---
+
+## 2. Shared controls and styles
+
+Shared styles live in `App.xaml`, not in a window's resources. A `UserControl` cannot see its parent window's
+resources, so a style that a shared control needs must be app-wide.
+
+### Styles (App.xaml)
+
+| Style | Use it for |
+|---|---|
+| `ButtonBase` (also the default `Button` style) | Every ordinary button. Its shadow is drawn behind the button so the text stays sharp. |
+| `PrimaryButton` | The one main action of a view (Apply, Start). |
+| `Switch` | Every on/off setting. Put the label in `Content`. |
+| `NavButton` | Items in a side menu (settings sections, presets). Uses `local:NavState.IsSelected` for the green border. |
+| `BackButton` | The "Back" at the top of a side menu. |
+| `PageTitle`, `SettingsHeading`, `Hint` | Page title, green section heading, grey explanation. |
+| `CardStyle`, `SectionTitle`, `Muted`, `Label` | Cards and captions in the calibration window. `Label` is the small grey capitals used under big numbers ("VOLUME"). |
+| Default `TextBox` | Every text box. Put placeholder text in `Tag`; it shows while the box is empty. |
+| Default `ScrollViewer` | No dotted focus box around whole pages. |
+
+### Styles (MainWindow.xaml)
+
+| Style or template | Use it for |
+|---|---|
+| `IconButton` | A small icon button outside the sidebar. |
+| `SideButton` | Sidebar buttons. Icon in `Content`, name in `Tag`; the name shows when the sidebar is expanded. |
+| `TargetBubble`, `TargetItem`, `TargetItemInRow` | The target bubbles on a knob card: status edge, name, remove button on hover. |
+| `KnobHeader` | A knob card's title: the fixed number (`#2`) and the editable name. |
+| `KnobCardColumn`, `KnobCardRow` | The two knob card layouts. Switched by `RowsLayout`. |
+| `CardShadow` | The shadow behind a card. Put it in a `Grid` under the card's `Border`. |
+| `AddKnobButton` | The "+" / "+ Add knob" after the last card. |
+| `OverlayScrollViewer` | A scroll area whose scrollbar floats over the edge instead of taking width. |
+
+### Controls
+
+**`ValueSlider`** (`ValueSlider.xaml`): a slider with a number box next to it. Use it for every numeric setting, so
+people can drag or type.
+
+```xml
+<local:ValueSlider Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="%"
+                   Value="{Binding OverlayOpacityPercent, Mode=TwoWay}" />
+```
+
+`SliderWidth` narrows it for tight spaces; the `ValueChanged` event fires for slider, typed and code changes alike.
+
+**`ChoiceButton`** (`ChoiceButton.cs`): a settings choice that shows the current value and opens a menu of every
+option. Use it instead of a ComboBox, so all menus look and behave the same.
+
+```xml
+<local:ChoiceButton ItemsSource="{Binding OverlayStyles}" SelectedValue="{Binding OverlayStyle, Mode=TwoWay}"
+                    SelectedValuePath="Name" DisplayMemberPath="Label" Style="{StaticResource ButtonBase}" />
+```
+
+Options are usually `Choice(Name, Label)` records from the view model. An option with a `Swatch` brush shows a
+colour dot.
+
+**`Dropdown`** (`Dropdown.cs`): the one popup menu behind ChoiceButton, the target picker and the blacklist picker.
+Call `Dropdown.Show(owner, buildRows, searchable)`. `buildRows` returns `DropdownRow`s and is called again whenever
+the menu redraws, so a refresh shows up while it is open. Rows can be ticked (`Checked`), separators
+(`DropdownRow.Separator`) or group labels (`DropdownRow.Header("Input")`); a label hides when search empties its
+group. A press outside closes it; `Dropdown.ConsumeClosingPress()` stops that same press from reopening it.
+
+**`TargetButton`** (`TargetButton.cs`): the "+ Add target" button. Its `DataContext` is anything that implements
+`ITargetHolder` (a knob card or a preset). A preset also implements `IKnobPicker`, which adds a "Knobs" group so a
+preset can set everything on a knob. Targets are grouped Functions, Input, Output, Apps.
+
+**`NavMenu`** (`NavMenu.xaml`): the side menu used by Settings and Presets. Give it `ItemsSource`, an
+`ItemTemplate` built on `NavButton`, and optionally a `Footer` (for example "+ New preset"). It raises `BackClick`.
+
+**`ScrollFade`** (`ScrollFade.cs`): fades at the top and bottom of a scroll area that only show where there is more
+to scroll. Set `local:ScrollFade.Top` and `local:ScrollFade.Bottom` on a `ScrollViewer` to two rectangles placed
+over it (see the settings and preset pages).
+
+**Converters** (`Helpers/`): `FillOrMinimumWidth` (cards fill the window but never get narrower than a minimum;
+below that the row scrolls) and `ColumnsForWidth` (how many bubbles of a minimum width fit on a line).
+
+---
+
+## 3. State and saving
+
+### Save, discard, undo
+
+Settings changes are not written at once. The view model compares its state to the saved file:
+
+- Every setter that changes something the user can save calls `MarkDirty()`. Save and discard appear in the sidebar
+  while `Dirty` is true. Ctrl+S saves, Ctrl+Z / Ctrl+Y undo and redo.
+- `WriteToConfig()` copies the whole UI state into the config object; `Revert()` loads it back. A new setting needs
+  a line in both, plus a `Changed(...)` in `Revert` so the UI refreshes.
+- Live values (knob positions, the running-app status) never mark the state dirty. Only knob settings such as
+  reverse, calibration, name and targets do.
+
+### View choices save straight away
+
+The card layout and the expanded sidebar are view choices, not settings. `SaveViewChoice(...)` writes only that
+choice into the saved file, so other unsaved changes stay unsaved. Use it for anything that is about how the window
+looks rather than what the knobs do.
+
+### The config file
+
+- `AppConfig` (Core) is the file. Missing properties get their defaults, so old files keep loading. Unknown
+  properties are ignored, so removing a setting is safe.
+- A file that cannot be read is moved aside, never overwritten.
+- One-time changes to existing files (adding a default preset, renaming a blacklist entry) run in the
+  `MainViewModel` constructor, guarded by `SystemAppsVersion`, and save once. Add a new step at the end with the
+  next number.
+- `--config <file>` runs the app on another file. Use it for every manual test, so your own settings are never
+  touched.
+
+---
+
+## 4. Hardware, audio and background work
+
+- **Serial** (`Services/SerialService.cs`): finds the knob box on any port by asking `?#` and waiting for `V,<n>#`,
+  reconnects after unplugging, and asks again until the board answers (opening the port can restart it). Frames are
+  parsed in Core (`FrameParser`) and queued; one worker applies them to the mixer.
+- **Threads**: audio and serial work runs off the UI thread. Changes to bound properties go back through `Post(...)`.
+  A queued UI update looks things up again by index when it runs (the cards may have been rebuilt meanwhile).
+- **Audio** (`MavcNg.Audio/AudioMixer.cs`): `Apply(target, level)` for every kind of target, `ReadVolume(target)`
+  for putting things back after a preset. Microphones a knob has set are held: if another program changes them, the
+  mixer sets them back (the microphone lock).
+- **Presets**: a preset's hotkey switches it on and, pressed again, off. Off means: the default preset's level if the
+  default covers the target, else where its knob is, else what it was before.
+- **Device tools** (`Services/DeviceTools.cs`): esptool and the CP2102 driver are downloaded on first use from fixed
+  addresses and checked by SHA-256 before anything runs.
+
+---
+
+## 5. Testing and checking your change
+
+| How | When |
+|---|---|
+| `dotnet test app/MavcNg.sln` | Always. Logic in Core should come with a test. |
+| `MavcNg.exe --config <copy of config.json>` | Any manual check, so your real settings stay as they are. |
+| `MavcNg.exe --overlay-test <folder>` | After touching the overlay: it shows every style, size and corner and saves a screenshot of each, plus a report of the window sizes. |
+| `tools/Capture-Window.ps1` | Screenshot of the app window for reviews. |
+| `tools/Package.ps1 -Install` | Builds the self-contained app and installs it for the current user with a Start Menu entry. |
+| `tools/Build-Firmware.ps1` | Rebuilds the firmware image the app ships (needs PlatformIO). |
+
+Only one copy of the app runs at a time. A second start hands over to the running copy and exits, so close the
+installed app before starting a debug build.
+
+---
+
+## 6. Things that went wrong once
+
+- **Blurry text.** A `DropShadowEffect` on a border renders everything inside it as a bitmap, which blurs text and
+  icons. Draw the shadow on a separate shape behind the content (`CardShadow`, the `ButtonBase` template, the
+  sidebar).
+- **Events inside a style.** WPF does not allow event handlers (`Click=`, `DragOver=`) in a template that sits inside
+  a `Style` setter. Put such templates in the window's resources with a key and point the style at them.
+- **Window resources in a UserControl.** A `UserControl` does not see the window's resources. Shared styles go in
+  `App.xaml`.
+- **Progress bars flicker.** The themed `ProgressBar` animates. For live bars use a plain `Border` whose width is
+  set from code (overlay, calibration window).
+- **Text cursor invisible.** WPF can choose a dark caret on a dark field. The shared text box style sets
+  `CaretBrush` to the text colour; keep it.
+- **Icons not lining up.** A `ContentPresenter` of fixed width left-aligns a glyph. Centre the presenter in a
+  fixed square.
+- **"Calibrated" that wasn't.** A knob whose pot really reaches 0 and 100 looks identical to an uncalibrated one.
+  The calibration remembers that it was measured (`Measured`).
+- **Second launch crashed.** Only the copy that owns the single-instance lock may release it.

@@ -64,7 +64,7 @@ public sealed class SerialService : IDisposable
                 port = _configuredPort == AutoPort ? FindBoard() : _configuredPort;
                 if (port is null)
                 {
-                    StatusChanged?.Invoke("Board not found. Plug it in, or set the port in config.json.", false);
+                    StatusChanged?.Invoke("Knob box not found. Plug it in, or choose its port in Settings > Hardware.", false);
                 }
                 else
                 {
@@ -79,7 +79,7 @@ public sealed class SerialService : IDisposable
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
             {
-                StatusChanged?.Invoke($"Waiting for {port ?? "board"} ({ex.Message})", false);
+                StatusChanged?.Invoke($"Waiting for {port ?? "the knob box"} ({ex.Message})", false);
             }
 
             _cts.Token.WaitHandle.WaitOne(RetryDelay);

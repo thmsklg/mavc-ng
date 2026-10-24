@@ -6,7 +6,6 @@
         Height="640" Width="900" MinHeight="600" MinWidth="820"
         WindowStartupLocation="CenterOwner">
     <Window.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <!-- A plain bar: no theme animation, so it never flickers while the knob moves. -->
         <Style x:Key="BarTrack" TargetType="Grid">
             <Setter Property="Height" Value="10" />
@@ -138,7 +137,7 @@
                 <TextBlock DockPanel.Dock="Top" x:Name="OutText" Style="{StaticResource Muted}" Margin="0,4,0,10" />
 
                 <!-- Sweep controls -->
-                <Button DockPanel.Dock="Top" x:Name="SweepButton" Style="{StaticResource PrimaryButton}" Content="Start sweep" MinWidth="130"
+                <Button DockPanel.Dock="Top" x:Name="SweepButton" Style="{StaticResource PrimaryButton}" Content="Start" MinWidth="130"
                         HorizontalAlignment="Left" Margin="0,4,0,0" Click="Sweep_Click" />
                 <TextBlock DockPanel.Dock="Top" x:Name="RangeText" Style="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap" />
 
@@ -168,7 +167,7 @@
                     <TextBlock Text="Dead zone at the end" Style="{StaticResource SettingsHeading}" Margin="0,14,0,6" />
                     <local:ValueSlider x:Name="DeadEnd" Minimum="0" Maximum="10" TickFrequency="1" Decimals="0" Unit="%" SliderWidth="160"
                                        ValueChanged="Settings_Changed" />
-                    <TextBlock Style="{StaticResource Hint}" Text="Lets the knob reach 0% and 100% before its physical ends." />
+                    <TextBlock Style="{StaticResource Hint}" Text="Lets the knob reach 0% and 100% a little before its physical ends." />
 
                     <TextBlock Text="Response curve" Style="{StaticResource SettingsHeading}" Margin="0,10,0,6" />
                     <local:ValueSlider x:Name="Curve" Minimum="0.5" Maximum="2" TickFrequency="0.05" Decimals="2" SliderWidth="160"

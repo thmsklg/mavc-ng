@@ -153,34 +153,6 @@
             </Setter>
         </Style>
 
-        <!-- A section name in the settings list -->
-        <!-- A row in a side list, such as the presets. Highlighted while selected. -->
-        <Style x:Key="NavListItem" TargetType="ListBoxItem">
-            <Setter Property="Padding" Value="12,8" />
-            <Setter Property="Margin" Value="0,0,0,8" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                        <Grid>
-                            <!-- Shadow behind, so the text itself is never drawn through an effect (that blurs it) -->
-                            <Border CornerRadius="8" Background="{DynamicResource BrushSurfaceHover}" IsHitTestVisible="False">
-                                <Border.Effect><DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity="0.45" Color="Black" /></Border.Effect>
-                            </Border>
-                            <Border x:Name="Bd" CornerRadius="8" Padding="{TemplateBinding Padding}" Background="{DynamicResource BrushSurfaceHover}"
-                                    BorderBrush="{DynamicResource BrushTrack}" BorderThickness="1" SnapsToDevicePixels="True">
-                                <ContentPresenter VerticalAlignment="Center" />
-                            </Border>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushTrack}" />
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
 
 
         <!-- Item templates for the shared side menu -->
@@ -400,7 +372,8 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- Sidebar: status at the top, save and discard, settings at the bottom. Every item has the same 4 pixel margin.
+        <!-- Sidebar: the expand button and the connection state at the top, then the main buttons, save and discard
+             while something is unsaved, and settings at the bottom. Every icon sits in the same 32 px square, 8 px apart.
              Glued to the left edge and raised like the cards: the same colour, an edge line and a shadow to the right. -->
         <!-- The sidebar's shadow: a plain shape behind it, so the icons are not drawn through the effect -->
         <Border Grid.Column="0" Background="{DynamicResource BrushCard}" Panel.ZIndex="1" IsHitTestVisible="False">
@@ -444,7 +417,7 @@
                         <Ellipse Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Ellipse.Style>
                                 <Style TargetType="Ellipse">
-<Setter Property="Visibility" Value="Collapsed" />
+                                    <Setter Property="Visibility" Value="Collapsed" />
                                     <Setter Property="Fill" Value="{DynamicResource BrushDanger}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding Connected}" Value="True">
@@ -683,10 +656,18 @@
                             <ScrollViewer VerticalScrollBarVisibility="Auto"
                                           local:ScrollFade.Top="{Binding ElementName=PresetFadeTop}" local:ScrollFade.Bottom="{Binding ElementName=PresetFadeBottom}">
                                 <ContentControl Content="{Binding SelectedPreset}">
-<ContentControl.Style>                                        <Style TargetType="ContentControl">                                            <Style.Triggers>                                                <Trigger Property="Content" Value="{x:Null}">                                                    <Setter Property="Visibility" Value="Collapsed" />                                                </Trigger>                                            </Style.Triggers>                                        </Style>                                    </ContentControl.Style>
+                                    <ContentControl.Style>
+                                        <Style TargetType="ContentControl">
+                                            <Style.Triggers>
+                                                <Trigger Property="Content" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ContentControl.Style>
                                     <ContentControl.ContentTemplate>
                                         <DataTemplate>
-<Border Padding="0" Background="Transparent" BorderThickness="0">
+                                            <Border Padding="0" Background="Transparent" BorderThickness="0">
                                                 <StackPanel>
                                                     <DockPanel>
                                                         <Button DockPanel.Dock="Right" Content="Delete" Padding="12,6" Margin="10,0,0,0"
@@ -696,21 +677,21 @@
                                                                  ToolTip="The name of this preset" />
                                                     </DockPanel>
 
-                                                    <TextBlock Text="PERCENTAGE" Style="{StaticResource Label}" />
+                                                    <TextBlock Text="Percentage" Style="{StaticResource SettingsHeading}" />
                                                     <local:ValueSlider Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="%"
                                                                        Value="{Binding Percent, Mode=TwoWay}" HorizontalAlignment="Left" />
 
-<ToggleButton Style="{StaticResource Switch}" Content="Set each knob's own targets to where the knob is now" IsChecked="{Binding FromKnobs}" Margin="0,10,0,0" HorizontalAlignment="Left" />
+                                                                       <ToggleButton Style="{StaticResource Switch}" Content="Set each knob's own targets to where the knob is now" IsChecked="{Binding FromKnobs}" Margin="0,10,0,0" HorizontalAlignment="Left" />
                                                     <ToggleButton Style="{StaticResource Switch}" Content="Default: applied when MAVC-NG starts, and what other presets go back to"
                                                                   IsChecked="{Binding IsDefault}" Margin="0,10,0,0" HorizontalAlignment="Left" />
-                                                    <TextBlock Text="HOTKEY" Style="{StaticResource Label}" />
+                                                    <TextBlock Text="Hotkey" Style="{StaticResource SettingsHeading}" />
                                                     <TextBox Text="{Binding HotkeyText, Mode=OneWay}" IsReadOnly="True" Width="260" HorizontalAlignment="Left"
                                                              PreviewKeyDown="Hotkey_PreviewKeyDown" Cursor="Hand"
                                                              ToolTip="Click, then press the key combination. Escape clears it." />
                                                     <TextBlock Style="{StaticResource Hint}"
                                                                Text="Press it once to switch the preset on, and again to go back: to the default preset, or to where the knobs are." />
 
-                                                    <TextBlock Text="KNOBS AND TARGETS" Style="{StaticResource Label}" />
+                                                    <TextBlock Text="Knobs and targets" Style="{StaticResource SettingsHeading}" />
                                                     <local:TargetButton Content="+  Choose knobs or targets" Style="{StaticResource ButtonBase}" HorizontalAlignment="Left"
                                                                         ToolTip="A knob covers everything on it, such as every game on your game knob" />
                                                     <TextBlock Text="{Binding TargetsText}" Style="{StaticResource Hint}" />
@@ -814,7 +795,9 @@
                                                     SelectedItem="{Binding SelectedAccent, Mode=TwoWay}"
                                                     ToolTip="Colour of the volume numbers and the icon" />
                                 <TextBlock Text="The accent colour for numbers, highlights and the icon." Style="{StaticResource Hint}" Margin="0,6,0,0" />
-<TextBlock Text="Connection indicator" Style="{StaticResource SettingsHeading}" />                                <local:ChoiceButton ItemsSource="{Binding ConnectionIndicators}" SelectedValue="{Binding ConnectionIndicator, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label"                                                    MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />                                <TextBlock Text="How the board's connection shows in the sidebar. Hover over it to read the status." Style="{StaticResource Hint}" Margin="0,6,0,0" />
+                                <TextBlock Text="Connection indicator" Style="{StaticResource SettingsHeading}" />
+                                <local:ChoiceButton ItemsSource="{Binding ConnectionIndicators}" SelectedValue="{Binding ConnectionIndicator, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label"                                                    MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
+                                <TextBlock Text="How the knob box's connection shows in the sidebar. Hover over it, or expand the sidebar, to read it." Style="{StaticResource Hint}" Margin="0,6,0,0" />
                             </StackPanel>
 
                             <!-- Overlay -->
@@ -822,16 +805,16 @@
                                 <TextBlock Text="Overlay" Style="{StaticResource PageTitle}" />
 
                                 <TextBlock Text="Showing" Style="{StaticResource SettingsHeading}" />
-<TextBlock Text="Turn the overlay on or off. Clickable lets a click on it open MAVC-NG." Style="{StaticResource Hint}" />
+                                <TextBlock Text="Turn the overlay on or off. Clickable lets a click on it open MAVC-NG." Style="{StaticResource Hint}" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Show the overlay when a knob moves" IsChecked="{Binding ShowOverlay}" Margin="0,0,0,10" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Clickable (a click opens the window)" IsChecked="{Binding OverlayClickable}"
                                               ToolTip="Off: clicks go through the overlay to what is underneath. On: a click opens MAVC-NG." Margin="0,0,0,10" HorizontalAlignment="Left" />
                                 <TextBlock Text="Timing" Style="{StaticResource SettingsHeading}" />
-<TextBlock Text="How long the overlay stays on screen after the last knob movement." Style="{StaticResource Hint}" />
+                                <TextBlock Text="How long the overlay stays on screen after the last knob movement." Style="{StaticResource Hint}" />
                                 <local:ValueSlider Minimum="0.5" Maximum="5" TickFrequency="0.5" Decimals="1" Unit="s" Value="{Binding OverlayHideSeconds, Mode=TwoWay}" Margin="0,0,0,10" HorizontalAlignment="Left" />
 
                                 <TextBlock Text="Look" Style="{StaticResource SettingsHeading}" />
-<TextBlock Text="What the overlay looks like when a knob moves." Style="{StaticResource Hint}" />
+                                <TextBlock Text="What the overlay looks like when a knob moves." Style="{StaticResource Hint}" />
                                 <local:ChoiceButton ItemsSource="{Binding OverlayStyles}" SelectedValue="{Binding OverlayStyle, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Needle" IsChecked="{Binding OverlayNeedle}" Margin="0,10,0,8" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Percentage" IsChecked="{Binding OverlayNumber}" Margin="0,0,0,8" HorizontalAlignment="Left" />
@@ -840,11 +823,11 @@
                                 <ToggleButton Style="{StaticResource Switch}" Content="Dark background" IsChecked="{Binding OverlayBackground}" Margin="0,0,0,8" HorizontalAlignment="Left" />
 
                                 <TextBlock Text="Background opacity" Style="{StaticResource SettingsHeading}" />
-<TextBlock Text="How see-through the dark background of the overlay is." Style="{StaticResource Hint}" />
+                                <TextBlock Text="How see-through the dark background of the overlay is." Style="{StaticResource Hint}" />
                                 <local:ValueSlider Minimum="20" Maximum="100" Decimals="0" Unit="%" Value="{Binding OverlayOpacityPercent, Mode=TwoWay}" Margin="0,0,0,10" HorizontalAlignment="Left" />
 
                                 <TextBlock Text="Size" Style="{StaticResource SettingsHeading}" />
-<TextBlock Text="How big the overlay is." Style="{StaticResource Hint}" />
+                                <TextBlock Text="How big the overlay is." Style="{StaticResource Hint}" />
                                 <local:ValueSlider Minimum="50" Maximum="200" TickFrequency="1" Decimals="0" Unit="%" Value="{Binding OverlayScale, Mode=TwoWay}" Margin="0,0,0,10" HorizontalAlignment="Left" />
 
                                 <TextBlock Text="Position" Style="{StaticResource SettingsHeading}" />
@@ -898,14 +881,14 @@
                                         Click="AddBlacklist_Click" ToolTip="Choose an app that Other apps should leave alone" />
 
                                 <TextBlock Text="Microphone" Style="{StaticResource SettingsHeading}" />
-                                <TextBlock Text="Give a knob a microphone from Input: the knob is its Windows volume, 0 to 100 %, and 0 mutes it."
+                                <TextBlock Text="Give a knob a microphone from Input: the knob is its Windows volume, 0 to 100%, and 0 mutes it."
                                            Style="{StaticResource Hint}" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Lock microphones at their knob's level"
                                               IsChecked="{Binding MicrophoneLock}" HorizontalAlignment="Left"
                                               ToolTip="When another program changes a knob's microphone, MAVC-NG sets it straight back." />
                                 <TextBlock Text="{Binding MicrophoneText}" Style="{StaticResource Hint}" Margin="0,8,0,12" />
 
-                                <TextBlock Text="Add an app" Style="{StaticResource SettingsHeading}" />
+                                <TextBlock Text="Add an app to the target lists" Style="{StaticResource SettingsHeading}" />
                                 <TextBlock Text="Type its process name, for example Discord. Use this for apps that have not played sound yet."
                                            Style="{StaticResource Hint}" Margin="0,0,0,8" />
                                 <DockPanel Width="420" HorizontalAlignment="Left">
@@ -913,8 +896,8 @@
                                     <TextBox x:Name="NewAppBox" Tag="Process name, for example Discord" ToolTip="For example Discord, or Discord.exe" />
                                 </DockPanel>
 
-                                <TextBlock Text="List" Style="{StaticResource SettingsHeading}" />
-                                <Button Content="Look for apps playing sound now" HorizontalAlignment="Left"
+                                <TextBlock Text="Apps playing sound" Style="{StaticResource SettingsHeading}" />
+                                <Button Content="Refresh apps" ToolTip="Look again for apps that play sound" HorizontalAlignment="Left"
                                         Command="{Binding RefreshAppsCommand}" />
                                 <TextBlock Text="{Binding AppsStatus}" Style="{StaticResource Hint}" />
                             </StackPanel>
@@ -924,19 +907,23 @@
                                 <TextBlock Text="Hardware" Style="{StaticResource PageTitle}" />
 
                                 <TextBlock Text="Number of knobs" Style="{StaticResource SettingsHeading}" />
-                                <TextBlock Text="Match the potentiometers on your board. The firmware reads five; extra knobs work from their on-screen slider." Style="{StaticResource Hint}" />
+                                <TextBlock Text="Match the potentiometers on your knob box. The firmware reads five; extra knobs work from their on-screen slider." Style="{StaticResource Hint}" />
                                 <local:ValueSlider Minimum="1" Maximum="16" TickFrequency="1" Decimals="0" Value="{Binding KnobCount, Mode=TwoWay}" HorizontalAlignment="Left" Margin="0,0,0,10" />
                                 <TextBlock Text="Calibration" Style="{StaticResource SettingsHeading}" />
-                                <TextBlock Text="Makes the knobs reach exactly 0 and 100 %. Open it, press Start, and turn each knob all the way down and up; it stops by itself."
+                                <TextBlock Text="Makes the knobs reach exactly 0 and 100%. Open it, press Start, and turn each knob all the way down and up; it stops by itself."
                                            Style="{StaticResource Hint}" Margin="0,0,0,10" />
                                 <Button Content="Calibrate knobs…" HorizontalAlignment="Left" Click="CalibrateFromSettings_Click" />
 
                                 <TextBlock Text="Live positions" Style="{StaticResource SettingsHeading}" />
-<TextBlock Text="Where each knob is right now, and the volume it sends to Windows." Style="{StaticResource Hint}" />
+                                <TextBlock Text="Where each knob is right now, and the volume it sends to Windows." Style="{StaticResource Hint}" />
                                 <ItemsControl ItemsSource="{Binding Knobs}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding HardwareText, StringFormat={}{0}}" Margin="0,0,0,4" />
+                                            <!-- "#1 Browser   50% → 50%": which knob, where it is, and the volume it sends -->
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                                <TextBlock Text="{Binding LongTitle}" Width="140" Foreground="{DynamicResource BrushMuted}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding HardwareText}" />
+                                            </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
@@ -980,7 +967,7 @@
                                 </Grid>
                                 <TextBlock Text="{Binding DeviceStatus}" Style="{StaticResource Hint}" Margin="0,8,0,12" />
                                 <TextBlock Text="Reverse direction" Style="{StaticResource SettingsHeading}" />
-<TextBlock Text="Turn a knob's direction around, for example when it was mounted the other way round." Style="{StaticResource Hint}" />
+                                <TextBlock Text="Turn a knob's direction around, for example when it was mounted the other way round." Style="{StaticResource Hint}" />
                                 <ItemsControl ItemsSource="{Binding Knobs}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -990,7 +977,7 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <TextBlock Text="Knob order" Style="{StaticResource SettingsHeading}" />
-                                <TextBlock Text="Use this if the board numbers its knobs from the other side." Style="{StaticResource Hint}" />
+                                <TextBlock Text="Use this if the knob box numbers its knobs from the other side." Style="{StaticResource Hint}" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Number the knobs from the right"
                                               IsChecked="{Binding ReverseKnobOrder}" ToolTip="Knob 1 is on the right" Margin="0,0,0,10" HorizontalAlignment="Left" />
 

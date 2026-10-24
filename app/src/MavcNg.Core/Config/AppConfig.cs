@@ -154,7 +154,7 @@ public sealed class AppConfig
     /// </summary>
     public string OverlayStyle { get; set; } = "dial";
 
-    /// <summary>Overlay parts: the needle, the number and the dark background. Size: "small", "medium" or "large".</summary>
+    /// <summary>Overlay parts: the needle, the number and the dark background.</summary>
     public bool OverlayNeedle { get; set; } = false;
 
     /// <summary>Shows the percentage on the overlay.</summary>
@@ -171,7 +171,6 @@ public sealed class AppConfig
 
     public bool OverlayBackground { get; set; } = true;
 
-    public string OverlaySize { get; set; } = "small";
 
     /// <summary>Overlay size in percent. Scales the whole overlay: dial, number, bar and text together.</summary>
     public int OverlayScale { get; set; } = 60;

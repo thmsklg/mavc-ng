@@ -29,14 +29,4 @@ public class KnobMathTests
         Assert.Equal(0f, KnobMath.ToVolume(-20, reverse: false));
         Assert.Equal(1f, KnobMath.ToVolume(250, reverse: false));
     }
-
-    [Theory]
-    [InlineData(0, 0)]
-    [InlineData(1, 1)]
-    [InlineData(50, 2)]
-    [InlineData(100, 4)]
-    public void MeterSegmentsAreWithinRange(int raw, int expected)
-    {
-        Assert.Equal(expected, KnobMath.MeterSegments(raw));
-    }
 }

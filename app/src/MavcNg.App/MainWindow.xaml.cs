@@ -283,12 +283,12 @@ foreach (NavItem item in SettingsItems) item.IsSelected = item.Tag == name;
     }
 
     /// <summary>The sidebar's Calibrate button: opens the calibration window from anywhere.</summary>
-    private void Calibrate_Click(object sender, RoutedEventArgs e) => _viewModel.OpenCalibrationFromSettings();
+    private void Calibrate_Click(object sender, RoutedEventArgs e) => _viewModel.OpenCalibration();
 
     private void CalibrateFromSettings_Click(object sender, RoutedEventArgs e)
     {
         _viewModel.SettingsOpen = false;
-        _viewModel.OpenCalibrationFromSettings();
+        _viewModel.OpenCalibration();
     }
 
     /// <summary>Asks first, then writes the bundled firmware to the board.</summary>
@@ -302,7 +302,7 @@ foreach (NavItem item in SettingsItems) item.IsSelected = item.Tag == name;
             return;
         }
         var answer = System.Windows.MessageBox.Show(this,
-            $"Write the MAVC-NG firmware to the knob box on {port}?\n\nIt takes about half a minute. Keep the board plugged in until it is done.",
+            $"Write the MAVC-NG firmware to the knob box on {port}?\n\nIt takes about half a minute. Keep the knob box plugged in until it is done.",
             "Flash firmware", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
         if (answer == MessageBoxResult.OK)
             await _viewModel.FlashFirmwareAsync(port);

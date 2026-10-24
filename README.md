@@ -40,6 +40,20 @@ python assets/generate_icons.py
 
 The app stores its settings in `Documents\MAVC-NG\config.json`. It is written atomically, and a damaged file falls back to defaults instead of stopping the app.
 
-## Status
+## Documentation
 
-Early development. See [docs/protocol.md](docs/protocol.md) for the wire format and [docs/hardware.md](docs/hardware.md) for wiring.
+- [docs/patterns.md](docs/patterns.md): how the app is built, its shared controls and rules. Start here before changing the app.
+- [docs/protocol.md](docs/protocol.md): the serial wire format.
+- [docs/hardware.md](docs/hardware.md): wiring.
+- [docs/migration/parity.md](docs/migration/parity.md): what MAVC-NG keeps, improves or drops from MAVC.
+
+## Tools
+
+| Script | What it does |
+|---|---|
+| `tools/Package.ps1 [-Install]` | Builds the self-contained app; `-Install` installs it for the current user with a Start Menu entry. |
+| `tools/Build-Firmware.ps1` | Builds the firmware and merges it into the image the app flashes. |
+| `tools/Capture-Window.ps1` | Saves a screenshot of the app window. |
+
+Run the app on a copy of your settings with `MavcNg.exe --config <file>`, and check the overlay with
+`MavcNg.exe --overlay-test <folder>`.

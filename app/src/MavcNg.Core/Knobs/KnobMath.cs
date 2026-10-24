@@ -13,13 +13,4 @@ public static class KnobMath
         float level = clamped / (float)RawMax;
         return reverse ? 1f - level : level;
     }
-
-    /// <summary>Number of filled bar segments (0..4) for a compact on-screen meter.</summary>
-    public static int MeterSegments(int raw)
-    {
-        int clamped = Math.Clamp(raw, RawMin, RawMax);
-        if (clamped == 0)
-            return 0;
-        return Math.Max(1, (int)Math.Round(clamped / (double)RawMax * 4));
-    }
 }

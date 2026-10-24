@@ -117,9 +117,7 @@ public static class ThemePalettes
         res["BrushCard"] = Brush(b.DarkMode ? "#262626" : "#FFFFFF");   // knob cards and the sidebar: raised above the surface
         res["BrushTrack"] = Brush(b.Track);
         res["BrushAccent"] = Brush(accentHex);
-        res["BrushAccentAlt"] = Brush(accentHex);
         res["BrushPrimary"] = Brush(Darker(accentHex, 0.28));
-        res["BrushAccentSoft"] = Tinted(accentHex, 0x24);   // the accent, faint, for chips and buttons that belong to a knob   // calmer than the accent, for Save and other primary buttons
         res["BrushText"] = Brush(b.Text);
         res["BrushMuted"] = Brush(b.Muted);
         res["BrushDanger"] = Brush(b.Danger);

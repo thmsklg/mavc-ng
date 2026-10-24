@@ -7,6 +7,7 @@ namespace MavcNg.App.Services;
 /// <summary>
 /// Looks for a newer MAVC-NG release on GitHub. It only reports the result and links to the release page:
 /// nothing is downloaded or run. The old MAVC updater installed whatever it downloaded, without a check.
+/// Not shown in the app yet: it needs a public release address (ReleasesApi) first.
 /// </summary>
 public static class UpdateChecker
 {

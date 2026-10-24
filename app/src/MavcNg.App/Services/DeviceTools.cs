@@ -115,7 +115,7 @@ public static class DeviceTools
             throw new FileNotFoundException("The firmware image is missing from this copy of MAVC-NG.", FirmwareImage);
 
         string esptool = await EnsureEsptoolAsync(status, ct);
-        status.Report($"Writing the firmware to the board on {port}. Do not unplug it.");
+        status.Report($"Writing the firmware to the knob box on {port}. Do not unplug it.");
 
         var start = new ProcessStartInfo(esptool)
         {
@@ -182,9 +182,9 @@ public static class DeviceTools
             percent.Report((int)Math.Clamp(p, 0, 100));
             return null;
         }
-        if (line.StartsWith("Connecting", StringComparison.OrdinalIgnoreCase)) status.Report("Connecting to the board...");
+        if (line.StartsWith("Connecting", StringComparison.OrdinalIgnoreCase)) status.Report("Connecting to the knob box...");
         else if (line.StartsWith("Erasing", StringComparison.OrdinalIgnoreCase)) status.Report("Erasing the old firmware...");
-        else if (line.StartsWith("Hash of data verified", StringComparison.OrdinalIgnoreCase)) status.Report("Written and verified. Restarting the board...");
+        else if (line.StartsWith("Hash of data verified", StringComparison.OrdinalIgnoreCase)) status.Report("Written and verified. Restarting the knob box...");
         return line;
     }
 
@@ -192,7 +192,7 @@ public static class DeviceTools
     {
         if (esptoolMessage.Contains("Failed to connect", StringComparison.OrdinalIgnoreCase)
             || esptoolMessage.Contains("No serial data received", StringComparison.OrdinalIgnoreCase))
-            return "The board did not answer. Hold its BOOT button, press Flash again, and let go once writing starts.";
+            return "The knob box did not answer. Hold its BOOT button, press Flash again, and let go once writing starts.";
         if (esptoolMessage.Contains("could not open port", StringComparison.OrdinalIgnoreCase)
             || esptoolMessage.Contains("PermissionError", StringComparison.OrdinalIgnoreCase))
             return "The port is in use by another program. Close it (for example a serial monitor) and try again.";

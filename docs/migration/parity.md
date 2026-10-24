@@ -62,15 +62,15 @@ Lesson from #46: the reverse-order mapping and the pin list drifted apart. In NG
 | Feature | MAVC | MAVC-NG | Issues | Notes |
 |---|---|---|---|---|
 | Application target (by process) | Yes | **Keep** | #7, #8 | Matches all sessions of the process. |
-| Device master volume | Yes | **Keep** | #1 | Default device. Choosing a specific device is **Defer**. |
+| Device master volume | Yes | **Keep** | #1 | Default device. Choosing a specific output device is **Defer**. |
 | Focused function | Yes | **Improve** | #9, #12, #40 | Follows the foreground app, adjusts all its sessions. Blacklist (#141) is planned. |
 | Other apps function | Yes | **Keep** | #40 | |
 | Offline targets remembered | Yes (`discovered.txt`) | **Improve** | #123, #19 | Stored in config instead of a text file. Offline targets are shown in the list, not as "Function (Offline)" (#19). |
 | Search in dropdown | Requested | **Improve** | #123 | Searchable combo box with online entries first. |
 | Refresh device list | Yes | **Keep** | #1, #48 | Refresh must never change the saved mapping (#48). |
-| Blacklist of outputs | Requested | **Defer** | #125, #141 | Needs a config file design. |
-| Audio inputs (microphone) | Requested | **Defer** | #79 | Keep the design open for it, do not build yet. |
-| Volume profiles with hotkeys | Requested | **Defer** | #136 | |
+| Blacklist of outputs | Requested | **Done** | #125, #141 | Settings > Apps > Other apps blacklist, with an app picker. System sounds are on it by default. |
+| Audio inputs (microphone) | Requested | **Done** | #79 | Default microphone, any single microphone, or all of them. 0 mutes. A lock puts the level back when another program changes it. |
+| Volume profiles with hotkeys | Requested | **Done** | #136 | Presets: a global hotkey switches a preset on and, pressed again, off. A preset can set whole knobs. One preset can be the default, applied at start. |
 
 ## 6. Overlay
 

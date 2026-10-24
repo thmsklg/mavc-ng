@@ -126,9 +126,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         get
         {
             string? version = DeviceTools.InstalledDriverVersion();
-            string board = DeviceTools.IsCp2102Present() ? " A CP2102 board is plugged in." : "";
+            string board = DeviceTools.IsCp2102Present() ? " A knob box with a CP2102 chip is plugged in." : "";
             return version is null
-                ? "No CP2102 driver found. Install it when Windows shows no COM port for the board." + board
+                ? "No CP2102 driver found. Install it when Windows shows no COM port for the knob box." + board
                 : $"CP2102 driver {version} is installed.{board}";
         }
     }
@@ -155,12 +155,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         FlashFraction = 0;
         _serial.Dispose();
         Connected = false;
-        StatusText = $"Flashing the board on {port}";
+        StatusText = $"Flashing the knob box on {port}";
         try
         {
             await DeviceTools.FlashAsync(port, new Progress<string>(s => DeviceStatus = s),
                 new Progress<int>(p => FlashFraction = p / 100.0), CancellationToken.None);
-            DeviceStatus = "Done. The board runs the new firmware.";
+            DeviceStatus = "Done. The knob box runs the new firmware.";
         }
         catch (Exception ex)
         {
@@ -183,7 +183,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             bool installed = await DeviceTools.InstallDriverAsync(new Progress<string>(s => DeviceStatus = s), CancellationToken.None);
             DeviceStatus = installed
-                ? "Driver installed. Unplug the board and plug it in again if it does not show up."
+                ? "Driver installed. Unplug the knob box and plug it in again if it does not show up."
                 : "Not installed: Windows did not get permission.";
         }
         catch (Exception ex)
@@ -238,7 +238,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>"Automatic" plus every COM port Windows lists right now.</summary>
     public IReadOnlyList<Choice> PortChoices =>
-        new[] { new Choice(SerialService.AutoPort, "Automatic (find the board)") }
+        new[] { new Choice(SerialService.AutoPort, "Automatic (find the knob box)") }
             .Concat(SerialService.AvailablePorts().Select(p => new Choice(p, p)))
             .Concat(_config.SerialPort != SerialService.AutoPort && !SerialService.AvailablePorts().Contains(_config.SerialPort)
                 ? new[] { new Choice(_config.SerialPort, $"{_config.SerialPort} (not present)") }
@@ -286,7 +286,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private int _ovScale = 60;
     private string _connIndicator = "dot";
     private bool _ovBackground = true;
-    private string _ovSize = "small";
     private double _ovOpacity = 0.6;
     private string _settingsPage = "main";
     private ThemePalettes.Mode _mode = ThemePalettes.FollowSystem;
@@ -359,7 +358,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovIndicator = _config.OverlayIndicator;
         _ovClickable = _config.OverlayClickable;
         _ovBackground = _config.OverlayBackground;
-        _ovSize = _config.OverlaySize;
         _ovScale = _config.OverlayScale;
         _connIndicator = _config.ConnectionIndicator;
         _ovOpacity = _config.OverlayOpacity;
@@ -381,11 +379,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _lastState = _savedJson;
         UndoCommand = new RelayCommand(Undo, () => _undo.Count > 0);
         RedoCommand = new RelayCommand(Redo, () => _redo.Count > 0);
-        ResetCalibrationCommand = new RelayCommand<KnobViewModel>(k => { k?.ResetCalibration(); MarkDirty(); });
-        CalibrateCommand = new RelayCommand<KnobViewModel>(k => { if (k is not null) CalibrationRequested?.Invoke(this, k); });
         UnhideAppCommand = new RelayCommand<string>(UnhideApp);
-        HideTargetCommand = new RelayCommand<KnobTarget>(HideTarget);
-        CheckUpdatesCommand = new RelayCommand(() => _ = CheckUpdatesAsync());
 
         _ = Task.Run(ProcessAsync);
         StartSerial();
@@ -434,27 +428,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public ICommand RedoCommand { get; }
 
-    public ICommand CalibrateCommand { get; }
 
-    public ICommand ResetCalibrationCommand { get; }
 
     public ICommand UnhideAppCommand { get; }
 
-    public ICommand HideTargetCommand { get; }
 
-    public ICommand CheckUpdatesCommand { get; }
 
     /// <summary>Asks GitHub for the newest release and reports it in the status line. Nothing is installed.</summary>
-    private async Task CheckUpdatesAsync()
-    {
-        StatusText = "Checking for updates...";
-        var version = typeof(MainViewModel).Assembly.GetName().Version ?? new Version(0, 0);
-        var result = await Services.UpdateChecker.CheckAsync(version);
-        Post(() => StatusText = result.Available && !string.IsNullOrEmpty(Services.UpdateChecker.ReleasesPage)
-            ? $"{result.Message} See {Services.UpdateChecker.ReleasesPage}"
-            : result.Message);
-    }
-
     public string StatusText
     {
         get => _statusText;
@@ -631,20 +611,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public int OverlayScale { get => _ovScale; set { var v = Math.Clamp(value, 50, 200); if (v == _ovScale) return; _ovScale = v; Changed(nameof(OverlayScale)); MarkDirty(); } }
 
-    public string OverlaySize { get => _ovSize; set { if (value == _ovSize) return; _ovSize = value; Changed(nameof(OverlaySize)); MarkDirty(); } }
 
     /// <summary>Opacity of the overlay's dark background.</summary>
     public double OverlayOpacity { get => _ovOpacity; set { if (Math.Abs(value - _ovOpacity) < 0.005) return; _ovOpacity = value; Changed(nameof(OverlayOpacity), nameof(OverlayOpacityPercent)); MarkDirty(); } }
 
     /// <summary>The background opacity as a whole percentage, for the slider and its value box.</summary>
     public int OverlayOpacityPercent { get => (int)Math.Round(_ovOpacity * 100); set => OverlayOpacity = Math.Clamp(value, 20, 100) / 100.0; }
-
-    public IReadOnlyList<Choice> OverlaySizes { get; } = new[]
-    {
-        new Choice("small", "Small"),
-        new Choice("medium", "Medium"),
-        new Choice("large", "Large"),
-    };
 
     /// <summary>Which page the settings drawer shows: "main" or "overlay". Opening a page slides it in from the drawer.</summary>
     public string SettingsPage
@@ -675,7 +647,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>Opens the calibration tool from the settings, on the first knob.</summary>
-    public void OpenCalibrationFromSettings()
+    public void OpenCalibration()
     {
         if (Knobs.Count > 0) CalibrationRequested?.Invoke(this, Knobs[0]);
     }
@@ -928,18 +900,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         else _hidden.Add(name);
         MarkDirty();
         RebuildTargets(Array.Empty<string>());
-    }
-
-    /// <summary>Hides a target. Called by the button next to each target dropdown.</summary>
-    public void HideTarget(KnobTarget? target)
-    {
-        if (target is null || target.Kind != TargetKind.Application) return;
-        if (_hidden.Add(target.Name))
-        {
-            MarkDirty();
-            RebuildTargets(Array.Empty<string>());
-            StatusText = $"Hidden: {target.Name}";
-        }
     }
 
     private void UnhideApp(string? name)
@@ -1306,7 +1266,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.OverlayIndicator = _ovIndicator;
         _config.OverlayClickable = _ovClickable;
         _config.OverlayBackground = _ovBackground;
-        _config.OverlaySize = _ovSize;
         _config.OverlayScale = _ovScale;
         _config.ConnectionIndicator = _connIndicator;
         _config.OverlayOpacity = _ovOpacity;
@@ -1342,7 +1301,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovClickable = _config.OverlayClickable;
         Changed(nameof(OverlayIndicator));
         _ovBackground = _config.OverlayBackground;
-        _ovSize = _config.OverlaySize;
         _ovScale = _config.OverlayScale;
         _connIndicator = _config.ConnectionIndicator;
         _ovOpacity = _config.OverlayOpacity;
@@ -1351,7 +1309,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(MicrophoneLock), nameof(MicrophoneText), nameof(RowsLayout), nameof(SidebarExpanded));
         Changed(nameof(OverlayBackground));
         Changed(nameof(KnobCount), nameof(CanAddKnob));
-        Changed(nameof(OverlaySize));
         _known.Clear();
         foreach (string known in _config.KnownApps) _known.Add(known);
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReverseKnobOrder)));
