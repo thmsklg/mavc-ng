@@ -163,6 +163,9 @@ public sealed class AppConfig
     /// <summary>Shows which knob moved ("Knob 2") on the overlay.</summary>
     public bool OverlayName { get; set; } = true;
 
+    /// <summary>Shows every knob on the overlay at once, with the one that moved highlighted.</summary>
+    public bool OverlayShowAll { get; set; } = false;
+
     /// <summary>A white dot on the arc that marks the current position.</summary>
     public bool OverlayIndicator { get; set; } = true;
 

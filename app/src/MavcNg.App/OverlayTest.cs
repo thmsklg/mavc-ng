@@ -13,7 +13,7 @@ namespace MavcNg.App;
 public static class OverlayTest
 {
     /// <summary>One overlay to show. Place is a name for the file; X and Y (0..100) are where it goes.</summary>
-    private sealed record Case(string Style, bool Background, int Scale, string Place, double X, double Y, int Level, bool Needle, bool Number = true, bool Name = true);
+    private sealed record Case(string Style, bool Background, int Scale, string Place, double X, double Y, int Level, bool Needle, bool Number = true, bool Name = true, bool All = false);
 
     public static void Run(System.Windows.Application app, string folder)
     {
@@ -35,6 +35,9 @@ public static class OverlayTest
             cases.Add(new Case(style, true, 100, "NoName", 100, 100, 64, false, Name: false));
             cases.Add(new Case(style, true, 100, "Neither", 100, 100, 64, false, Number: false, Name: false));
         }
+        // All five knobs at once, with knob 3 highlighted, in each style.
+        foreach (string style in new[] { "dial", "ring", "bar", "both" })
+            cases.Add(new Case(style, true, 60, "All", 100, 100, 70, false, All: true));
         cases.Add(new Case("dial", true, 100, "Needle0", 100, 100, 0, true));
         cases.Add(new Case("dial", true, 100, "Needle100", 100, 100, 100, true));
 
@@ -51,7 +54,7 @@ public static class OverlayTest
                 Case done = cases[index];
                 string name = $"{index:00}-{done.Style}-{(done.Background ? "bg" : "nobg")}-{done.Scale}-{done.Place}-{done.Level}.png";
                 report.Add($"{name}  window {overlay.Left:0},{overlay.Top:0} {overlay.ActualWidth:0}x{overlay.ActualHeight:0}  " +
-                           $"card {overlay.Card.ActualWidth:0}x{overlay.Card.ActualHeight:0}");
+                           $"content width {overlay.ContentWidth:0}");
                 Capture(overlay, Path.Combine(folder, name));
                 index++;
                 shown = false;
@@ -66,7 +69,11 @@ public static class OverlayTest
             }
 
             Case c = cases[index];
-            overlay.ShowLevel(c.Level == 64 ? 12 : 1, c.Level, c.X, c.Y, c.Style, 30, c.Needle, c.Number, true, c.Background, false, c.Scale / 100.0, 0.6, c.Name);
+            var look = new OverlayLook(c.Style, c.Needle, c.Number, true, c.Name, c.Background, c.Scale / 100.0, 0.6);
+            if (c.All)
+                overlay.ShowKnobs(Enumerable.Range(0, 5).Select(i => new OverlayKnob(i + 1, $"Knob {i + 1}", (i + 1) * 18)).ToList(), 2, look, c.X, c.Y, 30);
+            else
+                overlay.ShowLevel(new OverlayKnob(c.Level == 64 ? 12 : 1, null, c.Level), look, c.X, c.Y, 30);
             shown = true;
         };
         timer.Start();

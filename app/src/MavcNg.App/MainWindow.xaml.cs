@@ -25,10 +25,7 @@ public partial class MainWindow : Window
         _viewModel.LevelShown += (_, e) =>
         {
             if (!_viewModel.ShowOverlay) return;
-            _overlay.ShowLevel(e.Knob + 1, e.Level, _viewModel.OverlayX, _viewModel.OverlayY, _viewModel.OverlayStyle, _viewModel.OverlayHideSeconds,
-                _viewModel.OverlayNeedle, _viewModel.OverlayNumber, _viewModel.OverlayIndicator, _viewModel.OverlayBackground,
-                _viewModel.OverlayClickable, _viewModel.OverlayScale / 100.0, _viewModel.OverlayOpacity, _viewModel.OverlayName,
-                e.Knob < _viewModel.Knobs.Count ? _viewModel.Knobs[e.Knob].LongTitle : null);
+            ShowOverlay(e.Knob, e.Level, _viewModel.OverlayHideSeconds);
         };
 
         _viewModel.PropertyChanged += OnViewModelChanged;
@@ -146,10 +143,23 @@ public partial class MainWindow : Window
     private void FlashOverlay()
     {
         if (_viewModel.Knobs.Count == 0) return;
-        _overlay.ShowLevel(1, _viewModel.Knobs[0].Level, _viewModel.OverlayX, _viewModel.OverlayY, _viewModel.OverlayStyle, 1.0,
-            _viewModel.OverlayNeedle, _viewModel.OverlayNumber, _viewModel.OverlayIndicator, _viewModel.OverlayBackground,
-            _viewModel.OverlayClickable, _viewModel.OverlayScale / 100.0, _viewModel.OverlayOpacity, _viewModel.OverlayName,
-            _viewModel.Knobs[0].LongTitle);
+        ShowOverlay(0, _viewModel.Knobs[0].Level, 1.0);
+    }
+
+    /// <summary>Shows the knob that moved, or every knob with that one highlighted, as set on the Overlay page.</summary>
+    private void ShowOverlay(int knob, int level, double hideSeconds)
+    {
+        var look = new OverlayLook(_viewModel.OverlayStyle, _viewModel.OverlayNeedle, _viewModel.OverlayNumber, _viewModel.OverlayIndicator,
+            _viewModel.OverlayName, _viewModel.OverlayBackground, _viewModel.OverlayScale / 100.0, _viewModel.OverlayOpacity);
+        var knobs = _viewModel.Knobs;
+        if (_viewModel.OverlayShowAll && knobs.Count > 1)
+        {
+            var all = knobs.Select((k, i) => new OverlayKnob(i + 1, k.LongTitle, i == knob ? level : k.Level)).ToList();
+            _overlay.ShowKnobs(all, knob, look, _viewModel.OverlayX, _viewModel.OverlayY, hideSeconds, _viewModel.OverlayClickable);
+        }
+        else
+            _overlay.ShowLevel(new OverlayKnob(knob + 1, knob < knobs.Count ? knobs[knob].LongTitle : null, level), look,
+                _viewModel.OverlayX, _viewModel.OverlayY, hideSeconds, _viewModel.OverlayClickable);
     }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)

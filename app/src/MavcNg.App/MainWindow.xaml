@@ -820,6 +820,7 @@
                                 <ToggleButton Style="{StaticResource Switch}" Content="Needle" IsChecked="{Binding OverlayNeedle}" Margin="0,10,0,8" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Percentage" IsChecked="{Binding OverlayNumber}" Margin="0,0,0,8" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Knob name (which knob moved)" IsChecked="{Binding OverlayName}" Margin="0,0,0,8" HorizontalAlignment="Left" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Show all knobs (the one you turn is highlighted)" IsChecked="{Binding OverlayShowAll}" Margin="0,0,0,8" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="White position dot on the arc" IsChecked="{Binding OverlayIndicator}" Margin="0,0,0,8" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Dark background" IsChecked="{Binding OverlayBackground}" Margin="0,0,0,8" HorizontalAlignment="Left" />
 

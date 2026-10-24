@@ -280,6 +280,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private bool _ovNeedle = true;
     private bool _ovNumber = true;
     private bool _ovName = true;
+    private bool _ovShowAll;
     private bool _micLock = true;
     private bool _ovIndicator = true;
     private bool _ovClickable;
@@ -353,6 +354,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovNeedle = _config.OverlayNeedle;
         _ovNumber = _config.OverlayNumber;
         _ovName = _config.OverlayName;
+        _ovShowAll = _config.OverlayShowAll;
         _micLock = _config.MicrophoneLock;
         _mixer.MicrophoneLock = _micLock;
         _ovIndicator = _config.OverlayIndicator;
@@ -568,6 +570,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>Shows which knob moved ("Knob 2") on the overlay.</summary>
     public bool OverlayName { get => _ovName; set { if (value == _ovName) return; _ovName = value; Changed(nameof(OverlayName)); MarkDirty(); } }
+    public bool OverlayShowAll { get => _ovShowAll; set { if (value == _ovShowAll) return; _ovShowAll = value; Changed(nameof(OverlayShowAll)); MarkDirty(); } }
     /// <summary>Keeps every microphone a knob controls at the knob's level, undoing changes by other programs.</summary>
     public bool MicrophoneLock
     {
@@ -1262,6 +1265,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.OverlayNeedle = _ovNeedle;
         _config.OverlayNumber = _ovNumber;
         _config.OverlayName = _ovName;
+        _config.OverlayShowAll = _ovShowAll;
         _config.MicrophoneLock = _micLock;
         _config.OverlayIndicator = _ovIndicator;
         _config.OverlayClickable = _ovClickable;
@@ -1295,6 +1299,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovNeedle = _config.OverlayNeedle;
         _ovNumber = _config.OverlayNumber;
         _ovName = _config.OverlayName;
+        _ovShowAll = _config.OverlayShowAll;
         _micLock = _config.MicrophoneLock;
         _mixer.MicrophoneLock = _micLock;
         _ovIndicator = _config.OverlayIndicator;
@@ -1306,7 +1311,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovOpacity = _config.OverlayOpacity;
         Changed(nameof(OverlayOpacity));
         Changed(nameof(OverlayNeedle));
-        Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(MicrophoneLock), nameof(MicrophoneText), nameof(RowsLayout), nameof(SidebarExpanded));
+        Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(OverlayShowAll), nameof(MicrophoneLock), nameof(MicrophoneText), nameof(RowsLayout), nameof(SidebarExpanded));
         Changed(nameof(OverlayBackground));
         Changed(nameof(KnobCount), nameof(CanAddKnob));
         _known.Clear();
