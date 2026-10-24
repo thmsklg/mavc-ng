@@ -1,0 +1,225 @@
+<!-- Shared styles for WPF apps. Merge into App.xaml (never a window's resources: a UserControl cannot see those):
+     <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="Theme.xaml" /></ResourceDictionary.MergedDictionaries>
+
+     Catalog
+       Button (default) / PrimaryButton / DangerButton / IconButton   filled, 1px edge, no shadow, sinks 1px when pressed
+       Switch            on/off that applies straight away, label in Content
+       TextBox (default) placeholder in Tag, accent border while focused, caret in text colour
+       SectionLabel, Hint, PageTitle, CardTitle    text styles
+       CardStyle         a Border for cards
+     Brushes below are defaults; ThemePalettes.Apply replaces them at runtime, so always use DynamicResource. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <SolidColorBrush x:Key="BrushBackground" Color="#1A1A1A" />
+    <SolidColorBrush x:Key="BrushSurface" Color="#212121" />
+    <SolidColorBrush x:Key="BrushRaised" Color="#282828" />
+    <SolidColorBrush x:Key="BrushControl" Color="#2C2C2C" />
+    <SolidColorBrush x:Key="BrushControlHover" Color="#363636" />
+    <SolidColorBrush x:Key="BrushLine" Color="#383838" />
+    <SolidColorBrush x:Key="BrushEdge" Color="#3F3F3F" />
+    <SolidColorBrush x:Key="BrushText" Color="#EAEAEA" />
+    <SolidColorBrush x:Key="BrushMuted" Color="#969696" />
+    <SolidColorBrush x:Key="BrushAccent" Color="#6DB25A" />
+    <SolidColorBrush x:Key="BrushAccentText" Color="#8FD17B" />
+    <SolidColorBrush x:Key="BrushTint" Color="#2D3B29" />
+    <SolidColorBrush x:Key="BrushTintHover" Color="#354A2F" />
+    <SolidColorBrush x:Key="BrushAccentLine" Color="#405B37" />
+    <SolidColorBrush x:Key="BrushDanger" Color="#F2706E" />
+    <SolidColorBrush x:Key="BrushDangerTint" Color="#442C2C" />
+    <SolidColorBrush x:Key="BrushDangerTintHover" Color="#553232" />
+    <SolidColorBrush x:Key="BrushDangerLine" Color="#704040" />
+
+    <sys:Double x:Key="ControlHeight">32</sys:Double>
+    <CornerRadius x:Key="RadiusControl">6</CornerRadius>
+    <CornerRadius x:Key="RadiusPopup">10</CornerRadius>
+    <CornerRadius x:Key="RadiusCard">12</CornerRadius>
+
+    <Style TargetType="Window">
+        <Setter Property="Background" Value="{DynamicResource BrushBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+    <!-- No app-wide TextBlock style: it would also hit the text inside buttons and override their Foreground.
+         Text colour comes from the Window's Foreground by inheritance. -->
+
+    <!-- Every ordinary button: Footage Sorter's density and flat fill, MAVC-NG's defined edge, no shadow -->
+    <Style x:Key="ButtonBase" TargetType="Button">
+        <Setter Property="Background" Value="{DynamicResource BrushControl}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BrushEdge}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="Height" Value="{StaticResource ControlHeight}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusControl}"
+                            Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                    </Border>
+                    <!-- Hover is a style trigger (below), not a template trigger, so Primary and Danger can override it -->
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="RenderTransform">
+                                <Setter.Value><TranslateTransform Y="1" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource BrushControlHover}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource ButtonBase}" />
+
+    <!-- The one main action of a view -->
+    <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Background" Value="{DynamicResource BrushTint}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BrushAccentLine}" />
+        <Setter Property="Foreground" Value="{DynamicResource BrushAccentText}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource BrushTintHover}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Background" Value="{DynamicResource BrushDangerTint}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BrushDangerLine}" />
+        <Setter Property="Foreground" Value="{DynamicResource BrushDanger}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource BrushDangerTintHover}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <!-- A single icon, centred in a square. Needs ToolTip and AutomationProperties.Name. -->
+    <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Width" Value="{StaticResource ControlHeight}" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+
+    <!-- Switch: every on/off setting -->
+    <Style x:Key="Switch" TargetType="ToggleButton">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <StackPanel Orientation="Horizontal" Background="Transparent">
+                        <!-- Windows 11 look: outlined when off, filled when on -->
+                        <Border x:Name="Track" Width="36" Height="20" CornerRadius="10" Background="Transparent"
+                                BorderBrush="{DynamicResource BrushMuted}" BorderThickness="1" VerticalAlignment="Center">
+                            <Ellipse x:Name="Knob" Width="12" Height="12" Margin="3,0,0,0" HorizontalAlignment="Left"
+                                     VerticalAlignment="Center" Fill="{DynamicResource BrushMuted}" />
+                        </Border>
+                        <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource BrushAccent}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource BrushAccent}" />
+                            <Setter TargetName="Knob" Property="Margin" Value="19,0,0,0" />
+                            <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource BrushBackground}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Every text box: placeholder in Tag, accent border while it has the cursor -->
+    <Style TargetType="TextBox">
+        <Setter Property="Background" Value="{DynamicResource BrushControl}" />
+        <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BrushEdge}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource BrushAccent}" />
+        <!-- WPF can pick a dark caret on a dark field; keep it in the text colour -->
+        <Setter Property="CaretBrush" Value="{DynamicResource BrushText}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusControl}" SnapsToDevicePixels="True">
+                        <Grid>
+                            <TextBlock x:Name="Placeholder" Text="{TemplateBinding Tag}" Foreground="{DynamicResource BrushMuted}"
+                                       Margin="{TemplateBinding Padding}" Padding="2,0,0,0" VerticalAlignment="Center"
+                                       IsHitTestVisible="False" Visibility="Collapsed" />
+                            <ScrollViewer x:Name="PART_ContentHost" Padding="{TemplateBinding Padding}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Text" Value="">
+                            <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style TargetType="ScrollViewer">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    </Style>
+
+    <!-- Text -->
+    <Style x:Key="PageTitle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style x:Key="CardTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- Heading of a group: grey capitals. Write the text in capitals or use Typography.Capitals. -->
+    <Style x:Key="SectionLabel" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource BrushMuted}" />
+        <Setter Property="Margin" Value="0,24,0,8" />
+    </Style>
+    <Style x:Key="Hint" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource BrushMuted}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,4,0,12" />
+    </Style>
+
+    <Style x:Key="CardStyle" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource BrushRaised}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+</ResourceDictionary>

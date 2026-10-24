@@ -37,16 +37,16 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Bd" CornerRadius="8" Padding="{TemplateBinding Padding}" Background="Transparent"
-                                                BorderBrush="Transparent" BorderThickness="1.5">
+                                        <Border x:Name="Bd" CornerRadius="{StaticResource RadiusControl}" Padding="{TemplateBinding Padding}" Background="Transparent"
+                                                BorderBrush="Transparent" BorderThickness="1">
                                             <ContentPresenter />
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushSurfaceHover}" />
+                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushControlHover}" />
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushSurfaceHover}" />
+                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushControlHover}" />
                                                 <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent}" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
@@ -124,14 +124,14 @@
                 <!-- Hardware position and calibrated output -->
                 <TextBlock DockPanel.Dock="Top" Text="HARDWARE" Style="{StaticResource Label}" />
                 <Grid DockPanel.Dock="Top" x:Name="RawTrack" Style="{StaticResource BarTrack}">
-                    <Border CornerRadius="5" Background="{DynamicResource BrushTrack}" />
+                    <Border CornerRadius="5" Background="{DynamicResource BrushLine}" />
                     <Border x:Name="RawFill" CornerRadius="5" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Left" Width="0" />
                 </Grid>
                 <TextBlock DockPanel.Dock="Top" x:Name="RawText" Style="{StaticResource Muted}" Margin="0,4,0,10" />
 
                 <TextBlock DockPanel.Dock="Top" Text="OUTPUT (AFTER CALIBRATION)" Style="{StaticResource Label}" />
                 <Grid DockPanel.Dock="Top" x:Name="OutTrack" Style="{StaticResource BarTrack}">
-                    <Border CornerRadius="5" Background="{DynamicResource BrushTrack}" />
+                    <Border CornerRadius="5" Background="{DynamicResource BrushLine}" />
                     <Border x:Name="OutFill" CornerRadius="5" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Left" Width="0" />
                 </Grid>
                 <TextBlock DockPanel.Dock="Top" x:Name="OutText" Style="{StaticResource Muted}" Margin="0,4,0,10" />
@@ -143,7 +143,7 @@
 
                 <!-- Preview of the mapping -->
                 <TextBlock DockPanel.Dock="Top" Text="RESPONSE" Style="{StaticResource Label}" />
-                <Border Background="{DynamicResource BrushTrack}" CornerRadius="10">
+                <Border Background="{DynamicResource BrushLine}" CornerRadius="10">
                     <Viewbox Stretch="Uniform" Margin="10"><Canvas x:Name="PreviewCanvas" Width="300" Height="180" ClipToBounds="True" /></Viewbox>
                 </Border>
             </DockPanel>
@@ -156,7 +156,7 @@
                     <TextBlock Text="Feel" Style="{StaticResource SectionTitle}" />
                     <TextBlock Style="{StaticResource Hint}" Text="Cheap pots differ. Use these to make this knob feel like the others." />
 
-                    <TextBlock Text="Dead zone at the start" Style="{StaticResource SettingsHeading}" Margin="0,10,0,6" />
+                    <TextBlock Text="DEAD ZONE AT THE START" Style="{StaticResource SectionLabel}" Margin="0,10,0,6" />
                     <local:ValueSlider x:Name="DeadStart" Minimum="0" Maximum="10" TickFrequency="1" Decimals="0" Unit="%" SliderWidth="160"
                                        ValueChanged="Settings_Changed" />
 
@@ -164,12 +164,12 @@
                                   HorizontalAlignment="Left" Checked="Link_Changed" Unchecked="Link_Changed"
                                   ToolTip="On: the end uses the start's dead zone. Off: set the end on its own." />
 
-                    <TextBlock Text="Dead zone at the end" Style="{StaticResource SettingsHeading}" Margin="0,14,0,6" />
+                    <TextBlock Text="DEAD ZONE AT THE END" Style="{StaticResource SectionLabel}" Margin="0,14,0,6" />
                     <local:ValueSlider x:Name="DeadEnd" Minimum="0" Maximum="10" TickFrequency="1" Decimals="0" Unit="%" SliderWidth="160"
                                        ValueChanged="Settings_Changed" />
                     <TextBlock Style="{StaticResource Hint}" Text="Lets the knob reach 0% and 100% a little before its physical ends." />
 
-                    <TextBlock Text="Response curve" Style="{StaticResource SettingsHeading}" Margin="0,10,0,6" />
+                    <TextBlock Text="RESPONSE CURVE" Style="{StaticResource SectionLabel}" Margin="0,10,0,6" />
                     <local:ValueSlider x:Name="Curve" Minimum="0.5" Maximum="2" TickFrequency="0.05" Decimals="2" SliderWidth="160"
                                        ValueChanged="Settings_Changed" />
                     <TextBlock Style="{StaticResource Hint}" Text="Left: more sensitive at the start. Right: finer at the start. 1.00 is linear." />

@@ -10,7 +10,7 @@
                 <TextBlock Text="Back" VerticalAlignment="Center" />
             </StackPanel>
         </Button>
-        <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource BrushTrack}" Margin="0,0,0,10" />
+        <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource BrushLine}" Margin="0,0,0,10" />
         <ContentControl DockPanel.Dock="Bottom" Content="{Binding Footer, ElementName=Root}" />
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding ItemsSource, ElementName=Root}" ItemTemplate="{Binding ItemTemplate, ElementName=Root}" />

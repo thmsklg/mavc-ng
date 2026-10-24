@@ -26,25 +26,27 @@ def hex_rgb(h: str):
 
 # Base surfaces. The knob track and the pointer contrast with the background in each base.
 BASES = {
-    "dark": {"background": "#1A1A1A", "track": "#363636", "pointer": "#ECECEC"},
-    "light": {"background": "#F1F1F1", "track": "#D4D4D4", "pointer": "#222222"},
+    "dark": {"background": "#1A1A1A", "track": "#383838", "pointer": "#EAEAEA"},
+    "light": {"background": "#F2F2F2", "track": "#D4D4D4", "pointer": "#1F1F1F"},
 }
 
 # Accent presets. Each base has its own values, so the accent stays readable on that background.
 ACCENTS = {
     "dark": {
-        "green": ("#7DAE5C", "#A3B86A"),
+        "green": ("#6DB25A", "#A3B86A"),
         "violet": ("#A78BFA", "#2DD4BF"),
-        "amber": ("#FBBF24", "#F472B6"),
-        "rose": ("#FB7185", "#A78BFA"),
-        "blue": ("#38BDF8", "#22D3EE"),
+        "amber": ("#F2B33D", "#F472B6"),
+        "rose": ("#F47A8E", "#A78BFA"),
+        "blue": ("#4AA3E8", "#22D3EE"),
+        "teal": ("#3DBBAE", "#4AA3E8"),
     },
     "light": {
-        "green": ("#4F7F2E", "#6E9A3C"),
-        "violet": ("#7C5CF0", "#0E9F8E"),
-        "amber": ("#B45309", "#BE185D"),
-        "rose": ("#E11D48", "#7C5CF0"),
-        "blue": ("#0284C7", "#0891B2"),
+        "green": ("#3F7F2E", "#6E9A3C"),
+        "violet": ("#6D4FD8", "#0E9F8E"),
+        "amber": ("#A35F0B", "#BE185D"),
+        "rose": ("#C8284A", "#7C5CF0"),
+        "blue": ("#1F6FB8", "#0891B2"),
+        "teal": ("#1D7F75", "#1F6FB8"),
     },
 }
 

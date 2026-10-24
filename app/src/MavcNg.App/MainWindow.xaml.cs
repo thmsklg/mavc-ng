@@ -541,7 +541,7 @@ public partial class MainWindow : Window
                 Background = (System.Windows.Media.Brush)FindResource("BrushSurface"),
                 BorderBrush = (System.Windows.Media.Brush)FindResource("BrushAccent"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
+                CornerRadius = new CornerRadius(6),
                 Padding = new Thickness(10, 6, 10, 6),
                 Child = new TextBlock { Text = string.Join(", ", picked.Select(t => t.ToString())) },
             },

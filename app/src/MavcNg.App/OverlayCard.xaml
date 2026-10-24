@@ -6,7 +6,7 @@
         <DropShadowEffect x:Key="TextHalo" BlurRadius="6" ShadowDepth="0" Opacity="0.9" Color="Black" />
     </UserControl.Resources>
     <!-- One knob on the overlay. The overlay shows one of these, or one per knob when it shows all knobs. -->
-    <Border x:Name="Card" CornerRadius="14" Padding="10" Margin="6" BorderBrush="#33FFFFFF">
+    <Border x:Name="Card" CornerRadius="{StaticResource RadiusCard}" Padding="10" Margin="6" BorderBrush="#33FFFFFF">
         <StackPanel>
             <!-- Dial: everything is drawn on one fixed canvas, so nothing depends on the layout. The circle is 112 wide,
                  but the arc is open at the bottom: its lowest point (the ends, with their round caps) is at y = 93.

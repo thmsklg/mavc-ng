@@ -92,7 +92,7 @@ public static class Dropdown
         _open.Child = new Border
         {
             Background = (Brush)owner.FindResource("BrushSurface"),
-            BorderBrush = (Brush)owner.FindResource("BrushTrack"),
+            BorderBrush = (Brush)owner.FindResource("BrushLine"),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(10),
             Padding = new Thickness(4),
