@@ -5,12 +5,12 @@ interface follows, and the mistakes we already made once, so you can extend the 
 
 The app lives in `app/`:
 
-| Project | What it holds |
-|---|---|
-| `MavcNg.Core` | Plain logic with no Windows UI: the config file, knob targets, calibration, the serial frame parser. Everything here has unit tests. |
-| `MavcNg.Audio` | Talking to Windows audio (NAudio): app sessions, master volume, microphones. |
-| `MavcNg.App` | The WPF app: windows, view models, the shared controls described below. |
-| `tests/MavcNg.Tests` | Unit tests for Core and the testable parts of Audio. |
+| Project              | What it holds                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `MavcNg.Core`        | Plain logic with no Windows UI: the config file, knob targets, calibration, the serial frame parser. Everything here has unit tests. |
+| `MavcNg.Audio`       | Talking to Windows audio (NAudio): app sessions, master volume, microphones.                                                         |
+| `MavcNg.App`         | The WPF app: windows, view models, the shared controls described below.                                                              |
+| `tests/MavcNg.Tests` | Unit tests for Core and the testable parts of Audio.                                                                                 |
 
 If a piece of logic can be written without WPF, put it in Core and test it there. The calibration sweep's
 "is it done?" rule, the knob count limits and the preset config all started in the app and moved to Core so they
@@ -55,30 +55,30 @@ resources, so a style that a shared control needs must be app-wide.
 
 ### Styles (App.xaml)
 
-| Style | Use it for |
-|---|---|
-| `ButtonBase` (also the default `Button` style) | Every ordinary button. Its shadow is drawn behind the button so the text stays sharp. |
-| `PrimaryButton` | The one main action of a view (Apply, Start). |
-| `Switch` | Every on/off setting. Put the label in `Content`. |
-| `NavButton` | Items in a side menu (settings sections, presets). Uses `local:NavState.IsSelected` for the green border. |
-| `BackButton` | The "Back" at the top of a side menu. |
-| `PageTitle`, `SettingsHeading`, `Hint` | Page title, green section heading, grey explanation. |
-| `CardStyle`, `SectionTitle`, `Muted`, `Label` | Cards and captions in the calibration window. `Label` is the small grey capitals used under big numbers ("VOLUME"). |
-| Default `TextBox` | Every text box. Put placeholder text in `Tag`; it shows while the box is empty. |
-| Default `ScrollViewer` | No dotted focus box around whole pages. |
+| Style                                          | Use it for                                                                                                          |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `ButtonBase` (also the default `Button` style) | Every ordinary button. Its shadow is drawn behind the button so the text stays sharp.                               |
+| `PrimaryButton`                                | The one main action of a view (Apply, Start).                                                                       |
+| `Switch`                                       | Every on/off setting. Put the label in `Content`.                                                                   |
+| `NavButton`                                    | Items in a side menu (settings sections, presets). Uses `local:NavState.IsSelected` for the green border.           |
+| `BackButton`                                   | The "Back" at the top of a side menu.                                                                               |
+| `PageTitle`, `SettingsHeading`, `Hint`         | Page title, green section heading, grey explanation.                                                                |
+| `CardStyle`, `SectionTitle`, `Muted`, `Label`  | Cards and captions in the calibration window. `Label` is the small grey capitals used under big numbers ("VOLUME"). |
+| Default `TextBox`                              | Every text box. Put placeholder text in `Tag`; it shows while the box is empty.                                     |
+| Default `ScrollViewer`                         | No dotted focus box around whole pages.                                                                             |
 
 ### Styles (MainWindow.xaml)
 
-| Style or template | Use it for |
-|---|---|
-| `IconButton` | A small icon button outside the sidebar. |
-| `SideButton` | Sidebar buttons. Icon in `Content`, name in `Tag`; the name shows when the sidebar is expanded. |
-| `TargetBubble`, `TargetItem`, `TargetItemInRow` | The target bubbles on a knob card: status edge, name, remove button on hover. |
-| `KnobHeader` | A knob card's title: the fixed number (`#2`) and the editable name. |
-| `KnobCardColumn`, `KnobCardRow` | The two knob card layouts. Switched by `RowsLayout`. |
-| `CardShadow` | The shadow behind a card. Put it in a `Grid` under the card's `Border`. |
-| `AddKnobButton` | The "+" / "+ Add knob" after the last card. |
-| `OverlayScrollViewer` | A scroll area whose scrollbar floats over the edge instead of taking width. |
+| Style or template                               | Use it for                                                                                      |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `IconButton`                                    | A small icon button outside the sidebar.                                                        |
+| `SideButton`                                    | Sidebar buttons. Icon in `Content`, name in `Tag`; the name shows when the sidebar is expanded. |
+| `TargetBubble`, `TargetItem`, `TargetItemInRow` | The target bubbles on a knob card: status edge, name, remove button on hover.                   |
+| `KnobHeader`                                    | A knob card's title: the fixed number (`#2`) and the editable name.                             |
+| `KnobCardColumn`, `KnobCardRow`                 | The two knob card layouts. Switched by `RowsLayout`.                                            |
+| `CardShadow`                                    | The shadow behind a card. Put it in a `Grid` under the card's `Border`.                         |
+| `AddKnobButton`                                 | The "+" / "+ Add knob" after the last card.                                                     |
+| `OverlayScrollViewer`                           | A scroll area whose scrollbar floats over the edge instead of taking width.                     |
 
 ### Controls
 
@@ -176,14 +176,20 @@ looks rather than what the knobs do.
 
 ## 5. Testing and checking your change
 
-| How | When |
-|---|---|
-| `dotnet test app/MavcNg.sln` | Always. Logic in Core should come with a test. |
-| `MavcNg.exe --config <copy of config.json>` | Any manual check, so your real settings stay as they are. |
-| `MavcNg.exe --overlay-test <folder>` | After touching the overlay: it shows every style, size and corner and saves a screenshot of each, plus a report of the window sizes. |
-| `tools/Capture-Window.ps1` | Screenshot of the app window for reviews. |
-| `tools/Package.ps1 -Install` | Builds the self-contained app and installs it for the current user with a Start Menu entry. |
-| `tools/Build-Firmware.ps1` | Rebuilds the firmware image the app ships (needs PlatformIO). |
+Run `tools/Check.ps1` before every commit (`-Fix` formats the files first). It checks formatting, builds, and runs
+all tests: logic tests, speed budgets for the work that runs on every knob movement or edit
+(`tests/.../Performance`), and a startup test that launches the real app and fails if the window takes longer than
+4 seconds to appear (`--startup-check`). When you add something that runs per knob frame or per edit, add a budget
+for it there.
+
+| How                                         | When                                                                                                                                 |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `dotnet test app/MavcNg.sln`                | Always. Logic in Core should come with a test.                                                                                       |
+| `MavcNg.exe --config <copy of config.json>` | Any manual check, so your real settings stay as they are.                                                                            |
+| `MavcNg.exe --overlay-test <folder>`        | After touching the overlay: it shows every style, size and corner and saves a screenshot of each, plus a report of the window sizes. |
+| `tools/Capture-Window.ps1`                  | Screenshot of the app window for reviews.                                                                                            |
+| `tools/Package.ps1 -Install`                | Builds the self-contained app and installs it for the current user with a Start Menu entry.                                          |
+| `tools/Build-Firmware.ps1`                  | Rebuilds the firmware image the app ships (needs PlatformIO).                                                                        |
 
 Only one copy of the app runs at a time. A second start hands over to the running copy and exits, so close the
 installed app before starting a debug build.

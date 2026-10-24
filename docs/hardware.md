@@ -2,19 +2,19 @@
 
 ## Bill of materials (defaults)
 
-- ESP32 development board, *upesy_wroom* (ESP32-WROOM-32)
+- ESP32 development board, _upesy_wroom_ (ESP32-WROOM-32)
 - 5 × linear potentiometer, 10 kΩ
 - USB cable
 
 ## Default pin map
 
-| Knob | GPIO | ADC |
-|---|---|---|
-| 1 | 36 (VP) | ADC1 |
-| 2 | 39 (VN) | ADC1 |
-| 3 | 34 | ADC1 |
-| 4 | 35 | ADC1 |
-| 5 | 32 | ADC1 |
+| Knob | GPIO    | ADC  |
+| ---- | ------- | ---- |
+| 1    | 36 (VP) | ADC1 |
+| 2    | 39 (VN) | ADC1 |
+| 3    | 34      | ADC1 |
+| 4    | 35      | ADC1 |
+| 5    | 32      | ADC1 |
 
 Only ADC1 pins are used. ADC2 pins stop working while Wi-Fi is active, and the firmware does not use Wi-Fi.
 

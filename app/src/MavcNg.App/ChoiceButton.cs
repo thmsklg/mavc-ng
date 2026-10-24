@@ -55,8 +55,13 @@ public sealed class ChoiceButton : Button
 
     private UIElement BuildContent()
     {
-        var chevron = new Path { Data = System.Windows.Media.Geometry.Parse("M0,0 L4,4 L8,0"), StrokeThickness = 1.5,
-                                 Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = System.Windows.VerticalAlignment.Center };
+        var chevron = new Path
+        {
+            Data = System.Windows.Media.Geometry.Parse("M0,0 L4,4 L8,0"),
+            StrokeThickness = 1.5,
+            Margin = new Thickness(10, 0, 0, 0),
+            VerticalAlignment = System.Windows.VerticalAlignment.Center
+        };
         chevron.SetResourceReference(Shape.StrokeProperty, "BrushMuted");
         var row = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
         row.Children.Add(_swatch);

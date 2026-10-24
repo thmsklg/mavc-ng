@@ -231,7 +231,10 @@ public partial class CalibrationWindow : Window
 
         var diagonal = new Line
         {
-            X1 = 0, Y1 = h, X2 = w, Y2 = 0,
+            X1 = 0,
+            Y1 = h,
+            X2 = w,
+            Y2 = 0,
             Stroke = Application.Current.Resources["BrushMuted"] as Brush ?? Brushes.Gray,
             StrokeDashArray = new DoubleCollection { 4, 4 },
             StrokeThickness = 1,

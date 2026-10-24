@@ -7,4 +7,3 @@ obj/
 .vs/
 *.user
 .env
-dist/

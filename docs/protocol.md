@@ -6,12 +6,12 @@ The knob box streams ASCII frames over USB serial at 115200 baud.
 <letter>,<value>#
 ```
 
-| Part | Meaning |
-|---|---|
+| Part     | Meaning                                               |
+| -------- | ----------------------------------------------------- |
 | `letter` | Knob index: `A` = knob 1, `B` = knob 2, ... up to `P` |
-| `,` | Separator |
-| `value` | Decimal integer 0–100, no padding, no sign |
-| `#` | Frame end |
+| `,`      | Separator                                             |
+| `value`  | Decimal integer 0–100, no padding, no sign            |
+| `#`      | Frame end                                             |
 
 Example stream: `A,57#B,0#C,100#`
 

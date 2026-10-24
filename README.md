@@ -8,12 +8,12 @@ MAVC-NG is a from-scratch rewrite of [MAVC](https://github.com/DavidGitter/multi
 
 ## Repository layout
 
-| Folder | Contents |
-|---|---|
-| `firmware/` | ESP32 firmware (PlatformIO), with native unit tests |
-| `app/` | Desktop app (.NET 10, WPF), audio layer, tests |
-| `assets/` | Logo and icon sources, plus the script that generates the rasters |
-| `docs/` | Wire protocol and hardware notes |
+| Folder      | Contents                                                          |
+| ----------- | ----------------------------------------------------------------- |
+| `firmware/` | ESP32 firmware (PlatformIO), with native unit tests               |
+| `app/`      | Desktop app (.NET 10, WPF), audio layer, tests                    |
+| `assets/`   | Logo and icon sources, plus the script that generates the rasters |
+| `docs/`     | Wire protocol and hardware notes                                  |
 
 ## Build
 
@@ -49,11 +49,12 @@ The app stores its settings in `Documents\MAVC-NG\config.json`. It is written at
 
 ## Tools
 
-| Script | What it does |
-|---|---|
-| `tools/Package.ps1 [-Install]` | Builds the self-contained app; `-Install` installs it for the current user with a Start Menu entry. |
-| `tools/Build-Firmware.ps1` | Builds the firmware and merges it into the image the app flashes. |
-| `tools/Capture-Window.ps1` | Saves a screenshot of the app window. |
+| Script                         | What it does                                                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `tools/Package.ps1 [-Install]` | Builds the self-contained app; `-Install` installs it for the current user with a Start Menu entry.                            |
+| `tools/Build-Firmware.ps1`     | Builds the firmware and merges it into the image the app flashes.                                                              |
+| `tools/Check.ps1 [-Fix]`       | Every check before a commit: formatting (Prettier, `dotnet format`), tests, speed budgets, startup time. `-Fix` formats first. |
+| `tools/Capture-Window.ps1`     | Saves a screenshot of the app window.                                                                                          |
 
 Run the app on a copy of your settings with `MavcNg.exe --config <file>`, and check the overlay with
 `MavcNg.exe --overlay-test <folder>`.

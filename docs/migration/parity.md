@@ -11,21 +11,21 @@ Source: the MAVC repository on GitHub (`main`, 142 issues and pull requests revi
 
 ## 1. Hardware and protocol
 
-| Feature | MAVC | MAVC-NG | Issues | Notes |
-|---|---|---|---|---|
-| Potentiometer reading, smoothing, hysteresis | Yes | **Keep** | #133 | Same EMA + hysteresis. Filter values stay constants until #133 is planned. |
-| Serial frame format `letter,value#` | Yes | **Keep** | #46 | Byte-compatible, so old and new tools talk to the same device. |
-| Baud rate | 9600 | **Improve → 115200** | #122, #131 | See section 2. |
-| Five knobs | Fixed in firmware | **Keep** (5 default) | #37, #101 | Knob count moves into config in a later step. |
-| Configurable pinout | Coded, switched off | **Defer** | #100 | Needs a device-side command. See section 4. |
-| Configurable transmission interval | Not done | **Defer** | #131 | 20 ms cap already in firmware. |
-| Mixer startup log / device identity | Not done | **Improve** | #132 | Part of the port detection handshake (section 3). |
-| Config values sent to mixer | Half done, freezes | **Defer** | #46, #134, #138 | The old code was frozen on purpose. Do it only after the protocol has a tested handshake. |
-| Flash firmware from the UI | Not done | **Done** | #85 | Settings > Hardware > Firmware writes the bundled image (`tools/Build-Firmware.ps1`) with Espressif's esptool, downloaded once and checked by SHA-256. |
-| Rotary encoder support | Not done | **Defer** | #10 | Needs a different input path than the ADC. |
-| USB chip support (CH340 vs CP2102) | Works only with CP2102 out of the box | **Improve** | #45, #124 | CP2102: Settings > Hardware > USB driver shows the installed driver and installs Silicon Labs' WHQL driver from Windows Update. CH340 boards still need WCH's driver by hand. |
-| Parametric enclosure | Onshape link only | **Keep** | #117 | Move the model into the repo. |
-| PCB | KiCad files in `hardware/` | **Keep** | #58? | Take over the existing KiCad project unchanged. |
+| Feature                                      | MAVC                                  | MAVC-NG              | Issues          | Notes                                                                                                                                                                         |
+| -------------------------------------------- | ------------------------------------- | -------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Potentiometer reading, smoothing, hysteresis | Yes                                   | **Keep**             | #133            | Same EMA + hysteresis. Filter values stay constants until #133 is planned.                                                                                                    |
+| Serial frame format `letter,value#`          | Yes                                   | **Keep**             | #46             | Byte-compatible, so old and new tools talk to the same device.                                                                                                                |
+| Baud rate                                    | 9600                                  | **Improve → 115200** | #122, #131      | See section 2.                                                                                                                                                                |
+| Five knobs                                   | Fixed in firmware                     | **Keep** (5 default) | #37, #101       | Knob count moves into config in a later step.                                                                                                                                 |
+| Configurable pinout                          | Coded, switched off                   | **Defer**            | #100            | Needs a device-side command. See section 4.                                                                                                                                   |
+| Configurable transmission interval           | Not done                              | **Defer**            | #131            | 20 ms cap already in firmware.                                                                                                                                                |
+| Mixer startup log / device identity          | Not done                              | **Improve**          | #132            | Part of the port detection handshake (section 3).                                                                                                                             |
+| Config values sent to mixer                  | Half done, freezes                    | **Defer**            | #46, #134, #138 | The old code was frozen on purpose. Do it only after the protocol has a tested handshake.                                                                                     |
+| Flash firmware from the UI                   | Not done                              | **Done**             | #85             | Settings > Hardware > Firmware writes the bundled image (`tools/Build-Firmware.ps1`) with Espressif's esptool, downloaded once and checked by SHA-256.                        |
+| Rotary encoder support                       | Not done                              | **Defer**            | #10             | Needs a different input path than the ADC.                                                                                                                                    |
+| USB chip support (CH340 vs CP2102)           | Works only with CP2102 out of the box | **Improve**          | #45, #124       | CP2102: Settings > Hardware > USB driver shows the installed driver and installs Silicon Labs' WHQL driver from Windows Update. CH340 boards still need WCH's driver by hand. |
+| Parametric enclosure                         | Onshape link only                     | **Keep**             | #117            | Move the model into the repo.                                                                                                                                                 |
+| PCB                                          | KiCad files in `hardware/`            | **Keep**             | #58?            | Take over the existing KiCad project unchanged.                                                                                                                               |
 
 ## 2. Baud rate: why 115200
 
@@ -59,76 +59,76 @@ Lesson from #46: the reverse-order mapping and the pin list drifted apart. In NG
 
 ## 5. Functions and targets
 
-| Feature | MAVC | MAVC-NG | Issues | Notes |
-|---|---|---|---|---|
-| Application target (by process) | Yes | **Keep** | #7, #8 | Matches all sessions of the process. |
-| Device master volume | Yes | **Keep** | #1 | Default device. Choosing a specific output device is **Defer**. |
-| Focused function | Yes | **Improve** | #9, #12, #40 | Follows the foreground app, adjusts all its sessions. Blacklist (#141) is planned. |
-| Other apps function | Yes | **Keep** | #40 | |
-| Offline targets remembered | Yes (`discovered.txt`) | **Improve** | #123, #19 | Stored in config instead of a text file. Offline targets are shown in the list, not as "Function (Offline)" (#19). |
-| Search in dropdown | Requested | **Improve** | #123 | Searchable combo box with online entries first. |
-| Refresh device list | Yes | **Keep** | #1, #48 | Refresh must never change the saved mapping (#48). |
-| Blacklist of outputs | Requested | **Done** | #125, #141 | Settings > Apps > Other apps blacklist, with an app picker. System sounds are on it by default. |
-| Audio inputs (microphone) | Requested | **Done** | #79 | Default microphone, any single microphone, or all of them. 0 mutes. A lock puts the level back when another program changes it. |
-| Volume profiles with hotkeys | Requested | **Done** | #136 | Presets: a global hotkey switches a preset on and, pressed again, off. A preset can set whole knobs. One preset can be the default, applied at start. |
+| Feature                         | MAVC                   | MAVC-NG     | Issues       | Notes                                                                                                                                                 |
+| ------------------------------- | ---------------------- | ----------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Application target (by process) | Yes                    | **Keep**    | #7, #8       | Matches all sessions of the process.                                                                                                                  |
+| Device master volume            | Yes                    | **Keep**    | #1           | Default device. Choosing a specific output device is **Defer**.                                                                                       |
+| Focused function                | Yes                    | **Improve** | #9, #12, #40 | Follows the foreground app, adjusts all its sessions. Blacklist (#141) is planned.                                                                    |
+| Other apps function             | Yes                    | **Keep**    | #40          |                                                                                                                                                       |
+| Offline targets remembered      | Yes (`discovered.txt`) | **Improve** | #123, #19    | Stored in config instead of a text file. Offline targets are shown in the list, not as "Function (Offline)" (#19).                                    |
+| Search in dropdown              | Requested              | **Improve** | #123         | Searchable combo box with online entries first.                                                                                                       |
+| Refresh device list             | Yes                    | **Keep**    | #1, #48      | Refresh must never change the saved mapping (#48).                                                                                                    |
+| Blacklist of outputs            | Requested              | **Done**    | #125, #141   | Settings > Apps > Other apps blacklist, with an app picker. System sounds are on it by default.                                                       |
+| Audio inputs (microphone)       | Requested              | **Done**    | #79          | Default microphone, any single microphone, or all of them. 0 mutes. A lock puts the level back when another program changes it.                       |
+| Volume profiles with hotkeys    | Requested              | **Done**    | #136         | Presets: a global hotkey switches a preset on and, pressed again, off. A preset can set whole knobs. One preset can be the default, applied at start. |
 
 ## 6. Overlay
 
-| Feature | MAVC | MAVC-NG | Issues | Notes |
-|---|---|---|---|---|
-| Show level on change | Yes | **Keep** | #34 | |
-| Auto hide and delay | Yes | **Keep** | #52, #87, #91 | Delay saved immediately on change (#91). |
-| Position presets and absolute position | Yes | **Keep** | #53, #89 | |
-| Semi-transparent background | Yes | **Keep** | #60, #88 | |
-| Frame-rate cap while turning | Yes (100 ms) | **Keep** | #81 | |
-| Works in fullscreen and borderless games | Unreliable | **Improve, limit documented** | #63 | Exclusive fullscreen cannot be overlaid by any normal app. Borderless can be improved with the right window flags. Document the limit. |
-| "Ready" message hides after 3 s | Yes | **Keep** | #118 | |
+| Feature                                  | MAVC         | MAVC-NG                       | Issues        | Notes                                                                                                                                  |
+| ---------------------------------------- | ------------ | ----------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Show level on change                     | Yes          | **Keep**                      | #34           |                                                                                                                                        |
+| Auto hide and delay                      | Yes          | **Keep**                      | #52, #87, #91 | Delay saved immediately on change (#91).                                                                                               |
+| Position presets and absolute position   | Yes          | **Keep**                      | #53, #89      |                                                                                                                                        |
+| Semi-transparent background              | Yes          | **Keep**                      | #60, #88      |                                                                                                                                        |
+| Frame-rate cap while turning             | Yes (100 ms) | **Keep**                      | #81           |                                                                                                                                        |
+| Works in fullscreen and borderless games | Unreliable   | **Improve, limit documented** | #63           | Exclusive fullscreen cannot be overlaid by any normal app. Borderless can be improved with the right window flags. Document the limit. |
+| "Ready" message hides after 3 s          | Yes          | **Keep**                      | #118          |                                                                                                                                        |
 
 ## 7. Application shell
 
-| Feature | MAVC | MAVC-NG | Issues | Notes |
-|---|---|---|---|---|
-| Tray icon and menu | Yes | **Keep** | #18 | |
-| Start minimized to tray | Yes | **Keep** | #43 | |
-| Minimize on close | Yes | **Keep** | — | |
-| Single instance | Yes (mutex) | **Keep** | #80 | Second launch shows the existing window. |
-| Autostart | Yes, named "cursed" | **Improve** | #11, #42 | Start the UI minimized to tray, not a separate agent. Use a readable name in autostart. |
-| Agent and UI as two processes | Yes | **Drop** | #15, #36, #42 | One process. Removes the 10–20 s restart (#36), the startup-order bug (#15), and the reconnect bug between the two (#13). |
-| Dark mode | Yes, with bugs | **Keep** | #14, #54, #119 | WPF `ThemeMode="Dark"` handles controls. Verify the title bar and dropdowns on first open. |
-| Adaptive layout | Yes | **Keep** | #16 | |
-| Changelog view | Requested | **Defer** | #29 | |
-| Repository link in UI | Requested | **Keep** | #114 | Cheap. |
-| Unsaved changes warning, undo | Requested | **Improve** | #23 | Build it in from the start, not later. |
-| Command-line arguments (`--config`) | Requested | **Keep** | #126 | Needed for development without touching the real config. |
-| Config never needs manual creation | Broken (#17) | **Keep** | #17 | Missing file = defaults, created on first save. |
-| Config data safety | Lost on bad input (#48) | **Improve** | #48 | Corrupt files are moved aside, never overwritten. Implemented and tested. |
-| UI startup time | Slow (#32, #46) | **Keep** | #32, #46 | Load config and devices off the UI thread. |
+| Feature                             | MAVC                    | MAVC-NG     | Issues         | Notes                                                                                                                     |
+| ----------------------------------- | ----------------------- | ----------- | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Tray icon and menu                  | Yes                     | **Keep**    | #18            |                                                                                                                           |
+| Start minimized to tray             | Yes                     | **Keep**    | #43            |                                                                                                                           |
+| Minimize on close                   | Yes                     | **Keep**    | —              |                                                                                                                           |
+| Single instance                     | Yes (mutex)             | **Keep**    | #80            | Second launch shows the existing window.                                                                                  |
+| Autostart                           | Yes, named "cursed"     | **Improve** | #11, #42       | Start the UI minimized to tray, not a separate agent. Use a readable name in autostart.                                   |
+| Agent and UI as two processes       | Yes                     | **Drop**    | #15, #36, #42  | One process. Removes the 10–20 s restart (#36), the startup-order bug (#15), and the reconnect bug between the two (#13). |
+| Dark mode                           | Yes, with bugs          | **Keep**    | #14, #54, #119 | WPF `ThemeMode="Dark"` handles controls. Verify the title bar and dropdowns on first open.                                |
+| Adaptive layout                     | Yes                     | **Keep**    | #16            |                                                                                                                           |
+| Changelog view                      | Requested               | **Defer**   | #29            |                                                                                                                           |
+| Repository link in UI               | Requested               | **Keep**    | #114           | Cheap.                                                                                                                    |
+| Unsaved changes warning, undo       | Requested               | **Improve** | #23            | Build it in from the start, not later.                                                                                    |
+| Command-line arguments (`--config`) | Requested               | **Keep**    | #126           | Needed for development without touching the real config.                                                                  |
+| Config never needs manual creation  | Broken (#17)            | **Keep**    | #17            | Missing file = defaults, created on first save.                                                                           |
+| Config data safety                  | Lost on bad input (#48) | **Improve** | #48            | Corrupt files are moved aside, never overwritten. Implemented and tested.                                                 |
+| UI startup time                     | Slow (#32, #46)         | **Keep**    | #32, #46       | Load config and devices off the UI thread.                                                                                |
 
 ## 8. Updates and installer
 
-| Feature | MAVC | MAVC-NG | Issues | Notes |
-|---|---|---|---|---|
-| Update check on start | Yes | **Keep** | — | |
-| Automatic download and install | Yes | **Improve** | #104 | Verify a published SHA-256 before running. Ask the running app to exit cleanly first. Quote every path passed to the installer. |
-| Installer | Visual Studio Setup project | **Improve** | #94 | WiX or MSIX. No Visual Studio project type. |
-| Release automation | Manual | **Keep** (goal) | #72 | GitHub Actions: build firmware, app and tests, then attach the installer to a release. |
+| Feature                        | MAVC                        | MAVC-NG         | Issues | Notes                                                                                                                           |
+| ------------------------------ | --------------------------- | --------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Update check on start          | Yes                         | **Keep**        | —      |                                                                                                                                 |
+| Automatic download and install | Yes                         | **Improve**     | #104   | Verify a published SHA-256 before running. Ask the running app to exit cleanly first. Quote every path passed to the installer. |
+| Installer                      | Visual Studio Setup project | **Improve**     | #94    | WiX or MSIX. No Visual Studio project type.                                                                                     |
+| Release automation             | Manual                      | **Keep** (goal) | #72    | GitHub Actions: build firmware, app and tests, then attach the installer to a release.                                          |
 
 ## 9. Reliability issues from the old code
 
 These are the bugs that must not come back. Each one has a test or a check planned.
 
-| Issue | What went wrong | How MAVC-NG avoids it |
-|---|---|---|
-| #39 | No control after sleep or hibernation | Re-resolve audio sessions on every change. Reconnect the port after resume. |
-| #40 | Focused and other-apps lost apps | Sessions are looked up for each change, not cached for long. |
-| #41 | Fast knob movements not registered | Latest-value queue per knob, so the last value always wins. Higher baud rate. |
-| #38, #96 | CPU and memory creep | Single worker thread, no per-event allocation in the hot path, bounded frame buffer. |
-| #134 | Freezes on malformed input | Parser never blocks. Malformed frames are dropped, and the parser resynchronises at `#`. Tested. |
-| #41, #62 | Polling rate tuned by hand | Firmware sends only on change, rate-limited to 50 frames per second. |
-| #48 | Refresh deleted the config | Refresh never writes config. Corrupt configs are kept. |
-| #80 | Two instances | Named mutex. |
-| #81 | Overlay redraw flood | Redraw cap. |
-| #9, #12 | Focus function double entries and misses | One entry per target kind, adjusts all sessions. |
+| Issue    | What went wrong                          | How MAVC-NG avoids it                                                                            |
+| -------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| #39      | No control after sleep or hibernation    | Re-resolve audio sessions on every change. Reconnect the port after resume.                      |
+| #40      | Focused and other-apps lost apps         | Sessions are looked up for each change, not cached for long.                                     |
+| #41      | Fast knob movements not registered       | Latest-value queue per knob, so the last value always wins. Higher baud rate.                    |
+| #38, #96 | CPU and memory creep                     | Single worker thread, no per-event allocation in the hot path, bounded frame buffer.             |
+| #134     | Freezes on malformed input               | Parser never blocks. Malformed frames are dropped, and the parser resynchronises at `#`. Tested. |
+| #41, #62 | Polling rate tuned by hand               | Firmware sends only on change, rate-limited to 50 frames per second.                             |
+| #48      | Refresh deleted the config               | Refresh never writes config. Corrupt configs are kept.                                           |
+| #80      | Two instances                            | Named mutex.                                                                                     |
+| #81      | Overlay redraw flood                     | Redraw cap.                                                                                      |
+| #9, #12  | Focus function double entries and misses | One entry per target kind, adjusts all sessions.                                                 |
 
 ## 10. Lessons learned
 

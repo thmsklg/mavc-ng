@@ -1,0 +1,10 @@
+# Generated or third-party output
+dist/
+**/bin/
+**/obj/
+.pio/
+.vs/
+firmware/.pio/
+# Not handled by Prettier: C# is formatted with `dotnet format`, XAML by hand (see docs/patterns.md)
+*.cs
+*.xaml

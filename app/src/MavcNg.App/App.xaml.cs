@@ -38,9 +38,14 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        _mutex = new Mutex(initiallyOwned: true, MutexName, out bool createdNew);
-        _ownsMutex = createdNew;
-        if (!createdNew)
+        // --startup-check <file>: start normally, write the milliseconds until the window is drawn, and exit.
+        // Used by the tests to catch a slow start. It runs beside an installed copy, so it skips the single-instance lock.
+        int check = Array.IndexOf(e.Args, "--startup-check");
+        string? startupReport = check >= 0 && check + 1 < e.Args.Length ? e.Args[check + 1] : null;
+
+        _mutex = new Mutex(initiallyOwned: startupReport is null, startupReport is null ? MutexName : MutexName + "-check", out bool createdNew);
+        _ownsMutex = createdNew && startupReport is null;
+        if (!createdNew && startupReport is null)
         {
             // A second copy was started: ask the running one to show its window, then leave quietly.
             try
@@ -58,13 +63,17 @@ public partial class App : System.Windows.Application
         }
 
         // Listen for a second launch, which asks this copy to come to the front.
-        _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
-        var listener = new Thread(() =>
+        if (startupReport is null)
         {
-            while (_showEvent.WaitOne())
-                Dispatcher.BeginInvoke(() => _window?.ShowFromTray());
-        }) { IsBackground = true, Name = "SecondLaunchListener" };
-        listener.Start();
+            _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+            var listener = new Thread(() =>
+            {
+                while (_showEvent.WaitOne())
+                    Dispatcher.BeginInvoke(() => _window?.ShowFromTray());
+            })
+            { IsBackground = true, Name = "SecondLaunchListener" };
+            listener.Start();
+        }
 
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -75,6 +84,15 @@ public partial class App : System.Windows.Application
         int configArg = Array.IndexOf(e.Args, "--config");
         string? configPath = configArg >= 0 && configArg + 1 < e.Args.Length ? e.Args[configArg + 1] : null;
         _window = new MainWindow(configPath);
+        if (startupReport is not null)
+        {
+            _window.ContentRendered += (_, _) =>
+            {
+                double ms = (DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds;
+                System.IO.File.WriteAllText(startupReport, ms.ToString("0", System.Globalization.CultureInfo.InvariantCulture));
+                ExitApp();
+            };
+        }
         _window.Show();
         if (e.Args.Contains("--minimized"))
             _window.Hide();

@@ -229,11 +229,11 @@ public partial class MainWindow : Window
 
         static System.Windows.Media.Animation.DoubleAnimation Anim(double from, double to, int ms, int delay = 0,
             System.Windows.Media.Animation.EasingMode? ease = null) => new(from, to, TimeSpan.FromMilliseconds(ms))
-        {
-            BeginTime = TimeSpan.FromMilliseconds(delay),
-            FillBehavior = System.Windows.Media.Animation.FillBehavior.HoldEnd,
-            EasingFunction = ease is { } mode ? new System.Windows.Media.Animation.QuadraticEase { EasingMode = mode } : null,
-        };
+            {
+                BeginTime = TimeSpan.FromMilliseconds(delay),
+                FillBehavior = System.Windows.Media.Animation.FillBehavior.HoldEnd,
+                EasingFunction = ease is { } mode ? new System.Windows.Media.Animation.QuadraticEase { EasingMode = mode } : null,
+            };
 
         if (connected)
         {
@@ -249,7 +249,7 @@ public partial class MainWindow : Window
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(0, Out, 380, 80, System.Windows.Media.Animation.EasingMode.EaseOut));
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, Anim(1, 0, 160, 300));
         }
-}
+    }
 
     /// <summary>Switches the main area between the knob cards and the settings.</summary>
     private void ShowSettings(bool open)
@@ -284,7 +284,7 @@ public partial class MainWindow : Window
     /// <summary>Shows one settings section and hides the others.</summary>
     private void ShowSection(string name)
     {
-foreach (NavItem item in SettingsItems) item.IsSelected = item.Tag == name;
+        foreach (NavItem item in SettingsItems) item.IsSelected = item.Tag == name;
         PageGeneral.Visibility = name == "general" ? Visibility.Visible : Visibility.Collapsed;
         PageAppearance.Visibility = name == "appearance" ? Visibility.Visible : Visibility.Collapsed;
         PageOverlay.Visibility = name == "overlay" ? Visibility.Visible : Visibility.Collapsed;
