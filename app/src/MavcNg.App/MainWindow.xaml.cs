@@ -30,6 +30,7 @@ public partial class MainWindow : Window
 
         _viewModel.PropertyChanged += OnViewModelChanged;
         ApplySidebar();
+        ApplyScale();
         Loaded += (_, _) => FitToContent();
         Closing += OnClosing;
         Deactivated += (_, _) => Dropdown.Close();
@@ -172,6 +173,15 @@ public partial class MainWindow : Window
             PlayPlug(_viewModel.Connected);
         if (e.PropertyName == nameof(MainViewModel.SidebarExpanded))
             ApplySidebar();
+        if (e.PropertyName == nameof(MainViewModel.UiScale))
+            ApplyScale();
+    }
+
+    /// <summary>Scales everything inside the window; the window itself keeps its size.</summary>
+    private void ApplyScale()
+    {
+        if (Content is FrameworkElement root)
+            root.LayoutTransform = new System.Windows.Media.ScaleTransform(_viewModel.UiScale / 100.0, _viewModel.UiScale / 100.0);
     }
 
     private static bool IsInside(DependencyObject start, DependencyObject container)
@@ -203,18 +213,6 @@ public partial class MainWindow : Window
             if (child is T match) yield return match;
             foreach (T nested in VisualChildren<T>(child)) yield return nested;
         }
-    }
-
-    /// <summary>The sidebar refresh icon turns once when it is clicked.</summary>
-    private void Refresh_Click(object sender, RoutedEventArgs e)
-    {
-        var turn = new System.Windows.Media.Animation.DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(600))
-        {
-            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut },
-        };
-        var rotate = new System.Windows.Media.RotateTransform();
-        RefreshGlyph.RenderTransform = rotate;
-        rotate.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, turn);
     }
 
     private readonly DateTime _startedAt = DateTime.UtcNow;
@@ -268,18 +266,89 @@ public partial class MainWindow : Window
         if (open) PresetsView.Visibility = Visibility.Collapsed;
         SettingsView.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         if (open) ShowSection("general");
+        MarkView();
+    }
+
+    /// <summary>Marks the sidebar button of the view being shown. Calibration is its own window, marked while open.</summary>
+    private void MarkView()
+    {
+        bool calibrating = _calibration is { IsLoaded: true, IsVisible: true };
+        NavState.SetIsSelected(HomeButton, CardsView.Visibility == Visibility.Visible && !calibrating);
+        NavState.SetIsSelected(PresetsButton, PresetsView.Visibility == Visibility.Visible && !calibrating);
+        NavState.SetIsSelected(SettingsButton, SettingsView.Visibility == Visibility.Visible && !calibrating);
+        NavState.SetIsSelected(CalibrateButton, calibrating);
+    }
+
+    private void Home_Click(object sender, RoutedEventArgs e) => GoHome();
+
+    /// <summary>
+    /// The small settings of one knob, under its gear: whether the knob box moves it, its direction, where the
+    /// potentiometer is now, and a way to calibrate it.
+    /// </summary>
+    private System.Windows.Controls.Primitives.Popup? _knobPopup;
+
+    private void KnobSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: KnobViewModel knob } anchor) return;
+        System.Windows.Controls.Primitives.ToggleButton Switch(string text, string path)
+        {
+            var toggle = new System.Windows.Controls.Primitives.ToggleButton { Content = text, Style = (Style)FindResource("Switch"), Margin = new Thickness(0, 0, 0, 10) };
+            toggle.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
+                new System.Windows.Data.Binding(path) { Source = knob, Mode = System.Windows.Data.BindingMode.TwoWay });
+            return toggle;
+        }
+        var live = new System.Windows.Controls.TextBlock { Foreground = (System.Windows.Media.Brush)FindResource("BrushMuted"), Margin = new Thickness(0, 0, 0, 10) };
+        live.SetBinding(System.Windows.Controls.TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(KnobViewModel.HardwareText)) { Source = knob, StringFormat = "Knob box now: {0}" });
+        var calibrate = new System.Windows.Controls.Button { Content = "Calibrate this knob", Margin = new Thickness(0, 0, 8, 0) };
+        var remove = new System.Windows.Controls.Button { Content = "Remove knob", Style = (Style)FindResource("DangerButton"), IsEnabled = _viewModel.Knobs.Count > 1 };
+        var popup = new System.Windows.Controls.Primitives.Popup
+        {
+            PlacementTarget = anchor,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+            StaysOpen = false,
+            AllowsTransparency = true,
+            Child = new System.Windows.Controls.Border
+            {
+                Background = (System.Windows.Media.Brush)FindResource("BrushRaised"),
+                BorderBrush = (System.Windows.Media.Brush)FindResource("BrushLine"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = (CornerRadius)FindResource("RadiusPopup"),
+                Padding = new Thickness(14, 12, 14, 12),
+                // The popup would inherit the gear's icon font; text needs the window's font.
+                Child = new System.Windows.Controls.StackPanel
+                {
+                    Children =
+                    {
+                        new System.Windows.Controls.TextBlock { Text = knob.LongTitle, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10), Foreground = (System.Windows.Media.Brush)FindResource("BrushText") },
+                        Switch("Follow the knob box (off: only the slider and presets change it)", nameof(KnobViewModel.UseHardware)),
+                        Switch("Reverse direction", nameof(KnobViewModel.Reverse)),
+                        live,
+                        new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { calibrate, remove } },
+                    },
+                },
+            },
+        };
+        // The popup would inherit the gear's icon font; text needs the window's font.
+        System.Windows.Documents.TextElement.SetFontFamily(popup.Child, FontFamily);
+        System.Windows.Documents.TextElement.SetFontSize(popup.Child, 13.0);
+        _knobPopup = popup;
+        calibrate.Click += (_, _) => { popup.IsOpen = false; OpenCalibration(knob); };
+        remove.Click += (_, _) => { popup.IsOpen = false; _viewModel.RemoveKnob(knob.Index); };
+        popup.IsOpen = true;
     }
 
     /// <summary>Back to the knob cards from anywhere, with nothing selected.</summary>
     private void GoHome()
     {
         Dropdown.Close();
+        if (_knobPopup is not null) _knobPopup.IsOpen = false;
         UnselectAllTargets();
         _viewModel.SettingsOpen = false;
         PresetsView.Visibility = Visibility.Collapsed;
         SettingsView.Visibility = Visibility.Collapsed;
         CardsView.Visibility = Visibility.Visible;
         System.Windows.Input.Keyboard.ClearFocus();
+        MarkView();
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = !_viewModel.SettingsOpen;
@@ -363,6 +432,7 @@ public partial class MainWindow : Window
     /// <summary>A preset hotkey was pressed.</summary>
     private void RunPreset(int index)
     {
+        Services.MixerLog.Throttled($"hotkeypress{index}", $"hotkey for preset {index + 1} pressed", TimeSpan.Zero);
         if (index >= 0 && index < _viewModel.Presets.Count)
             _viewModel.ApplyPreset(_viewModel.Presets[index]);
     }
@@ -376,6 +446,7 @@ public partial class MainWindow : Window
         PresetsView.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         CardsView.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
         SettingsView.Visibility = Visibility.Collapsed;
+        MarkView();
     }
 
     /// <summary>The hotkey box: the next key combination pressed becomes the hotkey. Escape clears it.</summary>
@@ -439,6 +510,8 @@ public partial class MainWindow : Window
         if (_calibration is null || !_calibration.IsLoaded)
         {
             _calibration = new CalibrationWindow(_viewModel, knob) { Owner = this };
+            _calibration.Closed += (_, _) => { _calibration = null; MarkView(); };
+            _calibration.IsVisibleChanged += (_, _) => MarkView();
             _calibration.Show();
         }
         else
@@ -634,9 +707,19 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private const string KnobDragFormat = "MavcNg.Knob";
+
+    /// <summary>Dragging a knob's number starts moving the whole knob.</summary>
+    private void KnobHandle_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) return;
+        if (sender is not FrameworkElement { DataContext: KnobViewModel knob } handle) return;
+        System.Windows.DragDrop.DoDragDrop(handle, new System.Windows.DataObject(KnobDragFormat, knob.Index), System.Windows.DragDropEffects.Move);
+    }
+
     private void Card_DragOver(object sender, System.Windows.DragEventArgs e)
     {
-        e.Effects = e.Data.GetDataPresent(DragFormat) ? System.Windows.DragDropEffects.Move : System.Windows.DragDropEffects.None;
+        e.Effects = e.Data.GetDataPresent(DragFormat) || e.Data.GetDataPresent(KnobDragFormat) ? System.Windows.DragDropEffects.Move : System.Windows.DragDropEffects.None;
         e.Handled = true;
     }
 
@@ -644,6 +727,12 @@ public partial class MainWindow : Window
     private void Card_Drop(object sender, System.Windows.DragEventArgs e)
     {
         if (sender is not FrameworkElement card || card.DataContext is not KnobViewModel target) return;
+        if (e.Data.GetData(KnobDragFormat) is int from)
+        {
+            _viewModel.MoveKnob(from, target.Index);
+            e.Handled = true;
+            return;
+        }
         if (e.Data.GetData(DragFormat) is not DragPayload payload) return;
         e.Handled = true;
         if (ReferenceEquals(payload.Source, target)) return;

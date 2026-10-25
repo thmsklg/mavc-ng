@@ -138,6 +138,11 @@
                             <DataTrigger Binding="{Binding DataContext.SidebarExpanded, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
                                 <Setter TargetName="Label" Property="Visibility" Value="Visible" />
                             </DataTrigger>
+                            <!-- The view being shown: accent tint and accent icon, the same size as every other button -->
+                            <Trigger Property="local:NavState.IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushTint}" />
+                                <Setter Property="Foreground" Value="{DynamicResource BrushAccentText}" />
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -232,8 +237,13 @@
         <!-- Card header: the knob's fixed number, then its name. Click the name to change it; empty shows "Knob 1". -->
         <DataTemplate x:Key="KnobHeader">
             <DockPanel>
+                <!-- This knob's own settings: knob box on or off, direction, live position, calibration -->
+                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE713;" FontSize="12" Width="24" Height="24"
+                        Margin="4,0,-4,0" Click="KnobSettings_Click" ToolTip="Settings for this knob" AutomationProperties.Name="Knob settings" />
+                <!-- The number is the handle: drag it onto another card to move this knob there; the numbers follow -->
                 <TextBlock Text="{Binding IndexText}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}"
-                           VerticalAlignment="Center" Margin="0,0,6,0" />
+                           VerticalAlignment="Center" Margin="0,0,6,0" Cursor="SizeAll" Background="Transparent"
+                           ToolTip="Drag onto another knob to move this knob there" MouseMove="KnobHandle_MouseMove" />
                 <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" Tag="{Binding DefaultName}" FontSize="15" FontWeight="SemiBold"
                          Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0"
                          VerticalContentAlignment="Center" KeyDown="Level_KeyDown" ToolTip="Click to name this knob, then press Enter" />
@@ -241,7 +251,7 @@
         </DataTemplate>
 
         <!-- Add knob: after the last card, scrolling with the cards. Hidden at the most knobs.
-             The number of knobs can also be set on the Hardware page. -->
+             A knob is removed from its own settings (the gear on its card). -->
         <Style x:Key="AddKnobButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
             <Setter Property="Command" Value="{Binding AddKnobCommand}" />
             <Setter Property="Margin" Value="6" />
@@ -488,11 +498,9 @@
 
                 <!-- The main buttons, top to bottom. With the sidebar expanded each shows its name. -->
                 <StackPanel Grid.Row="1" Margin="5,8,5,0">
-                    <!-- Refresh: look again for apps that play sound -->
-                    <Button Style="{StaticResource SideButton}" Tag="Refresh apps" x:Name="RefreshButton" Click="Refresh_Click"
-                            Command="{Binding RefreshAppsCommand}" ToolTip="Look again for apps that play sound">
-                        <TextBlock x:Name="RefreshGlyph" Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="15" RenderTransformOrigin="0.5,0.5" />
-                    </Button>
+                    <!-- Home: the knob cards. The sidebar marks the view being shown: home, presets, calibrate or settings. -->
+                    <Button Style="{StaticResource SideButton}" x:Name="HomeButton" Content="&#xE80F;" Tag="Home" Click="Home_Click"
+                            AutomationProperties.Name="Home" ToolTip="Home: the knobs" />
                     <!-- Layout: knobs side by side (columns) or stacked (rows). The icon shows the layout a click switches to. -->
                     <Button Command="{Binding ToggleLayoutCommand}" AutomationProperties.Name="Layout">
                         <Button.Style>
@@ -511,10 +519,10 @@
                         </Button.Style>
                     </Button>
                     <!-- Presets: the volume presets page -->
-                    <Button Style="{StaticResource SideButton}" Content="&#xE765;" Tag="Presets" Click="Presets_Click"
+                    <Button Style="{StaticResource SideButton}" x:Name="PresetsButton" Content="&#xE765;" Tag="Presets" Click="Presets_Click"
                             AutomationProperties.Name="Presets" ToolTip="Presets: set knobs or targets to a volume with a hotkey" />
                     <!-- Calibrate: the range, dead zones and curve of each knob -->
-                    <Button Style="{StaticResource SideButton}" Content="&#xE9E9;" Tag="Calibrate" Click="Calibrate_Click"
+                    <Button Style="{StaticResource SideButton}" x:Name="CalibrateButton" Content="&#xE9E9;" Tag="Calibrate" Click="Calibrate_Click"
                             AutomationProperties.Name="Calibrate" ToolTip="Calibrate the knobs" />
                     <!-- Fit: the window takes the smallest size that still shows every knob -->
                     <Button Style="{StaticResource SideButton}" Content="&#xE9A6;" Tag="Fit window" Click="Fit_Click"
@@ -523,7 +531,7 @@
 
                 <!-- Bottom: settings -->
                 <StackPanel Grid.Row="3" Margin="5,0,5,0">
-                    <Button Style="{StaticResource SideButton}" AutomationProperties.Name="Settings" Content="&#xE713;" Tag="Settings"
+                    <Button Style="{StaticResource SideButton}" x:Name="SettingsButton" AutomationProperties.Name="Settings" Content="&#xE713;" Tag="Settings"
                             ToolTip="Settings" Margin="0" Click="Settings_Click" />
                 </StackPanel>
             </Grid>
@@ -761,6 +769,9 @@
                                                     Style="{StaticResource ButtonBase}" MinWidth="0"
                                                     SelectedItem="{Binding SelectedMode, Mode=TwoWay}" ToolTip="System, or always dark or light" />
 
+                                <TextBlock Text="SIZE" Style="{StaticResource SectionLabel}" />
+                                <TextBlock Text="Makes everything in the window bigger or smaller. 100 is the normal size." Style="{StaticResource Hint}" />
+                                <local:ValueSlider Minimum="75" Maximum="150" TickFrequency="5" Decimals="0" Unit="%" Value="{Binding UiScale, Mode=TwoWay}" HorizontalAlignment="Left" Margin="0,0,0,10" />
                                 <TextBlock Text="ACCENT" Style="{StaticResource SectionLabel}" />
                                 <local:ChoiceButton ItemsSource="{Binding AccentOptions}" DisplayMemberPath="DisplayName" MaxWidth="320" HorizontalAlignment="Left"
                                                     Style="{StaticResource ButtonBase}" MinWidth="0"
@@ -810,18 +821,18 @@
                                                     DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" Margin="0,0,0,12" />
                                 <Grid HorizontalAlignment="Left">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="24" />
+                                        <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
-                                    <TextBlock Text="X" VerticalAlignment="Center" Margin="0,0,0,8" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
-                                    <local:ValueSlider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="%" Value="{Binding OverlayX, Mode=TwoWay}"
+                                    <TextBlock Text="Left · right" VerticalAlignment="Center" Margin="0,0,12,8" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
+                                    <local:ValueSlider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="" Value="{Binding OverlayX, Mode=TwoWay}"
                                                        ToolTip="Left to right" Margin="0,0,0,8" />
-                                    <TextBlock Grid.Row="1" Text="Y" VerticalAlignment="Center" Margin="0,0,0,10" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
-                                    <local:ValueSlider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="%" Value="{Binding OverlayY, Mode=TwoWay}"
+                                    <TextBlock Grid.Row="1" Text="Top · bottom" VerticalAlignment="Center" Margin="0,0,12,10" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
+                                    <local:ValueSlider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="" Value="{Binding OverlayY, Mode=TwoWay}"
                                                        ToolTip="Top to bottom" Margin="0,0,0,10" />
                                 </Grid>
                             </StackPanel>
@@ -879,9 +890,6 @@
                             <StackPanel x:Name="PageHardware" Visibility="Collapsed">
                                 <TextBlock Text="Hardware" Style="{StaticResource PageTitle}" />
 
-                                <TextBlock Text="NUMBER OF KNOBS" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="Match the potentiometers on your knob box. The firmware reads five; extra knobs work from their on-screen slider." Style="{StaticResource Hint}" />
-                                <local:ValueSlider Minimum="1" Maximum="16" TickFrequency="1" Decimals="0" Value="{Binding KnobCount, Mode=TwoWay}" HorizontalAlignment="Left" Margin="0,0,0,10" />
                                 <TextBlock Text="CALIBRATION" Style="{StaticResource SectionLabel}" />
                                 <TextBlock Text="Makes the knobs reach exactly 0 and 100%. Open it, press Start, and turn each knob all the way down and up; it stops by itself."
                                            Style="{StaticResource Hint}" Margin="0,0,0,10" />

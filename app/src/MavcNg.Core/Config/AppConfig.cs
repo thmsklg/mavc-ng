@@ -43,6 +43,12 @@ public sealed class KnobSettings
 
     public bool Reverse { get; set; }
 
+    /// <summary>
+    /// False: the knob box is ignored for this knob, so only the on-screen slider and presets change it. For a knob with
+    /// no potentiometer behind it, or one that acts up.
+    /// </summary>
+    public bool UseHardware { get; set; } = true;
+
     /// <summary>The name the user gave this knob, or empty for "Knob 1" and so on.</summary>
     public string Name { get; set; } = "";
 
@@ -178,11 +184,14 @@ public sealed class AppConfig
     /// <summary>Overlay size in percent. Scales the whole overlay: dial, number, bar and text together.</summary>
     public int OverlayScale { get; set; } = 60;
 
+    /// <summary>The size of the whole window's contents, in percent (75..150). 100 is the normal size.</summary>
+    public int UiScale { get; set; } = 100;
+
     /// <summary>How the connection is shown in the sidebar: "plug" (animated when it changes) or "dot".</summary>
     public string ConnectionIndicator { get; set; } = "dot";
 
     /// <summary>Opacity of the overlay's dark background, 0.2 (almost clear) to 1 (solid).</summary>
-    public double OverlayOpacity { get; set; } = 0.6;
+    public double OverlayOpacity { get; set; } = 0.75;
 
     /// <summary>Seconds the overlay stays visible after the last change.</summary>
     public double OverlayHideSeconds { get; set; } = 1.5;

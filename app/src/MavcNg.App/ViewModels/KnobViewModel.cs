@@ -25,6 +25,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
         Options = options;
         RemoveTargetCommand = new MavcNg.App.Helpers.RelayCommand<KnobTarget>(t => { if (t is not null) RemoveTarget(t); });
         _reverse = settings.Reverse;
+        _useHardware = settings.UseHardware;
         _name = settings.Name?.Trim() ?? "";
         foreach (var t in settings.ResolvedTargets) _chosen.Add(t);
         _calibration = settings.Calibration;
@@ -179,6 +180,15 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
         set => SetField(ref _reverse, value, nameof(Reverse));
     }
 
+    private volatile bool _useHardware = true;
+
+    /// <summary>False: the knob box is ignored for this knob; only the slider and presets change it.</summary>
+    public bool UseHardware
+    {
+        get => _useHardware;
+        set { if (value == _useHardware) return; _useHardware = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(UseHardware))); }
+    }
+
 
     public Calibration Calibration
     {
@@ -280,6 +290,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     public void ApplyTo(KnobSettings settings)
     {
         settings.Reverse = Reverse;
+        settings.UseHardware = UseHardware;
         settings.Name = _name;
         settings.SetTargets(_chosen.ToList());
         settings.Calibration = Calibration;

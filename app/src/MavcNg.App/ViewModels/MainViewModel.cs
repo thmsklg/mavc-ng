@@ -285,9 +285,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private bool _ovIndicator = true;
     private bool _ovClickable;
     private int _ovScale = 60;
+    private int _uiScale = 100;
     private string _connIndicator = "dot";
     private bool _ovBackground = true;
-    private double _ovOpacity = 0.6;
+    private double _ovOpacity = 0.75;
     private string _settingsPage = "main";
     private ThemePalettes.Mode _mode = ThemePalettes.FollowSystem;
     private ThemePalettes.Accent _accent = ThemePalettes.Green;
@@ -361,6 +362,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovClickable = _config.OverlayClickable;
         _ovBackground = _config.OverlayBackground;
         _ovScale = _config.OverlayScale;
+        _uiScale = Math.Clamp(_config.UiScale, 75, 150);
         _connIndicator = _config.ConnectionIndicator;
         _ovOpacity = _config.OverlayOpacity;
 
@@ -612,6 +614,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public string ConnectionIndicator { get => _connIndicator; set { if (value == _connIndicator) return; _connIndicator = value; Changed(nameof(ConnectionIndicator)); MarkDirty(); } }
 
+    /// <summary>The size of the window's contents in percent; 100 is normal.</summary>
+    public int UiScale { get => _uiScale; set { var v = Math.Clamp(value, 75, 150); if (v == _uiScale) return; _uiScale = v; Changed(nameof(UiScale)); MarkDirty(); } }
     public int OverlayScale { get => _ovScale; set { var v = Math.Clamp(value, 50, 200); if (v == _ovScale) return; _ovScale = v; Changed(nameof(OverlayScale)); MarkDirty(); } }
 
 
@@ -724,6 +728,51 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    /// <summary>
+    /// Moves a knob's settings (name, targets, calibration) to another place: the knob box's knob at that place then
+    /// drives them. The others shift along, and presets that name knobs follow them.
+    /// </summary>
+    public void MoveKnob(int from, int to)
+    {
+        int n = _config.Knobs.Count;
+        if (from == to || from < 0 || to < 0 || from >= n || to >= n) return;
+        WriteToConfig();
+        var order = Enumerable.Range(0, n).ToList();   // order[newIndex] = oldIndex
+        order.RemoveAt(from);
+        order.Insert(to, from);
+        _config.Knobs = order.Select(i => _config.Knobs[i]).ToList();
+        RemapPresetKnobs(old => order.IndexOf(old));
+        BuildKnobs();
+        _serial.RequestPositions();
+        MarkDirty();
+    }
+
+    /// <summary>Removes one knob; the ones after it move up a place. At least one knob stays.</summary>
+    public void RemoveKnob(int index)
+    {
+        if (_config.Knobs.Count <= 1 || index < 0 || index >= _config.Knobs.Count) return;
+        WriteToConfig();
+        _config.Knobs.RemoveAt(index);
+        _config.KnobCount = _config.Knobs.Count;
+        RemapPresetKnobs(old => old == index ? -1 : old > index ? old - 1 : old);
+        BuildKnobs();
+        _serial.RequestPositions();
+        RebuildTargets(Array.Empty<string>());
+        Changed(nameof(KnobCount), nameof(CanAddKnob));
+        MarkDirty();
+    }
+
+    /// <summary>Points every preset's knobs at their new places; -1 drops the knob from the preset.</summary>
+    private void RemapPresetKnobs(Func<int, int> map)
+    {
+        foreach (PresetViewModel preset in Presets)
+        {
+            var moved = preset.Knobs.Select(map).Where(k => k >= 0).Distinct().ToList();
+            preset.Knobs.Clear();
+            foreach (int k in moved) preset.Knobs.Add(k);
+        }
+    }
+
     private void BuildKnobs()
     {
         _suppressDirty++;
@@ -742,7 +791,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             // Only the knob's settings count as unsaved changes. Live readings, the level, and the running-app dots do not.
             knob.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName is nameof(KnobViewModel.Reverse) or nameof(KnobViewModel.Calibration) or nameof(KnobViewModel.Name)
+                if (e.PropertyName is nameof(KnobViewModel.Reverse) or nameof(KnobViewModel.UseHardware) or nameof(KnobViewModel.Calibration) or nameof(KnobViewModel.Name)
                     or nameof(KnobViewModel.ChosenText) or nameof(KnobViewModel.IsAssigned))
                     MarkDirty();
             };
@@ -773,6 +822,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             int index = item.FromHardware && ReverseKnobOrderRuntime ? Knobs.Count - 1 - item.KnobIndex : item.KnobIndex;
             KnobViewModel knob = Knobs[index];
             int level = item.Value;
+
+            // A knob set to ignore the knob box: its potentiometer changes nothing (a virtual knob, or one acting up).
+            if (item.FromHardware && !knob.UseHardware)
+                continue;
 
             if (item.FromHardware)
             {
@@ -1045,12 +1098,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         Presets.Clear();
         foreach (PresetConfig config in _config.Presets)
             Presets.Add(WatchPreset(new PresetViewModel(config, Targets, Knobs, MarkDirty)));
+        HotkeysChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void AddPreset()
     {
         var preset = WatchPreset(new PresetViewModel(new PresetConfig(), Targets, Knobs, MarkDirty));
         Presets.Add(preset);
+        HotkeysChanged?.Invoke(this, EventArgs.Empty);   // hotkeys are registered by position in the list
         SelectedPreset = preset;
         MarkDirty();
     }
@@ -1058,6 +1113,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private void RemovePreset(PresetViewModel? preset)
     {
         if (preset is null || !Presets.Remove(preset)) return;
+        HotkeysChanged?.Invoke(this, EventArgs.Empty);
         if (ReferenceEquals(SelectedPreset, preset)) SelectedPreset = Presets.FirstOrDefault();
         MarkDirty();
     }
@@ -1067,6 +1123,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         preset.PropertyChanged += (_, e) =>
         {
+            // A new or changed hotkey works straight away, before saving.
+            if (e.PropertyName is nameof(PresetViewModel.Hotkey) or nameof(PresetViewModel.Enabled))
+                HotkeysChanged?.Invoke(this, EventArgs.Empty);
             if (e.PropertyName != nameof(PresetViewModel.IsDefault) || !preset.IsDefault) return;
             foreach (PresetViewModel other in Presets)
                 if (!ReferenceEquals(other, preset)) other.IsDefault = false;
@@ -1271,6 +1330,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.OverlayClickable = _ovClickable;
         _config.OverlayBackground = _ovBackground;
         _config.OverlayScale = _ovScale;
+        _config.UiScale = _uiScale;
         _config.ConnectionIndicator = _connIndicator;
         _config.OverlayOpacity = _ovOpacity;
         _config.Theme = _mode.Name;
@@ -1307,6 +1367,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         Changed(nameof(OverlayIndicator));
         _ovBackground = _config.OverlayBackground;
         _ovScale = _config.OverlayScale;
+        _uiScale = Math.Clamp(_config.UiScale, 75, 150);
+        Changed(nameof(UiScale));
         _connIndicator = _config.ConnectionIndicator;
         _ovOpacity = _config.OverlayOpacity;
         Changed(nameof(OverlayOpacity));

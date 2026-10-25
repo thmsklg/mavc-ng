@@ -190,7 +190,7 @@ public static class Dropdown
             Content = line,
             HorizontalContentAlignment = System.Windows.HorizontalAlignment.Stretch,
             HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
-            Padding = new Thickness(10, 5, 12, 5),
+            Padding = new Thickness(10, 0, 12, 0),
             Margin = new Thickness(0),
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
