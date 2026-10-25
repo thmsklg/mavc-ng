@@ -20,11 +20,12 @@
     <SolidColorBrush x:Key="BrushEdge" Color="#3F3F3F" />
     <SolidColorBrush x:Key="BrushText" Color="#EAEAEA" />
     <SolidColorBrush x:Key="BrushMuted" Color="#969696" />
-    <SolidColorBrush x:Key="BrushAccent" Color="#6DB25A" />
-    <SolidColorBrush x:Key="BrushAccentText" Color="#8FD17B" />
+    <SolidColorBrush x:Key="BrushAccent" Color="#7EBC0A" />
+    <SolidColorBrush x:Key="BrushAccentText" Color="#A6D85A" />
     <SolidColorBrush x:Key="BrushTint" Color="#2D3B29" />
     <SolidColorBrush x:Key="BrushTintHover" Color="#354A2F" />
     <SolidColorBrush x:Key="BrushAccentLine" Color="#405B37" />
+    <SolidColorBrush x:Key="BrushAccentDim" Color="#4C7C3F" />
     <SolidColorBrush x:Key="BrushDanger" Color="#F2706E" />
     <SolidColorBrush x:Key="BrushDangerTint" Color="#442C2C" />
     <SolidColorBrush x:Key="BrushDangerTintHover" Color="#553232" />

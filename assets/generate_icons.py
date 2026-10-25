@@ -33,7 +33,7 @@ BASES = {
 # Accent presets. Each base has its own values, so the accent stays readable on that background.
 ACCENTS = {
     "dark": {
-        "green": ("#6DB25A", "#A3B86A"),
+        "green": ("#7EBC0A", "#A3B86A"),
         "violet": ("#A78BFA", "#2DD4BF"),
         "amber": ("#F2B33D", "#F472B6"),
         "rose": ("#F47A8E", "#A78BFA"),
@@ -41,7 +41,7 @@ ACCENTS = {
         "teal": ("#3DBBAE", "#4AA3E8"),
     },
     "light": {
-        "green": ("#3F7F2E", "#6E9A3C"),
+        "green": ("#5B8700", "#6E9A3C"),
         "violet": ("#6D4FD8", "#0E9F8E"),
         "amber": ("#A35F0B", "#BE185D"),
         "rose": ("#C8284A", "#7C5CF0"),

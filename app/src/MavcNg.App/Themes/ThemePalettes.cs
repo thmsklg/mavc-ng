@@ -31,7 +31,7 @@ public static class ThemePalettes
         public SolidColorBrush Swatch { get; } = Brush(Dark);
     }
 
-    public static readonly Accent Green = new("green", "Green", "#6DB25A", "#3F7F2E", "#8FD17B", "#2F6A20");
+    public static readonly Accent Green = new("green", "Green", "#7EBC0A", "#5B8700", "#A6D85A", "#456800");
     public static readonly Accent Blue = new("blue", "Blue", "#4AA3E8", "#1F6FB8", "#7CC0F2", "#185C99");
     public static readonly Accent Violet = new("violet", "Violet", "#A78BFA", "#6D4FD8", "#C4B1FC", "#5A3CC0");
     public static readonly Accent Amber = new("amber", "Amber", "#F2B33D", "#A35F0B", "#F7C96E", "#87500A");
@@ -99,6 +99,7 @@ public static class ThemePalettes
         res["BrushTint"] = Brush(Mix(accentHex, b.Surface, 0.16));
         res["BrushTintHover"] = Brush(Mix(accentHex, b.Surface, 0.24));
         res["BrushAccentLine"] = Brush(Mix(accentHex, b.Surface, 0.40));
+        res["BrushAccentDim"] = Brush(Mix(accentHex, "#000000", 0.70));   // large accent areas: timeline fill, progress
         res["BrushDanger"] = Brush(b.Danger);
         res["BrushDangerTint"] = Brush(Mix(b.Danger, b.Surface, 0.16));
         res["BrushDangerTintHover"] = Brush(Mix(b.Danger, b.Surface, 0.24));
