@@ -40,6 +40,14 @@ public partial class MainWindow : Window
         };
         // Escape always leads home: it closes a dropdown, clears the target selection, and leaves settings or presets.
         // It runs after the focused control, so a box that uses Escape itself (the hotkey box, a value box) keeps it.
+        // The mouse's back button does the same: it closes a popup first, otherwise it leads home.
+        PreviewMouseDown += (_, e) =>
+        {
+            if (e.ChangedButton != System.Windows.Input.MouseButton.XButton1) return;
+            if (_knobPopup is { IsOpen: true }) _knobPopup.IsOpen = false;
+            else GoHome();
+            e.Handled = true;
+        };
         KeyDown += (_, e) =>
         {
             if (e.Key != System.Windows.Input.Key.Escape) return;
@@ -332,6 +340,9 @@ public partial class MainWindow : Window
         System.Windows.Documents.TextElement.SetFontFamily(popup.Child, FontFamily);
         System.Windows.Documents.TextElement.SetFontSize(popup.Child, 13.0);
         _knobPopup = popup;
+        // Escape or the mouse's back button closes it, also while it has the focus.
+        popup.PreviewKeyDown += (_, k) => { if (k.Key == System.Windows.Input.Key.Escape) { popup.IsOpen = false; k.Handled = true; } };
+        popup.PreviewMouseDown += (_, m) => { if (m.ChangedButton == System.Windows.Input.MouseButton.XButton1) { popup.IsOpen = false; m.Handled = true; } };
         calibrate.Click += (_, _) => { popup.IsOpen = false; OpenCalibration(knob); };
         remove.Click += (_, _) => { popup.IsOpen = false; _viewModel.RemoveKnob(knob.Index); };
         popup.IsOpen = true;
