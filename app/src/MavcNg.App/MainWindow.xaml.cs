@@ -730,6 +730,23 @@ public partial class MainWindow : Window
         System.Windows.DragDrop.DoDragDrop(handle, new System.Windows.DataObject(KnobDragFormat, knob.Index), System.Windows.DragDropEffects.Move);
     }
 
+    // A knob being moved: caught on the way down (preview), so the target lists and text boxes inside the card
+    // cannot refuse it first.
+    private void Card_PreviewDragOver(object sender, System.Windows.DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(KnobDragFormat)) return;
+        e.Effects = System.Windows.DragDropEffects.Move;
+        e.Handled = true;
+    }
+
+    private void Card_PreviewDrop(object sender, System.Windows.DragEventArgs e)
+    {
+        if (e.Data.GetData(KnobDragFormat) is not int from || sender is not FrameworkElement { DataContext: KnobViewModel target }) return;
+        e.Handled = true;
+        int to = target.Index;
+        Dispatcher.BeginInvoke(() => _viewModel.MoveKnob(from, to));   // after the drag has finished
+    }
+
     private void Card_DragOver(object sender, System.Windows.DragEventArgs e)
     {
         e.Effects = e.Data.GetDataPresent(DragFormat) || e.Data.GetDataPresent(KnobDragFormat) ? System.Windows.DragDropEffects.Move : System.Windows.DragDropEffects.None;
@@ -742,7 +759,8 @@ public partial class MainWindow : Window
         if (sender is not FrameworkElement card || card.DataContext is not KnobViewModel target) return;
         if (e.Data.GetData(KnobDragFormat) is int from)
         {
-            _viewModel.MoveKnob(from, target.Index);
+            int to = target.Index;
+        Dispatcher.BeginInvoke(() => _viewModel.MoveKnob(from, to));   // after the drag has finished
             e.Handled = true;
             return;
         }

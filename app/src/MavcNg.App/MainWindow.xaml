@@ -276,7 +276,7 @@
         <DataTemplate x:Key="KnobCardColumn">
                                         <Grid Margin="6">
                                             <Border Padding="12,10" CornerRadius="12" Background="{DynamicResource BrushRaised}"
-                                                    AllowDrop="True" DragOver="Card_DragOver" Drop="Card_Drop"
+                                                    AllowDrop="True" DragOver="Card_DragOver" Drop="Card_Drop" PreviewDragOver="Card_PreviewDragOver" PreviewDrop="Card_PreviewDrop"
                                                     BorderThickness="1" BorderBrush="{DynamicResource BrushLine}">
                                                 <StackPanel>
                                                     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KnobHeader}" Focusable="False" />
@@ -310,7 +310,7 @@
         <DataTemplate x:Key="KnobCardRow">
                                                 <Grid Margin="6">
                                                     <Border Padding="12,8" CornerRadius="12" Background="{DynamicResource BrushRaised}"
-                                                            AllowDrop="True" DragOver="Card_DragOver" Drop="Card_Drop"
+                                                            AllowDrop="True" DragOver="Card_DragOver" Drop="Card_Drop" PreviewDragOver="Card_PreviewDragOver" PreviewDrop="Card_PreviewDrop"
                                                             BorderThickness="1" BorderBrush="{DynamicResource BrushLine}">
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
@@ -320,7 +320,7 @@
                                                             </Grid.ColumnDefinitions>
                                                             <!-- Name and percentage -->
                                                             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KnobHeader}" Focusable="False" />
+                                                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KnobHeader}" Focusable="False" HorizontalAlignment="Left" />
                                                                 <TextBox Text="{Binding LevelEdit, UpdateSourceTrigger=LostFocus}" FontSize="26" FontWeight="Light" Margin="-2,0,0,0"
                                                                          Foreground="{DynamicResource BrushAccent}" Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0"
                                                                          CaretBrush="{DynamicResource BrushAccent}" HorizontalAlignment="Left" ToolTip="Click to type the volume, 0 to 100, then press Enter"
@@ -373,109 +373,39 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <!-- Connection: hover to read it. A USB-C socket on the board, and the plug that slides into it when the
-                     board connects. Both turn white when connected, grey when not. The dot option replaces the drawing. -->
+                <!-- Top: home, then the expand button, then a line that sets them apart from the pages -->
                 <StackPanel Grid.Row="0" Margin="5,4,5,0">
-                <!-- Expand or collapse the sidebar: the classic pane icon, at the very top -->
-                <Button Click="Sidebar_Click" AutomationProperties.Name="Sidebar" Margin="0,0,0,8">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource SideButton}">
-                            <!-- The arrow points where the click takes the sidebar: right to expand, left to collapse -->
-                            <Setter Property="Content" Value="&#xE89F;" />
-                            <Setter Property="ToolTip" Value="Show the names next to the icons" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding SidebarExpanded}" Value="True">
-                                    <Setter Property="Content" Value="&#xE8A0;" />
-                                    <Setter Property="Tag" Value="Collapse" />
-                                    <Setter Property="ToolTip" Value="Show icons only" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-                <DockPanel>
-                <Border DockPanel.Dock="Left" Width="32" Height="32" CornerRadius="{StaticResource RadiusControl}" HorizontalAlignment="Left" ToolTip="{Binding ConnectionText}">
-                    <Grid>
-                        <Ellipse Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Ellipse.Style>
-                                <Style TargetType="Ellipse">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Setter Property="Fill" Value="{DynamicResource BrushDanger}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Connected}" Value="True">
-                                            <Setter Property="Fill" Value="{DynamicResource BrushAccent}" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding ConnectionIndicator}" Value="dot">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Ellipse.Style>
-                        </Ellipse>
+                    <!-- Home: the knob cards. The sidebar marks the view being shown: home, presets, calibrate or settings. -->
+                    <Button Style="{StaticResource SideButton}" x:Name="HomeButton" Content="&#xE80F;" Tag="Home" Click="Home_Click"
+                            AutomationProperties.Name="Home" ToolTip="Home: the knobs" />
+                    <!-- Expand or collapse the sidebar: the classic pane icon, at the very top -->
+                    <Button Click="Sidebar_Click" AutomationProperties.Name="Sidebar" Margin="0,0,0,8">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SideButton}">
+                                <!-- The arrow points where the click takes the sidebar: right to expand, left to collapse -->
+                                <Setter Property="Content" Value="&#xE89F;" />
+                                <Setter Property="ToolTip" Value="Show the names next to the icons" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SidebarExpanded}" Value="True">
+                                        <Setter Property="Content" Value="&#xE8A0;" />
+                                        <Setter Property="Tag" Value="Collapse" />
+                                        <Setter Property="ToolTip" Value="Show icons only" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Border Height="1" Background="{DynamicResource BrushLine}" Margin="2,0,2,8" />
+                </StackPanel>
 
-                        <Canvas x:Name="UsbIcon" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <!-- Centred in its square like the other icons; clipped 4 px below its top, where the plug comes in from -->
-                            <Canvas.Clip>
-                                <RectangleGeometry Rect="0,4,24,20" />
-                            </Canvas.Clip>
-                            <Canvas.Style>
-                                <Style TargetType="Canvas">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ConnectionIndicator}" Value="dot">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Canvas.Style>
-
-                            <!-- The socket on the board, seen from the front: the USB-C oval with its tongue inside. Red while
-                                 disconnected. Once the plug is in, the rim dims and the plug fills the oval. -->
-                            <Rectangle Canvas.Left="3" Canvas.Top="14" Width="18" Height="7.6" RadiusX="3.8" RadiusY="3.8" StrokeThickness="1.6">
-                                <Rectangle.Style>
-                                    <Style TargetType="Rectangle">
-                                        <Setter Property="Stroke" Value="{DynamicResource BrushDanger}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Connected}" Value="True">
-                                                <Setter Property="Stroke" Value="{DynamicResource BrushMuted}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Rectangle.Style>
-                            </Rectangle>
-                            <Rectangle Canvas.Left="7.5" Canvas.Top="17" Width="9" Height="1.6" RadiusX="0.8" RadiusY="0.8" Fill="{DynamicResource BrushDanger}" />
-
-                            <!-- The plug: the cable and the metal tip. It comes down from the top and ends inside the oval,
-                                 covering the tongue. -->
-                            <Canvas x:Name="PlugGroup" Width="24" Height="24" Opacity="0">
-                                <Canvas.RenderTransform>
-                                    <TranslateTransform x:Name="PlugMove" Y="-18" />
-                                </Canvas.RenderTransform>
-                                <!-- cable, housing (narrower than the socket), and the metal tip that goes into the oval -->
-                                <Rectangle Canvas.Left="10.5" Canvas.Top="-12" Width="3" Height="22" RadiusX="1" RadiusY="1" Fill="{DynamicResource BrushText}" />
-                                <Rectangle Canvas.Left="6" Canvas.Top="8.6" Width="12" Height="5.4" RadiusX="2" RadiusY="2" Fill="{DynamicResource BrushText}" />
-                                <Rectangle Canvas.Left="7" Canvas.Top="13.4" Width="10" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource BrushMuted}" />
-                            </Canvas>
-                            <!-- Fully in: a thin line of light where the housing meets the socket shows they are together -->
-                            <Rectangle x:Name="PlugSeam" Canvas.Left="6.4" Canvas.Top="13.6" Width="11.2" Height="0.8" RadiusX="0.4" RadiusY="0.4"
-                                       Fill="{DynamicResource BrushAccent}" Opacity="0" />
-                        </Canvas>
-                    </Grid>
-                </Border>
-                <!-- Expanded: the connection state in words next to the icon -->
-                <TextBlock Text="{Binding ConnectionText}" FontSize="13" Margin="4,0,8,0" VerticalAlignment="Center"
-                           Foreground="{DynamicResource BrushMuted}" TextTrimming="CharacterEllipsis">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding SidebarExpanded}" Value="True">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-                </DockPanel>
+                <!-- The pages -->
+                <StackPanel Grid.Row="1" Margin="5,0,5,0">
+                    <!-- Presets: the volume presets page -->
+                    <Button Style="{StaticResource SideButton}" x:Name="PresetsButton" Content="&#xE765;" Tag="Presets" Click="Presets_Click"
+                            AutomationProperties.Name="Presets" ToolTip="Presets: set knobs or targets to a volume with a hotkey" />
+                    <!-- Calibrate: the range, dead zones and curve of each knob -->
+                    <Button Style="{StaticResource SideButton}" x:Name="CalibrateButton" Content="&#xE9E9;" Tag="Calibrate" Click="Calibrate_Click"
+                            AutomationProperties.Name="Calibrate" ToolTip="Calibrate the knobs" />
                 </StackPanel>
 
                 <!-- Save and discard: only while something is unsaved; the space is always kept -->
@@ -496,11 +426,8 @@
                             Command="{Binding RevertCommand}" ToolTip="Discard changes and go back to the saved state" />
                 </StackPanel>
 
-                <!-- The main buttons, top to bottom. With the sidebar expanded each shows its name. -->
-                <StackPanel Grid.Row="1" Margin="5,8,5,0">
-                    <!-- Home: the knob cards. The sidebar marks the view being shown: home, presets, calibrate or settings. -->
-                    <Button Style="{StaticResource SideButton}" x:Name="HomeButton" Content="&#xE80F;" Tag="Home" Click="Home_Click"
-                            AutomationProperties.Name="Home" ToolTip="Home: the knobs" />
+                <!-- Bottom: the view tools, the connection, then settings -->
+                <StackPanel Grid.Row="3" Margin="5,0,5,0">
                     <!-- Layout: knobs side by side (columns) or stacked (rows). The icon shows the layout a click switches to. -->
                     <Button Command="{Binding ToggleLayoutCommand}" AutomationProperties.Name="Layout">
                         <Button.Style>
@@ -518,19 +445,94 @@
                             </Style>
                         </Button.Style>
                     </Button>
-                    <!-- Presets: the volume presets page -->
-                    <Button Style="{StaticResource SideButton}" x:Name="PresetsButton" Content="&#xE765;" Tag="Presets" Click="Presets_Click"
-                            AutomationProperties.Name="Presets" ToolTip="Presets: set knobs or targets to a volume with a hotkey" />
-                    <!-- Calibrate: the range, dead zones and curve of each knob -->
-                    <Button Style="{StaticResource SideButton}" x:Name="CalibrateButton" Content="&#xE9E9;" Tag="Calibrate" Click="Calibrate_Click"
-                            AutomationProperties.Name="Calibrate" ToolTip="Calibrate the knobs" />
                     <!-- Fit: the window takes the smallest size that still shows every knob -->
                     <Button Style="{StaticResource SideButton}" Content="&#xE9A6;" Tag="Fit window" Click="Fit_Click"
                             AutomationProperties.Name="Fit window" ToolTip="Size the window to fit the knobs, as small as possible" />
-                </StackPanel>
+                    <!-- Connection: hover to read it. A USB-C socket on the board, and the plug that slides into it when the
+                         board connects. Both turn white when connected, grey when not. The dot option replaces the drawing. -->
+                    <DockPanel Margin="0,0,0,8">
+                    <Border DockPanel.Dock="Left" Width="32" Height="32" CornerRadius="{StaticResource RadiusControl}" HorizontalAlignment="Left" ToolTip="{Binding ConnectionText}">
+                        <Grid>
+                            <Ellipse Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Setter Property="Fill" Value="{DynamicResource BrushDanger}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Connected}" Value="True">
+                                                <Setter Property="Fill" Value="{DynamicResource BrushAccent}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding ConnectionIndicator}" Value="dot">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
 
-                <!-- Bottom: settings -->
-                <StackPanel Grid.Row="3" Margin="5,0,5,0">
+                            <Canvas x:Name="UsbIcon" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <!-- Centred in its square like the other icons; clipped 4 px below its top, where the plug comes in from -->
+                                <Canvas.Clip>
+                                    <RectangleGeometry Rect="0,4,24,20" />
+                                </Canvas.Clip>
+                                <Canvas.Style>
+                                    <Style TargetType="Canvas">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ConnectionIndicator}" Value="dot">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Canvas.Style>
+
+                                <!-- The socket on the board, seen from the front: the USB-C oval with its tongue inside. Red while
+                                     disconnected. Once the plug is in, the rim dims and the plug fills the oval. -->
+                                <Rectangle Canvas.Left="3" Canvas.Top="14" Width="18" Height="7.6" RadiusX="3.8" RadiusY="3.8" StrokeThickness="1.6">
+                                    <Rectangle.Style>
+                                        <Style TargetType="Rectangle">
+                                            <Setter Property="Stroke" Value="{DynamicResource BrushDanger}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Connected}" Value="True">
+                                                    <Setter Property="Stroke" Value="{DynamicResource BrushMuted}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Rectangle.Style>
+                                </Rectangle>
+                                <Rectangle Canvas.Left="7.5" Canvas.Top="17" Width="9" Height="1.6" RadiusX="0.8" RadiusY="0.8" Fill="{DynamicResource BrushDanger}" />
+
+                                <!-- The plug: the cable and the metal tip. It comes down from the top and ends inside the oval,
+                                     covering the tongue. -->
+                                <Canvas x:Name="PlugGroup" Width="24" Height="24" Opacity="0">
+                                    <Canvas.RenderTransform>
+                                        <TranslateTransform x:Name="PlugMove" Y="-18" />
+                                    </Canvas.RenderTransform>
+                                    <!-- cable, housing (narrower than the socket), and the metal tip that goes into the oval -->
+                                    <Rectangle Canvas.Left="10.5" Canvas.Top="-12" Width="3" Height="22" RadiusX="1" RadiusY="1" Fill="{DynamicResource BrushText}" />
+                                    <Rectangle Canvas.Left="6" Canvas.Top="8.6" Width="12" Height="5.4" RadiusX="2" RadiusY="2" Fill="{DynamicResource BrushText}" />
+                                    <Rectangle Canvas.Left="7" Canvas.Top="13.4" Width="10" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource BrushMuted}" />
+                                </Canvas>
+                                <!-- Fully in: a thin line of light where the housing meets the socket shows they are together -->
+                                <Rectangle x:Name="PlugSeam" Canvas.Left="6.4" Canvas.Top="13.6" Width="11.2" Height="0.8" RadiusX="0.4" RadiusY="0.4"
+                                           Fill="{DynamicResource BrushAccent}" Opacity="0" />
+                            </Canvas>
+                        </Grid>
+                    </Border>
+                    <!-- Expanded: the connection state in words next to the icon -->
+                    <TextBlock Text="{Binding ConnectionText}" FontSize="13" Margin="4,0,8,0" VerticalAlignment="Center"
+                               Foreground="{DynamicResource BrushMuted}" TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SidebarExpanded}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    </DockPanel>
                     <Button Style="{StaticResource SideButton}" x:Name="SettingsButton" AutomationProperties.Name="Settings" Content="&#xE713;" Tag="Settings"
                             ToolTip="Settings" Margin="0" Click="Settings_Click" />
                 </StackPanel>
