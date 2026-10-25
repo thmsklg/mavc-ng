@@ -611,6 +611,10 @@
             </Grid>
 
             <!-- Presets: a list on the left, the chosen preset on the right. Same frame as the settings. -->
+            <!-- Calibration: a page like presets and settings -->
+            <!-- Calibration: a page like presets and settings; the CalibrationView is added in code (it needs the view model) -->
+            <Grid x:Name="CalibrationPage" Grid.Row="0" Visibility="Collapsed" Margin="12" />
+
             <Grid x:Name="PresetsView" Grid.Row="0" Visibility="Collapsed" Margin="12">
                 <Border Padding="0">
                     <Grid>

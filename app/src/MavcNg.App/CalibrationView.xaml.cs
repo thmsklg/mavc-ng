@@ -19,14 +19,17 @@ namespace MavcNg.App;
 /// Guided calibration for one knob at a time: sweep to measure the real range, then choose the dead zone
 /// and response curve while watching the hardware and output bars and the response preview.
 /// </summary>
-public partial class CalibrationWindow : Window
+public partial class CalibrationView : System.Windows.Controls.UserControl
 {
     private readonly MainViewModel _viewModel;
     private readonly DispatcherTimer _timer;
     private KnobViewModel? _knob;
     private bool _loading;
 
-    public CalibrationWindow(MainViewModel viewModel, KnobViewModel knob)
+    /// <summary>Raised by Done: the main window goes back to the knobs.</summary>
+    public event Action? CloseRequested;
+
+    public CalibrationView(MainViewModel viewModel)
     {
         InitializeComponent();
         _viewModel = viewModel;
@@ -34,10 +37,8 @@ public partial class CalibrationWindow : Window
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
         _timer.Tick += (_, _) => Refresh();
-        Loaded += (_, _) => _timer.Start();
-        Closed += (_, _) => _timer.Stop();
-
-        ShowFor(knob);
+        // The bars only update while the page is shown.
+        IsVisibleChanged += (_, _) => { if (IsVisible) _timer.Start(); else _timer.Stop(); };
     }
 
     /// <summary>Selects a knob in the picker and loads its current settings.</summary>
@@ -190,7 +191,7 @@ public partial class CalibrationWindow : Window
         DrawPreview();
     }
 
-    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+    private void Close_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke();
 
     /// <summary>Refreshes the bars, the sweep range and the step text. Runs on a timer while the window is open.</summary>
     private void Refresh()

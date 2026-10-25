@@ -9,7 +9,6 @@ namespace MavcNg.App;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
-    private CalibrationWindow? _calibration;
     private readonly OverlayWindow _overlay;
 
     public MainWindow(string? configPath = null)
@@ -17,6 +16,9 @@ public partial class MainWindow : Window
         InitializeComponent();
         _viewModel = new MainViewModel(Dispatcher, configPath);
         DataContext = _viewModel;
+        _calibration = new CalibrationView(_viewModel);
+        _calibration.CloseRequested += GoHome;
+        CalibrationPage.Children.Add(_calibration);
         _viewModel.CalibrationRequested += (_, knob) => OpenCalibration(knob);
         _viewModel.AppsRefreshed += (_, _) => Dropdown.Rebuild();
 
@@ -68,7 +70,6 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
-            _calibration?.Close();
             _overlay.Close();
             _hotkeys?.Dispose();
             _viewModel.Dispose();
@@ -273,14 +274,15 @@ public partial class MainWindow : Window
         CardsView.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
         if (open) PresetsView.Visibility = Visibility.Collapsed;
         SettingsView.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        if (open) CalibrationPage.Visibility = Visibility.Collapsed;
         if (open) ShowSection("general");
         MarkView();
     }
 
-    /// <summary>Marks the sidebar button of the view being shown. Calibration is its own window, marked while open.</summary>
+    /// <summary>Marks the sidebar button of the view being shown: home, presets, calibrate or settings.</summary>
     private void MarkView()
     {
-        bool calibrating = _calibration is { IsLoaded: true, IsVisible: true };
+        bool calibrating = CalibrationPage.Visibility == Visibility.Visible;
         NavState.SetIsSelected(HomeButton, CardsView.Visibility == Visibility.Visible && !calibrating);
         NavState.SetIsSelected(PresetsButton, PresetsView.Visibility == Visibility.Visible && !calibrating);
         NavState.SetIsSelected(SettingsButton, SettingsView.Visibility == Visibility.Visible && !calibrating);
@@ -294,6 +296,7 @@ public partial class MainWindow : Window
     /// potentiometer is now, and a way to calibrate it.
     /// </summary>
     private System.Windows.Controls.Primitives.Popup? _knobPopup;
+    private readonly CalibrationView _calibration;
 
     private void KnobSettings_Click(object sender, RoutedEventArgs e)
     {
@@ -357,6 +360,7 @@ public partial class MainWindow : Window
         _viewModel.SettingsOpen = false;
         PresetsView.Visibility = Visibility.Collapsed;
         SettingsView.Visibility = Visibility.Collapsed;
+        CalibrationPage.Visibility = Visibility.Collapsed;
         CardsView.Visibility = Visibility.Visible;
         System.Windows.Input.Keyboard.ClearFocus();
         MarkView();
@@ -452,6 +456,7 @@ public partial class MainWindow : Window
     private void Presets_Click(object sender, RoutedEventArgs e)
     {
         bool open = PresetsView.Visibility != Visibility.Visible;
+        CalibrationPage.Visibility = Visibility.Collapsed;
         _viewModel.SettingsOpen = false;   // presets replace the settings, so settings must not count as open
         if (open && _viewModel.SelectedPreset is null) _viewModel.SelectedPreset = _viewModel.Presets.FirstOrDefault();
         PresetsView.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
@@ -516,20 +521,17 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Opens the calibration tool for one knob, or brings it forward if it is already open.</summary>
+    /// <summary>Shows the calibration page for a knob. It replaces the knob cards, like presets and settings.</summary>
     private void OpenCalibration(KnobViewModel knob)
     {
-        if (_calibration is null || !_calibration.IsLoaded)
-        {
-            _calibration = new CalibrationWindow(_viewModel, knob) { Owner = this };
-            _calibration.Closed += (_, _) => { _calibration = null; MarkView(); };
-            _calibration.IsVisibleChanged += (_, _) => MarkView();
-            _calibration.Show();
-        }
-        else
-        {
-            _calibration.ShowFor(knob);
-        }
-        _calibration.Activate();
+        Dropdown.Close();
+        _viewModel.SettingsOpen = false;
+        CardsView.Visibility = Visibility.Collapsed;
+        PresetsView.Visibility = Visibility.Collapsed;
+        SettingsView.Visibility = Visibility.Collapsed;
+        CalibrationPage.Visibility = Visibility.Visible;
+        _calibration.ShowFor(knob);
+        MarkView();
     }
 
     /// <summary>Closing the window hides it to the tray. The tray menu's Exit really closes the app.</summary>
