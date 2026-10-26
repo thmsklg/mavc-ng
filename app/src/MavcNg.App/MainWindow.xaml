@@ -67,22 +67,6 @@
             </Style.Triggers>
         </Style>
 
-        <!-- Save and discard: square icon buttons from the shared button (fill, 1 px edge, sinks when pressed) -->
-        <Style x:Key="ActionIconButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
-            <Setter Property="Width" Value="{StaticResource ControlHeight}" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
-            <Setter Property="FontSize" Value="15" />
-        </Style>
-
-        <!-- Save: the main action, so the primary look -->
-        <Style x:Key="ActionIconPrimary" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-            <Setter Property="Width" Value="{StaticResource ControlHeight}" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
-            <Setter Property="FontSize" Value="15" />
-        </Style>
-
         <!-- Ghost icon button (settings, remove): no fill until hovered -->
         <Style x:Key="IconButton" TargetType="Button">
             <Setter Property="Width" Value="32" />
@@ -165,7 +149,7 @@
         <!-- A target bubble: a status edge on the left (green: running, red: not), the label next to it,
              and a remove button that appears on hover. Shared by both card layouts. -->
         <DataTemplate x:Key="TargetBubble">
-            <Border x:Name="Row" CornerRadius="{StaticResource RadiusControl}" Height="36" SnapsToDevicePixels="True" Background="Transparent" BorderBrush="{DynamicResource BrushLine}" BorderThickness="1">
+            <Border x:Name="Row" Width="150" HorizontalAlignment="Left" CornerRadius="{StaticResource RadiusControl}" Height="36" SnapsToDevicePixels="True" Background="Transparent" BorderBrush="{DynamicResource BrushLine}" BorderThickness="1">
                 <Grid>
                     <Border Width="4" CornerRadius="5,0,0,5" HorizontalAlignment="Left">
                         <Border.Background>
@@ -213,7 +197,7 @@
         </Style>
         <!-- In the rows layout, targets sit side by side and share each line evenly (see ColumnsForWidth) -->
         <Style x:Key="TargetItemInRow" TargetType="ListBoxItem" BasedOn="{StaticResource TargetItem}">
-            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="Margin" Value="0,3,6,3" />
         </Style>
 
         <!-- A scroll area whose scrollbar floats over the content's edge instead of taking width from it,
@@ -297,7 +281,7 @@
                                                              ItemContainerStyle="{StaticResource TargetItem}" ItemTemplate="{StaticResource TargetBubble}" />
 
                                                     <!-- Add target: a bubble the same width as the target bubbles, so it reads as part of the list -->
-                                                    <local:TargetButton Content="+  Add target" Style="{StaticResource ButtonBase}" Margin="0,8,0,0" Padding="12,0"
+                                                    <local:TargetButton Content="+  Add target" Style="{StaticResource ButtonBase}" Margin="0,8,0,0" Padding="18,0" Height="36"
                                                                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" MinWidth="0" MinHeight="0"
                                                                         Background="Transparent" BorderBrush="{DynamicResource BrushLine}" BorderThickness="1"
                                                                         Foreground="{DynamicResource BrushMuted}" ToolTip="Add an app, device or function to this knob. You can add several." />
@@ -309,7 +293,7 @@
         <!-- Knob card, rows layout: one wide card per knob, stacked -->
         <DataTemplate x:Key="KnobCardRow">
                                                 <Grid Margin="6">
-                                                    <Border Padding="12,8" CornerRadius="12" Background="{DynamicResource BrushRaised}"
+                                                    <Border Padding="18,14" CornerRadius="12" Background="{DynamicResource BrushRaised}"
                                                             AllowDrop="True" DragOver="Card_DragOver" Drop="Card_Drop" PreviewDragOver="Card_PreviewDragOver" PreviewDrop="Card_PreviewDrop"
                                                             BorderThickness="1" BorderBrush="{DynamicResource BrushLine}">
                                                         <Grid>
@@ -331,8 +315,8 @@
                                                                     Margin="0,0,18,0" ToolTip="Drag to set the volume" />
                                                             <!-- Targets side by side, then Add target -->
                                                             <DockPanel Grid.Column="2" VerticalAlignment="Center">
-                                                                <local:TargetButton DockPanel.Dock="Right" Content="+  Add target" Style="{StaticResource ButtonBase}" Margin="0,0,0,6" Padding="12,0"
-                                                                                    VerticalAlignment="Top" HorizontalContentAlignment="Left" MinWidth="0" MinHeight="0" Width="130"
+                                                                <local:TargetButton DockPanel.Dock="Right" Content="+  Add target" Style="{StaticResource ButtonBase}" Margin="0" Padding="18,0" Height="36"
+                                                                                    VerticalAlignment="Center" HorizontalContentAlignment="Left" MinWidth="0" MinHeight="0" Width="130"
                                                                                     Background="Transparent" BorderBrush="{DynamicResource BrushLine}" BorderThickness="1"
                                                                                     Foreground="{DynamicResource BrushMuted}" ToolTip="Add an app, device or function to this knob. You can add several." />
                                                                 <ListBox ItemsSource="{Binding Chosen}" MaxHeight="84" Background="Transparent" BorderThickness="0"
@@ -352,6 +336,11 @@
                                                     </Border>
                                                 </Grid>
                                             </DataTemplate>
+        <!-- Save: the main action, so the accent fill; it keeps the sidebar button layout (icon, then name when expanded) -->
+        <Style x:Key="SideActionPrimary" TargetType="Button" BasedOn="{StaticResource SideButton}">
+            <Setter Property="Background" Value="{DynamicResource BrushAccent}" />
+            <Setter Property="Foreground" Value="{DynamicResource BrushAccentText}" />
+        </Style>
     </Window.Resources>
 
     <Grid Background="{DynamicResource BrushBackground}">
@@ -422,10 +411,10 @@
                             </Style.Triggers>
                         </Style>
                     </StackPanel.Style>
-                    <Button Style="{StaticResource ActionIconPrimary}" Content="&#xE74E;" Command="{Binding SaveCommand}"
-                            ToolTip="Save these changes" Margin="0,0,0,6" />
-                    <Button Style="{StaticResource ActionIconButton}" Content="&#xE7A7;"
-                            Command="{Binding RevertCommand}" ToolTip="Discard changes and go back to the saved state" />
+                    <Button Style="{StaticResource SideActionPrimary}" Content="&#xE74E;" Tag="Save" Command="{Binding SaveCommand}"
+                            AutomationProperties.Name="Save" ToolTip="Save these changes" />
+                    <Button Style="{StaticResource SideButton}" Content="&#xE7A7;" Tag="Discard" Command="{Binding RevertCommand}"
+                            AutomationProperties.Name="Discard" ToolTip="Discard changes and go back to the saved state" />
                 </StackPanel>
 
                 <!-- Bottom: the view tools, then the connection -->

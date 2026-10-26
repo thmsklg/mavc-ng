@@ -100,7 +100,7 @@ public partial class MainWindow : Window
         {
             int mostTargets = _viewModel.Knobs.Count == 0 ? 1 : _viewModel.Knobs.Max(k => k.Chosen.Count);
             int columns = Math.Clamp((mostTargets + 1) / 2, 1, 4);
-            cardsWidth = 12 + 12 + 27 + 170 + 200 + columns * 156 + 130;
+            cardsWidth = 18 + 18 + 27 + 170 + 200 + columns * 156 + 130;
         }
         else
         {

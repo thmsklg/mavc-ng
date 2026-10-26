@@ -178,7 +178,6 @@
         <DockPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,14,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="ResetButton" Content="Reset this knob" Click="Reset_Click" Margin="0,0,8,0" />
-                <Button Style="{StaticResource PrimaryButton}" Content="Apply" Click="Apply_Click" MinWidth="110" Margin="0,0,8,0" />
                 <Button Content="Done" Click="Close_Click" MinWidth="90" ToolTip="Back to the knobs" />
             </StackPanel>
             <TextBlock x:Name="HintText" Style="{StaticResource Muted}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />

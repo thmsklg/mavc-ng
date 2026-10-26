@@ -81,13 +81,23 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
     {
         if (_loading) return;
         ShowLink();
-        DrawPreview();
+        ApplyDraft();
     }
 
     private void Settings_Changed(object? sender, EventArgs e)
     {
         if (_loading) return;
         if (ReferenceEquals(sender, DeadStart) && LinkToggle.IsChecked == true) DeadEnd.Value = DeadStart.Value;
+        ApplyDraft();
+    }
+
+    /// <summary>Every change goes straight to the knob; the sidebar Save keeps it.</summary>
+    private void ApplyDraft()
+    {
+        if (_knob is null) return;
+        _knob.ApplyCalibration(Draft());
+        HintText.Text = "Changes are on. Press Save in the sidebar to keep them.";
+        Refresh();
         DrawPreview();
     }
 
@@ -96,7 +106,7 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
     {
         if (_knob is null) return Calibration.Identity;
         int? end = LinkToggle.IsChecked == true ? null : (int)DeadEnd.Value;
-        // Keep the measured range (and that it was measured); Apply also switches the calibration on.
+        // Keep the measured range (and that it was measured); the draft also switches the calibration on.
         return (_knob.Calibration with { DeadZonePercent = (int)DeadStart.Value, Curve = Curve.Value, DeadZoneEndPercent = end, Off = false }).Clamped();
     }
 
@@ -165,15 +175,6 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
         bool resting = DateTime.UtcNow - _stillSince >= RestTime;
         if (knob.SweepIsDone(resting))
             FinishSweep();
-    }
-
-    private void Apply_Click(object sender, RoutedEventArgs e)
-    {
-        if (_knob is null) return;
-        _knob.ApplyCalibration(Draft());
-        HintText.Text = "Applied. Press Save in the sidebar to keep it.";
-        Refresh();
-        DrawPreview();
     }
 
     private void Reset_Click(object sender, RoutedEventArgs e)
