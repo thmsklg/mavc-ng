@@ -171,7 +171,7 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
     {
         if (_knob is null) return;
         _knob.ApplyCalibration(Draft());
-        HintText.Text = "Applied. Save on the main window to keep it.";
+        HintText.Text = "Applied. Press Save in the sidebar to keep it.";
         Refresh();
         DrawPreview();
     }
