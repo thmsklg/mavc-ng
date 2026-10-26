@@ -373,11 +373,8 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <!-- Top: home, then the expand button, then a line that sets them apart from the pages -->
+                <!-- Top: the expand button, then a line that sets it apart from the pages -->
                 <StackPanel Grid.Row="0" Margin="5,4,5,0">
-                    <!-- Home: the knob cards. The sidebar marks the view being shown: home, presets, calibrate or settings. -->
-                    <Button Style="{StaticResource SideButton}" x:Name="HomeButton" Content="&#xE80F;" Tag="Home" Click="Home_Click"
-                            AutomationProperties.Name="Home" ToolTip="Home: the knobs" />
                     <!-- Expand or collapse the sidebar: the classic pane icon, at the very top -->
                     <Button Click="Sidebar_Click" AutomationProperties.Name="Sidebar" Margin="0,0,0,8">
                         <Button.Style>
@@ -398,14 +395,19 @@
                     <Border Height="1" Background="{DynamicResource BrushLine}" Margin="2,0,2,8" />
                 </StackPanel>
 
-                <!-- The pages -->
+                <!-- The pages: home, presets, calibrate, settings; the one shown is marked -->
                 <StackPanel Grid.Row="1" Margin="5,0,5,0">
+                    <!-- Home: the knob cards. The sidebar marks the view being shown: home, presets, calibrate or settings. -->
+                    <Button Style="{StaticResource SideButton}" x:Name="HomeButton" Content="&#xE80F;" Tag="Home" Click="Home_Click"
+                            AutomationProperties.Name="Home" ToolTip="Home: the knobs" />
                     <!-- Presets: the volume presets page -->
                     <Button Style="{StaticResource SideButton}" x:Name="PresetsButton" Content="&#xE765;" Tag="Presets" Click="Presets_Click"
                             AutomationProperties.Name="Presets" ToolTip="Presets: set knobs or targets to a volume with a hotkey" />
                     <!-- Calibrate: the range, dead zones and curve of each knob -->
                     <Button Style="{StaticResource SideButton}" x:Name="CalibrateButton" Content="&#xE9E9;" Tag="Calibrate" Click="Calibrate_Click"
                             AutomationProperties.Name="Calibrate" ToolTip="Calibrate the knobs" />
+                    <Button Style="{StaticResource SideButton}" x:Name="SettingsButton" AutomationProperties.Name="Settings" Content="&#xE713;" Tag="Settings"
+                            ToolTip="Settings" Click="Settings_Click" />
                 </StackPanel>
 
                 <!-- Save and discard: only while something is unsaved; the space is always kept -->
@@ -426,7 +428,7 @@
                             Command="{Binding RevertCommand}" ToolTip="Discard changes and go back to the saved state" />
                 </StackPanel>
 
-                <!-- Bottom: the view tools, the connection, then settings -->
+                <!-- Bottom: the view tools, then the connection -->
                 <StackPanel Grid.Row="3" Margin="5,0,5,0">
                     <!-- Layout: knobs side by side (columns) or stacked (rows). The icon shows the layout a click switches to. -->
                     <Button Command="{Binding ToggleLayoutCommand}" AutomationProperties.Name="Layout">
@@ -450,7 +452,7 @@
                             AutomationProperties.Name="Fit window" ToolTip="Size the window to fit the knobs, as small as possible" />
                     <!-- Connection: hover to read it. A USB-C socket on the board, and the plug that slides into it when the
                          board connects. Both turn white when connected, grey when not. The dot option replaces the drawing. -->
-                    <DockPanel Margin="0,0,0,8">
+                    <DockPanel Margin="0,0,0,4">
                     <Border DockPanel.Dock="Left" Width="32" Height="32" CornerRadius="{StaticResource RadiusControl}" HorizontalAlignment="Left" ToolTip="{Binding ConnectionText}">
                         <Grid>
                             <Ellipse Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -533,8 +535,6 @@
                         </TextBlock.Style>
                     </TextBlock>
                     </DockPanel>
-                    <Button Style="{StaticResource SideButton}" x:Name="SettingsButton" AutomationProperties.Name="Settings" Content="&#xE713;" Tag="Settings"
-                            ToolTip="Settings" Margin="0" Click="Settings_Click" />
                 </StackPanel>
             </Grid>
         </Border><Grid Grid.Column="1">
