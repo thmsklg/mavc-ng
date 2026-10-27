@@ -99,6 +99,8 @@ public static class Dropdown
             Margin = new Thickness(0, 4, 0, 0),
             Child = root,
         };
+        // A popup inherits the font of the element it opens from; an icon button would turn every row into boxes.
+        System.Windows.Documents.TextElement.SetFontFamily(_open.Child, new System.Windows.Media.FontFamily("Segoe UI"));
         FillRows();
         _open.IsOpen = true;
         if (_search is not null)

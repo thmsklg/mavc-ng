@@ -16,7 +16,7 @@
     <Window.Resources>
         <local:PresenceBrushConverter x:Key="PresenceBrush" />
         <helpers:FillOrMinimumWidth x:Key="FillOrMinimumWidth" />
-        <helpers:ColumnsForWidth x:Key="ColumnsForWidth" />
+        <helpers:ColumnsForCount x:Key="ColumnsForCount" />
         <!-- Slim rounded scrollbars -->
         <Style TargetType="ScrollBar">
             <Setter Property="Width" Value="6" />
@@ -149,7 +149,7 @@
         <!-- A target bubble: a status edge on the left (green: running, red: not), the label next to it,
              and a remove button that appears on hover. Shared by both card layouts. -->
         <DataTemplate x:Key="TargetBubble">
-            <Border x:Name="Row" Width="150" HorizontalAlignment="Left" CornerRadius="{StaticResource RadiusControl}" Height="36" SnapsToDevicePixels="True" Background="Transparent" BorderBrush="{DynamicResource BrushLine}" BorderThickness="1">
+            <Border x:Name="Row" CornerRadius="{StaticResource RadiusControl}" Height="36" SnapsToDevicePixels="True" Background="Transparent" BorderBrush="{DynamicResource BrushLine}" BorderThickness="1">
                 <Grid>
                     <Border Width="4" CornerRadius="5,0,0,5" HorizontalAlignment="Left">
                         <Border.Background>
@@ -198,6 +198,9 @@
         <!-- In the rows layout, targets sit side by side and share each line evenly (see ColumnsForWidth) -->
         <Style x:Key="TargetItemInRow" TargetType="ListBoxItem" BasedOn="{StaticResource TargetItem}">
             <Setter Property="Margin" Value="0,3,6,3" />
+            <!-- As wide as its text; the targets column of every row then takes the widest of them (shared size) -->
+            <Setter Property="MinWidth" Value="110" />
+            <Setter Property="MaxWidth" Value="240" />
         </Style>
 
         <!-- A scroll area whose scrollbar floats over the content's edge instead of taking width from it,
@@ -225,6 +228,18 @@
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE713;" FontSize="12" Width="24" Height="24"
                         Margin="4,0,-4,0" Click="KnobSettings_Click" ToolTip="Settings for this knob" AutomationProperties.Name="Knob settings" />
                 <!-- The number is the handle: drag it onto another card to move this knob there; the numbers follow -->
+                <TextBlock Text="{Binding IndexText}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}"
+                           VerticalAlignment="Center" Margin="0,0,6,0" Cursor="SizeAll" Background="Transparent"
+                           ToolTip="Drag onto another knob to move this knob there" MouseMove="KnobHandle_MouseMove" />
+                <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" Tag="{Binding DefaultName}" FontSize="15" FontWeight="SemiBold"
+                         Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0"
+                         VerticalContentAlignment="Center" KeyDown="Level_KeyDown" ToolTip="Click to name this knob, then press Enter" />
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- The same header without the gear, for the rows layout where the gear has its own column at the right edge -->
+        <DataTemplate x:Key="KnobHeaderPlain">
+            <DockPanel>
                 <TextBlock Text="{Binding IndexText}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}"
                            VerticalAlignment="Center" Margin="0,0,6,0" Cursor="SizeAll" Background="Transparent"
                            ToolTip="Drag onto another knob to move this knob there" MouseMove="KnobHandle_MouseMove" />
@@ -298,13 +313,20 @@
                                                             BorderThickness="1" BorderBrush="{DynamicResource BrushLine}">
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="170" />
+                                                                <!-- As wide as the widest name of any row (with a minimum) -->
+                                                                <ColumnDefinition Width="Auto" MinWidth="100" SharedSizeGroup="Name" />
+                                                                <!-- The slider always has the same width -->
                                                                 <ColumnDefinition Width="200" />
+                                                                <!-- Every row's targets column is as wide as the widest label of any row -->
+                                                                <ColumnDefinition Width="Auto" SharedSizeGroup="Targets" />
+                                                                <!-- Add target, right behind the targets -->
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <!-- The knob's settings gear at the right edge; the free space grows between it and Add target -->
                                                                 <ColumnDefinition Width="*" />
                                                             </Grid.ColumnDefinitions>
                                                             <!-- Name and percentage -->
                                                             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KnobHeader}" Focusable="False" HorizontalAlignment="Left" />
+                                                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KnobHeaderPlain}" Focusable="False" HorizontalAlignment="Stretch" />
                                                                 <TextBox Text="{Binding LevelEdit, UpdateSourceTrigger=LostFocus}" FontSize="26" FontWeight="Light" Margin="-2,0,0,0"
                                                                          Foreground="{DynamicResource BrushAccent}" Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0"
                                                                          CaretBrush="{DynamicResource BrushAccent}" HorizontalAlignment="Left" ToolTip="Click to type the volume, 0 to 100, then press Enter"
@@ -313,13 +335,13 @@
                                                             <!-- Volume -->
                                                             <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center"
                                                                     Margin="0,0,18,0" ToolTip="Drag to set the volume" />
-                                                            <!-- Targets side by side, then Add target -->
-                                                            <DockPanel Grid.Column="2" VerticalAlignment="Center">
-                                                                <local:TargetButton DockPanel.Dock="Right" Content="+  Add target" Style="{StaticResource ButtonBase}" Margin="0" Padding="18,0" Height="36"
-                                                                                    VerticalAlignment="Center" HorizontalContentAlignment="Left" MinWidth="0" MinHeight="0" Width="130"
+                                                            <!-- Add target: a 36 px square with a plus, right behind the targets -->
+                                                            <local:TargetButton Grid.Column="3" HorizontalAlignment="Left" Content="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="13" Style="{StaticResource ButtonBase}" Margin="6,0,0,0" Padding="0" Height="36"
+                                                                                    VerticalAlignment="Center" HorizontalContentAlignment="Center" MinWidth="0" MinHeight="0" Width="36"
                                                                                     Background="Transparent" BorderBrush="{DynamicResource BrushLine}" BorderThickness="1"
                                                                                     Foreground="{DynamicResource BrushMuted}" ToolTip="Add an app, device or function to this knob. You can add several." />
-                                                                <ListBox ItemsSource="{Binding Chosen}" MaxHeight="84" Background="Transparent" BorderThickness="0"
+                                                            <!-- The targets: one to a line, or two side by side -->
+                                                                <ListBox Grid.Column="2" VerticalAlignment="Center" ItemsSource="{Binding Chosen}" MaxHeight="84" Background="Transparent" BorderThickness="0"
                                                                          SelectionMode="Extended" AllowDrop="True" DragOver="Targets_DragOver" Drop="Targets_Drop"
                                                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                                                          PreviewMouseLeftButtonDown="Targets_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="Targets_PreviewMouseLeftButtonUp"
@@ -327,19 +349,22 @@
                                                                          ItemContainerStyle="{StaticResource TargetItemInRow}" ItemTemplate="{StaticResource TargetBubble}">
                                                                     <ListBox.ItemsPanel>
                                                                         <ItemsPanelTemplate>
-                                                                            <UniformGrid Columns="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource ColumnsForWidth}, ConverterParameter=150}" VerticalAlignment="Top" />
+                                                                            <!-- One target to a line, or two side by side -->
+                                                                            <UniformGrid Columns="{Binding Chosen.Count, Converter={StaticResource ColumnsForCount}}" VerticalAlignment="Top" />
                                                                         </ItemsPanelTemplate>
                                                                     </ListBox.ItemsPanel>
                                                                 </ListBox>
-                                                            </DockPanel>
+                                                            <!-- This knob's own settings: knob box on or off, direction, live position, calibration -->
+                                                            <Button Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource IconButton}" Content="&#xE713;" FontSize="12" Width="24" Height="24"
+                                                                    Click="KnobSettings_Click" ToolTip="Settings for this knob" AutomationProperties.Name="Knob settings" />
                                                         </Grid>
                                                     </Border>
                                                 </Grid>
                                             </DataTemplate>
-        <!-- Save: the main action, so the accent fill; it keeps the sidebar button layout (icon, then name when expanded) -->
+        <!-- Save: the main action, so a calm accent fill (the dim accent, not the full one); it keeps the sidebar button layout (icon, then name when expanded) -->
         <Style x:Key="SideActionPrimary" TargetType="Button" BasedOn="{StaticResource SideButton}">
-            <Setter Property="Background" Value="{DynamicResource BrushAccent}" />
-            <Setter Property="Foreground" Value="{DynamicResource BrushAccentText}" />
+            <Setter Property="Background" Value="{DynamicResource BrushAccentDim}" />
+            <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
         </Style>
     </Window.Resources>
 
@@ -575,21 +600,26 @@
                                 <DataTrigger Binding="{Binding RowsLayout}" Value="True">
                                     <Setter Property="ItemsPanel">
                                         <Setter.Value>
+                                            <!-- The cards share the window height evenly, so they grow and shrink with it -->
                                             <ItemsPanelTemplate>
-                                                <StackPanel />
+                                                <UniformGrid Columns="1" />
                                             </ItemsPanelTemplate>
                                         </Setter.Value>
                                     </Setter>
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="ItemsControl">
-                                                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                                    <!-- The rows, then "+ Add knob" under the last one; it scrolls with them -->
-                                                    <StackPanel>
-                                                        <ItemsPresenter />
-                                                        <Button Style="{StaticResource AddKnobButton}" Height="40" Content="+  Add knob" />
-                                                    </StackPanel>
-                                                </ScrollViewer>
+                                                <Grid Grid.IsSharedSizeScope="True">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="*" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
+                                                    <ItemsPresenter />
+                                                    <!-- "+ Add knob" across the full width, under the cards -->
+                                                    <!-- The cards have a 6 px margin, so the bar gets the same side margin to line up with them -->
+                                                    <Button Grid.Row="1" Style="{StaticResource AddKnobButton}" Height="36" Margin="6"
+                                                            Content="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="13" Padding="0" HorizontalContentAlignment="Center" />
+                                                </Grid>
                                             </ControlTemplate>
                                         </Setter.Value>
                                     </Setter>

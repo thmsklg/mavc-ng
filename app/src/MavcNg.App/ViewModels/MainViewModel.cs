@@ -841,6 +841,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             }
 
             float volume = KnobMath.ToVolume(level, knob.Reverse);
+            // A knob dropping to zero is the thing to explain when a volume "goes back to zero": say who asked for it.
+            if (level == 0)
+                Services.MixerLog.Throttled($"zero{knob.Index}",
+                    $"knob {knob.Index + 1} set to 0 by {(item.FromHardware ? $"the knob box (raw {item.Value})" : "the slider, a preset or the card")}",
+                    TimeSpan.FromSeconds(2));
             try
             {
                 // A knob can control several targets: every one of them follows the knob.

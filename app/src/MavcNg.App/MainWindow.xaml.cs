@@ -147,7 +147,22 @@ public partial class MainWindow : Window
     private void Sidebar_Click(object sender, RoutedEventArgs e) => _viewModel.SidebarExpanded = !_viewModel.SidebarExpanded;
 
     /// <summary>Icons only (42 px), or icons with their names.</summary>
-    private void ApplySidebar() => SidebarColumn.Width = new GridLength(_viewModel.SidebarExpanded ? 150 : 42);
+    private void ApplySidebar()
+    {
+        SidebarColumn.Width = new GridLength(_viewModel.SidebarExpanded ? 150 : 42);
+        ApplyMinWidth();
+    }
+
+    /// <summary>
+    /// The narrowest the window may get. In the rows layout that is the width a row needs
+    /// (card padding, name, slider, a label and Add target), so nothing is cut off; the columns layout can be much narrower.
+    /// </summary>
+    private void ApplyMinWidth()
+    {
+        double sidebar = _viewModel.SidebarExpanded ? 150 : 42;
+        double scale = _viewModel.UiScale / 100.0;
+        MinWidth = _viewModel.RowsLayout ? (sidebar + 640) * scale : 420;
+    }
 
     /// <summary>Shows the overlay for about a second after an overlay setting changes, so you can see the result.</summary>
     private void FlashOverlay()
@@ -184,6 +199,8 @@ public partial class MainWindow : Window
             ApplySidebar();
         if (e.PropertyName == nameof(MainViewModel.UiScale))
             ApplyScale();
+        if (e.PropertyName is nameof(MainViewModel.UiScale) or nameof(MainViewModel.RowsLayout))
+            ApplyMinWidth();
     }
 
     /// <summary>Scales everything inside the window; the window itself keeps its size.</summary>
