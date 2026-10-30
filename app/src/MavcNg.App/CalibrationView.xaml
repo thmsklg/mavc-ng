@@ -8,7 +8,9 @@
             <Setter Property="Height" Value="10" />
         </Style>
     </UserControl.Resources>
-    <Grid>
+    <!-- Wide: three panels side by side. Narrow: the same panels stacked, and the page scrolls (see Arrange). -->
+    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
+    <Grid x:Name="Layout">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="180" />
             <ColumnDefinition Width="*" />
@@ -17,10 +19,12 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- Knob picker: a tick marks knobs that have their own calibration -->
-        <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+        <Border x:Name="KnobsCard" Style="{StaticResource CardStyle}" Margin="0,0,12,0">
             <StackPanel>
                 <TextBlock Text="Knobs" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
                 <ListBox x:Name="KnobList" Background="Transparent" BorderThickness="0"
@@ -113,7 +117,7 @@
         </Border>
 
         <!-- Guided steps, live bars and preview -->
-        <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+        <Border x:Name="StepsCard" Grid.Column="1" Style="{StaticResource CardStyle}" Margin="0,0,12,0">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Top" x:Name="HeadingText" Style="{StaticResource SectionTitle}" />
                 <TextBlock DockPanel.Dock="Top" x:Name="StepText" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,14" />
@@ -147,7 +151,7 @@
         </Border>
 
         <!-- Feel settings and actions -->
-        <Border Grid.Column="2" Style="{StaticResource CardStyle}" Margin="0">
+        <Border x:Name="FeelCard" Grid.Column="2" Style="{StaticResource CardStyle}" Margin="0">
             <DockPanel>
                 <StackPanel>
                     <TextBlock Text="Feel" Style="{StaticResource SectionTitle}" />
@@ -175,7 +179,7 @@
         </Border>
 
         <!-- Status on the left, actions on the right -->
-        <DockPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,14,0,0">
+        <DockPanel x:Name="Actions" Grid.Row="3" Grid.ColumnSpan="3" Margin="0,14,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="ResetButton" Content="Reset this knob" Click="Reset_Click" Margin="0,0,8,0" />
                 <Button Content="Done" Click="Close_Click" MinWidth="90" ToolTip="Back to the knobs" />
@@ -183,4 +187,5 @@
             <TextBlock x:Name="HintText" Style="{StaticResource Muted}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
         </DockPanel>
     </Grid>
+    </ScrollViewer>
 </UserControl>

@@ -10,25 +10,21 @@ public sealed class PresetViewModel : INotifyPropertyChanged, ITargetHolder, IKn
 {
     private readonly Action _changed;
     private readonly IReadOnlyList<KnobViewModel> _knobs;
-    private bool _isDefault;
     private bool _isActive;
     private string _name;
     private int _percent;
     private string _hotkey;
-    private bool _fromKnobs;
     private bool _enabled = true;
 
     public PresetViewModel(PresetConfig config, ObservableCollection<KnobTarget> options, IReadOnlyList<KnobViewModel> knobs, Action changed)
     {
         _changed = changed;
         _knobs = knobs;
-        _isDefault = config.IsDefault;
         foreach (int k in config.Knobs.Distinct()) if (k >= 0) Knobs.Add(k);
         Options = options;
         _name = config.Name;
         _percent = Math.Clamp(config.Percent, 0, 100);
         _hotkey = config.Hotkey;
-        _fromKnobs = config.FromKnobs;
         _enabled = config.Enabled;
         foreach (TargetEntry entry in config.Targets)
         {
@@ -58,13 +54,6 @@ public sealed class PresetViewModel : INotifyPropertyChanged, ITargetHolder, IKn
         _changed();
     }
 
-    /// <summary>The default preset: applied when MAVC-NG starts; other presets go back to it when switched off.</summary>
-    public bool IsDefault
-    {
-        get => _isDefault;
-        set => Edit(ref _isDefault, value, nameof(IsDefault));
-    }
-
     /// <summary>True while the preset is switched on by its hotkey; pressing it again switches it off. Not saved.</summary>
     public bool IsActive
     {
@@ -72,8 +61,11 @@ public sealed class PresetViewModel : INotifyPropertyChanged, ITargetHolder, IKn
         set { if (value == _isActive) return; _isActive = value; Notify(nameof(IsActive)); }
     }
 
-    /// <summary>What each target was set from, and its volume just before the preset changed it.</summary>
+    /// <summary>The targets this preset sets directly, and their volume just before it changed them. Filled while it is on.</summary>
     public Dictionary<KnobTarget, float?> Before { get; } = new();
+
+    /// <summary>The knobs this preset turned, and the level each had just before. Filled while it is on.</summary>
+    public Dictionary<int, int> KnobsBefore { get; } = new();
 
     /// <summary>The knobs' names changed: refresh the summary line.</summary>
     public void RefreshTargetsText() => Notify(nameof(TargetsText));
@@ -94,7 +86,16 @@ public sealed class PresetViewModel : INotifyPropertyChanged, ITargetHolder, IKn
     public string Hotkey
     {
         get => _hotkey;
-        set => Edit(ref _hotkey, value, nameof(Hotkey), nameof(HotkeyText));
+        set { _refused = false; Edit(ref _hotkey, value, nameof(Hotkey), nameof(HotkeyText)); }
+    }
+
+    private bool _refused;
+
+    /// <summary>A combination was pressed that would block typing: the box says so until the next key combination.</summary>
+    public void RefuseHotkey()
+    {
+        _refused = true;
+        Notify(nameof(HotkeyText));
     }
 
     private bool _navSelected;
@@ -108,20 +109,15 @@ public sealed class PresetViewModel : INotifyPropertyChanged, ITargetHolder, IKn
         set => Edit(ref _enabled, value, nameof(Enabled));
     }
 
-    public bool FromKnobs
-    {
-        get => _fromKnobs;
-        set => Edit(ref _fromKnobs, value, nameof(FromKnobs));
-    }
-
-    public string HotkeyText => string.IsNullOrEmpty(_hotkey) ? "Click, then press a key combination" : _hotkey;
+    public string HotkeyText => _refused ? "Add Ctrl, Alt or Win: that key alone would block typing"
+        : string.IsNullOrEmpty(_hotkey) ? "Click, then press a key combination" : _hotkey;
 
     /// <summary>The targets as one line, for the card.</summary>
     public string TargetsText
     {
         get
         {
-            var parts = Knobs.OrderBy(k => k).Where(k => k < _knobs.Count).Select(k => _knobs[k].LongTitle + " (all on it)")
+            var parts = Knobs.OrderBy(k => k).Where(k => k < _knobs.Count).Select(k => _knobs[k].LongTitle + " (knob)")
                 .Concat(Targets.Select(t => t.ToString())).ToList();
             return parts.Count == 0 ? "Nothing chosen yet" : string.Join(", ", parts);
         }
@@ -141,9 +137,7 @@ public sealed class PresetViewModel : INotifyPropertyChanged, ITargetHolder, IKn
         Name = _name.Trim(),
         Percent = _percent,
         Hotkey = _hotkey,
-        FromKnobs = _fromKnobs,
         Enabled = _enabled,
-        IsDefault = _isDefault,
         Knobs = Knobs.OrderBy(k => k).ToList(),
         Targets = Targets.Select(TargetEntry.From).ToList(),
     };

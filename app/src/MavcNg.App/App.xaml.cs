@@ -28,6 +28,28 @@ public partial class App : System.Windows.Application
 
     public static ThemePalettes.Accent CurrentAccent { get; private set; } = ThemePalettes.Green;
 
+    /// <summary>
+    /// An unexpected error goes to the log (%LOCALAPPDATA%\MAVC-NG\mixer.log). Once the window is up the app keeps
+    /// running, so the knobs and hotkeys keep working; an error while starting still ends it, so it never hangs on
+    /// invisibly without a window.
+    /// </summary>
+    private void WatchForErrors()
+    {
+        DispatcherUnhandledException += (_, args) =>
+        {
+            bool running = _window is { IsLoaded: true };
+            Services.MixerLog.Throttled("error-ui", $"error{(running ? " (kept running)" : " while starting")}: {args.Exception}", TimeSpan.FromSeconds(10));
+            args.Handled = running;
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            Services.MixerLog.Throttled("error-fatal", $"fatal error: {args.ExceptionObject}", TimeSpan.Zero);
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            Services.MixerLog.Throttled("error-task", $"background error: {args.Exception}", TimeSpan.FromSeconds(10));
+            args.SetObserved();
+        };
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         if (e.Args.Length >= 2 && e.Args[0] == "--overlay-test")
@@ -77,6 +99,7 @@ public partial class App : System.Windows.Application
 
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        WatchForErrors();
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         SmoothScroll.Register();
 

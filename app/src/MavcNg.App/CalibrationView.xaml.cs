@@ -37,8 +37,37 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
         _timer.Tick += (_, _) => Refresh();
+        SizeChanged += (_, _) => Arrange();
         // The bars only update while the page is shown.
         IsVisibleChanged += (_, _) => { if (IsVisible) _timer.Start(); else _timer.Stop(); };
+    }
+
+    /// <summary>Below this width the three panels are stacked and the page scrolls; it never makes the window bigger.</summary>
+    private const double NarrowBelow = 760;
+    private bool? _narrow;
+
+    /// <summary>Wide: knobs, steps and feel side by side. Narrow: the same three stacked, with the buttons last.</summary>
+    private void Arrange()
+    {
+        bool narrow = ActualWidth > 0 && ActualWidth < NarrowBelow;
+        if (_narrow == narrow) return;
+        _narrow = narrow;
+        Scroller.VerticalScrollBarVisibility = narrow ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+        Layout.ColumnDefinitions[0].Width = narrow ? new GridLength(1, GridUnitType.Star) : new GridLength(180);
+        Layout.ColumnDefinitions[1].Width = narrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+        Layout.ColumnDefinitions[2].Width = narrow ? new GridLength(0) : new GridLength(320);
+        Layout.RowDefinitions[0].Height = narrow ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+        Place(KnobsCard, 0, 0, 12);
+        Place(StepsCard, 1, 1, 12);
+        Place(FeelCard, 2, 2, 0);
+
+        void Place(FrameworkElement card, int stackedRow, int column, double gap)
+        {
+            Grid.SetRow(card, narrow ? stackedRow : 0);
+            Grid.SetColumn(card, narrow ? 0 : column);
+            Grid.SetColumnSpan(card, narrow ? 3 : 1);
+            card.Margin = narrow ? new Thickness(0, 0, 0, 12) : new Thickness(0, 0, gap, 0);
+        }
     }
 
     /// <summary>Selects a knob in the picker and loads its current settings.</summary>

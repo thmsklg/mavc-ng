@@ -21,8 +21,12 @@ public sealed class TargetButton : Button
 
     private void ShowMenu()
     {
-        if (DataContext is ITargetHolder) Dropdown.Show(this, BuildRows, searchable: true);
+        if (DataContext is ITargetHolder holder) ShowFor(this, holder);
     }
+
+    /// <summary>Opens the target list under owner for a knob or preset. Also used by a card's three-dot menu.</summary>
+    public static void ShowFor(FrameworkElement owner, ITargetHolder holder) =>
+        Dropdown.Show(owner, () => BuildRows(holder), searchable: true);
 
     private static readonly (string Label, Func<KnobTarget, bool> Belongs)[] Groups =
     {
@@ -32,10 +36,9 @@ public sealed class TargetButton : Button
         ("Apps", t => t.Kind is TargetKind.Application),
     };
 
-    private IEnumerable<DropdownRow> BuildRows()
+    private static IEnumerable<DropdownRow> BuildRows(ITargetHolder knob)
     {
         var rows = new List<DropdownRow>();
-        if (DataContext is not ITargetHolder knob) return rows;
         // A preset can also take whole knobs: they come first, ticked when chosen.
         // A preset shows its chosen targets ticked (click again to remove); a knob card hides them (it has bubbles).
         bool preset = knob is IKnobPicker;

@@ -3,7 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Name="Root">
     <StackPanel Orientation="Horizontal">
-        <Slider x:Name="Bar" Width="{Binding SliderWidth, ElementName=Root}" VerticalAlignment="Center" Minimum="{Binding Minimum, ElementName=Root}"
+        <!-- Its width is set while measuring: SliderWidth when there is room, shorter when there is not.
+             MinWidth 0: Windows' own slider style asks for 104 px, which would push the box off a narrow page. -->
+        <Slider x:Name="Bar" MinWidth="0" VerticalAlignment="Center" Minimum="{Binding Minimum, ElementName=Root}"
                 Maximum="{Binding Maximum, ElementName=Root}" Value="{Binding Value, ElementName=Root, Mode=TwoWay}"
                 TickFrequency="{Binding TickFrequency, ElementName=Root}" IsSnapToTickEnabled="True" ValueChanged="Bar_ValueChanged" />
         <!-- The same text box as everywhere else in the app. Type a number and press Enter or Tab. -->

@@ -15,9 +15,24 @@ public partial class NavMenu : UserControl
     public static readonly DependencyProperty FooterProperty = DependencyProperty.Register(
         nameof(Footer), typeof(object), typeof(NavMenu));
 
+    public static readonly DependencyProperty HorizontalProperty = DependencyProperty.Register(
+        nameof(Horizontal), typeof(bool), typeof(NavMenu), new PropertyMetadata(false, (d, _) => ((NavMenu)d).ApplyOrientation()));
+
     public NavMenu()
     {
         InitializeComponent();
+    }
+
+    /// <summary>True on a narrow page: the items sit side by side and wrap, above the content instead of beside it.</summary>
+    public bool Horizontal { get => (bool)GetValue(HorizontalProperty); set => SetValue(HorizontalProperty, value); }
+
+    private void ApplyOrientation()
+    {
+        Items.ItemsPanel = new System.Windows.Controls.ItemsPanelTemplate(new FrameworkElementFactory(Horizontal ? typeof(System.Windows.Controls.WrapPanel) : typeof(System.Windows.Controls.StackPanel)));
+        // Side by side the entries need a gap between them, like the one below each entry.
+        var gap = new Style(typeof(System.Windows.Controls.ContentPresenter));
+        gap.Setters.Add(new Setter(MarginProperty, new Thickness(0, 0, 6, 0)));
+        Items.ItemContainerStyle = Horizontal ? gap : null;
     }
 
     /// <summary>The items: one button each, drawn with ItemTemplate.</summary>
@@ -27,9 +42,4 @@ public partial class NavMenu : UserControl
 
     /// <summary>Shown at the bottom of the menu, for example the New preset button.</summary>
     public object? Footer { get => GetValue(FooterProperty); set => SetValue(FooterProperty, value); }
-
-    /// <summary>Raised by the Back button, which leaves the view.</summary>
-    public event RoutedEventHandler? BackClick;
-
-    private void Back_Click(object sender, RoutedEventArgs e) => BackClick?.Invoke(this, e);
 }

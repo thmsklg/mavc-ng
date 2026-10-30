@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -316,7 +317,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
         if (_config.SystemAppsVersion < 4)
         {
-            _config.Presets.Add(new PresetConfig { Name = "Knob positions", FromKnobs = true });
             _config.SystemAppsVersion = 4;
         }
         if (_config.SystemAppsVersion < 6)
@@ -388,7 +388,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ = Task.Run(ProcessAsync);
         StartSerial();
         _ = RefreshAppsAsync();
-        _ = ApplyDefaultPresetAsync();
+        _ = ApplyVirtualLevelsAsync();
 
         StatusText = string.IsNullOrEmpty(error)
             ? "Starting..."
@@ -794,6 +794,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 if (e.PropertyName is nameof(KnobViewModel.Reverse) or nameof(KnobViewModel.UseHardware) or nameof(KnobViewModel.Calibration) or nameof(KnobViewModel.Name)
                     or nameof(KnobViewModel.ChosenText) or nameof(KnobViewModel.IsAssigned))
                     MarkDirty();
+                // The level of a knob the knob box does not move is its setting (it starts there); for the others it is a live reading.
+                else if (e.PropertyName == nameof(KnobViewModel.Level) && !knob.UseHardware && !_turningByPreset)
+                    MarkDirty();
             };
             knob.PropertyChanged += (_, e) =>
             {
@@ -816,53 +819,72 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         await foreach (Work item in _work.Reader.ReadAllAsync(_cts.Token))
         {
-            if (item.KnobIndex >= Knobs.Count)
-                continue;
+            // One bad reading or change is logged and skipped; it must never stop the knobs for good.
+            try { ProcessOne(item); }
+            catch (Exception ex) { Services.MixerLog.Throttled("error-work", $"knob change skipped after an error: {ex}", TimeSpan.FromSeconds(10)); }
+        }
+    }
 
-            int index = item.FromHardware && ReverseKnobOrderRuntime ? Knobs.Count - 1 - item.KnobIndex : item.KnobIndex;
-            KnobViewModel knob = Knobs[index];
-            int level = item.Value;
+    /// <summary>Applies one queued change: a physical frame, or a slider or preset move.</summary>
+    private void ProcessOne(Work item)
+    {
+        if (item.KnobIndex >= Knobs.Count)
+            return;
 
-            // A knob set to ignore the knob box: its potentiometer changes nothing (a virtual knob, or one acting up).
-            if (item.FromHardware && !knob.UseHardware)
-                continue;
+        int index = item.FromHardware && ReverseKnobOrderRuntime ? Knobs.Count - 1 - item.KnobIndex : item.KnobIndex;
+        KnobViewModel knob = Knobs[index];
+        int level = item.Value;
 
-            if (item.FromHardware)
+        // A knob set to ignore the knob box: its potentiometer changes nothing (a virtual knob, or one acting up).
+        if (item.FromHardware && !knob.UseHardware)
+            return;
+
+        // A preset holds this knob: the knob box's small wobble does not undo it, a real turn takes the knob back.
+        if (item.FromHardware && _heldKnobs.TryGetValue(index, out int heldRaw))
+        {
+            if (Math.Abs(item.Value - heldRaw) < HandTurn)
+                return;
+            _heldKnobs.TryRemove(index, out _);
+            Post(() => ReleaseKnob(index));
+        }
+
+        if (item.FromHardware)
+        {
+            int raw = item.Value;
+            // Look the card up again on the UI thread: if the cards were rebuilt meanwhile, the new card gets the value.
+            Post(() => { if (index < Knobs.Count) Knobs[index].SetPhysical(raw); });
+            level = knob.Calibration.Apply(raw);
+            int shown = level;
+            // The board resends every knob on connect. Only a real change shows the overlay.
+            bool moved = _lastRaw.TryGetValue(knob.Index, out int previous) && previous != raw && DateTime.UtcNow - _startedAt > TimeSpan.FromSeconds(5);
+            _lastRaw[knob.Index] = raw;
+            if (moved) Post(() => LevelShown?.Invoke(this, (knob.Index, shown)));
+        }
+
+        float volume = KnobMath.ToVolume(level, knob.Reverse);
+        // A knob dropping to zero is the thing to explain when a volume "goes back to zero": say who asked for it.
+        if (level == 0)
+            Services.MixerLog.Throttled($"zero{knob.Index}",
+                $"knob {knob.Index + 1} set to 0 by {(item.FromHardware ? $"the knob box (raw {item.Value})" : "the slider, a preset or the card")}",
+                TimeSpan.FromSeconds(2));
+        try
+        {
+            // A knob can control several targets: every one of them follows the knob.
+            foreach (KnobTarget target in knob.Chosen.ToList())
             {
-                int raw = item.Value;
-                // Look the card up again on the UI thread: if the cards were rebuilt meanwhile, the new card gets the value.
-                Post(() => { if (index < Knobs.Count) Knobs[index].SetPhysical(raw); });
-                level = knob.Calibration.Apply(raw);
-                int shown = level;
-                // The board resends every knob on connect. Only a real change shows the overlay.
-                bool moved = _lastRaw.TryGetValue(knob.Index, out int previous) && previous != raw && DateTime.UtcNow - _startedAt > TimeSpan.FromSeconds(5);
-                _lastRaw[knob.Index] = raw;
-                if (moved) Post(() => LevelShown?.Invoke(this, (knob.Index, shown)));
+                // A target a preset has set directly stays at the preset's level until the preset is switched off.
+                if (_heldTargets.ContainsKey(target)) continue;
+                int changed = _mixer.Apply(target, volume, _claimed);
+                if (changed == 0)
+                    Services.MixerLog.Throttled($"nochange{knob.Index}{target}",
+                        $"knob {knob.Index + 1}: '{target}' has no audio session to change right now",
+                        TimeSpan.FromSeconds(5));
             }
-
-            float volume = KnobMath.ToVolume(level, knob.Reverse);
-            // A knob dropping to zero is the thing to explain when a volume "goes back to zero": say who asked for it.
-            if (level == 0)
-                Services.MixerLog.Throttled($"zero{knob.Index}",
-                    $"knob {knob.Index + 1} set to 0 by {(item.FromHardware ? $"the knob box (raw {item.Value})" : "the slider, a preset or the card")}",
-                    TimeSpan.FromSeconds(2));
-            try
-            {
-                // A knob can control several targets: every one of them follows the knob.
-                foreach (KnobTarget target in knob.Chosen.ToList())
-                {
-                    int changed = _mixer.Apply(target, volume, _claimed);
-                    if (changed == 0)
-                        Services.MixerLog.Throttled($"nochange{knob.Index}{target}",
-                            $"knob {knob.Index + 1}: '{target}' has no audio session to change right now",
-                            TimeSpan.FromSeconds(5));
-                }
-            }
-            catch (Exception ex)
-            {
-                Services.MixerLog.Throttled($"err{knob.Index}", $"knob {knob.Index + 1}: audio error {ex}", TimeSpan.FromSeconds(5));
-                Post(() => StatusText = $"Audio error: {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            Services.MixerLog.Throttled($"err{knob.Index}", $"knob {knob.Index + 1}: audio error {ex}", TimeSpan.FromSeconds(5));
+            Post(() => StatusText = $"Audio error: {ex.Message}");
         }
     }
 
@@ -1123,7 +1145,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         MarkDirty();
     }
 
-    /// <summary>Only one preset is the default: making one the default clears it on the others.</summary>
+    /// <summary>A preset's new or changed hotkey works straight away, before saving.</summary>
     private PresetViewModel WatchPreset(PresetViewModel preset)
     {
         preset.PropertyChanged += (_, e) =>
@@ -1131,81 +1153,117 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             // A new or changed hotkey works straight away, before saving.
             if (e.PropertyName is nameof(PresetViewModel.Hotkey) or nameof(PresetViewModel.Enabled))
                 HotkeysChanged?.Invoke(this, EventArgs.Empty);
-            if (e.PropertyName != nameof(PresetViewModel.IsDefault) || !preset.IsDefault) return;
-            foreach (PresetViewModel other in Presets)
-                if (!ReferenceEquals(other, preset)) other.IsDefault = false;
         };
         return preset;
     }
 
-    /// <summary>
-    /// What a preset sets, and to how much. A "knob positions" preset sets every knob's targets to where the knob is.
-    /// Any other preset sets its chosen targets, and everything on its chosen knobs, to its percentage.
-    /// </summary>
-    private List<(KnobTarget Target, float Volume)> PresetSteps(PresetViewModel preset)
-    {
-        var steps = new List<(KnobTarget Target, float Volume)>();
-        if (preset.FromKnobs)
-        {
-            foreach (KnobViewModel knob in Knobs)
-                foreach (KnobTarget t in knob.Chosen) steps.Add((t, KnobMath.ToVolume(knob.Level, knob.Reverse)));
-            return steps;
-        }
-        float volume = KnobMath.ToVolume(preset.Percent, false);
-        var targets = preset.Knobs.Where(k => k < Knobs.Count).SelectMany(k => Knobs[k].Chosen).Concat(preset.Targets).Distinct();
-        foreach (KnobTarget t in targets) steps.Add((t, volume));
-        return steps;
-    }
+    // While a preset is on it holds what it set. A held knob ignores the knob box's small wobble, so the preset is not
+    // undone by the next reading (the old presets were, which made a hotkey look as if it only worked sometimes).
+    // A real turn of the knob by hand takes that knob back. A held target is left alone by the knob it is on.
+    private readonly ConcurrentDictionary<int, int> _heldKnobs = new();               // knob index -> raw reading when held
+    private readonly ConcurrentDictionary<KnobTarget, byte> _heldTargets = new();     // targets a preset set directly
+    private bool _turningByPreset;
+
+    /// <summary>How far the real knob has to move, in percent of its travel, before it counts as turned by hand.</summary>
+    private const int HandTurn = 3;
 
     /// <summary>
-    /// A preset's hotkey (or Apply button): the first press sets the preset, the next press puts things back.
-    /// The default preset and a "knob positions" preset just apply each time.
+    /// A preset's hotkey (or its Switch on button). The first press turns the preset's knobs to its level, as if they had
+    /// been turned (the slider moves and the overlay shows it), and sets its other targets to that level. The next press
+    /// puts everything back where it was.
     /// </summary>
     public void ApplyPreset(PresetViewModel preset)
     {
         if (preset.IsActive) { SwitchOff(preset); return; }
 
-        List<(KnobTarget Target, float Volume)> steps = PresetSteps(preset);
-        bool toggles = !preset.IsDefault && !preset.FromKnobs;
-        if (toggles)
+        // A preset that is on and shares a knob or a target with this one is switched off first, so the two never fight.
+        foreach (PresetViewModel other in Presets.Where(p => p.IsActive && !ReferenceEquals(p, preset) && Overlaps(p, preset)).ToList())
+            SwitchOff(other);
+
+        preset.KnobsBefore.Clear();
+        preset.Before.Clear();
+        List<int> knobs = preset.Knobs.Where(k => k >= 0 && k < Knobs.Count).Distinct().ToList();
+        foreach (int index in knobs)
         {
-            preset.Before.Clear();
-            foreach ((KnobTarget target, _) in steps) preset.Before[target] = _mixer.ReadVolume(target);
-            preset.IsActive = true;
+            KnobViewModel knob = Knobs[index];
+            preset.KnobsBefore[index] = knob.Level;
+            _heldKnobs[index] = knob.Raw;
+            // The preset's level is a volume: a reversed knob is turned the other way to reach it.
+            TurnKnob(knob, knob.Reverse ? 100 - preset.Percent : preset.Percent);
         }
-        else
+
+        // Targets chosen on their own. One that is also on one of the preset's knobs simply follows that knob.
+        HashSet<KnobTarget> onKnobs = knobs.SelectMany(k => Knobs[k].Chosen).ToHashSet();
+        List<KnobTarget> direct = preset.Targets.Where(t => !onKnobs.Contains(t)).Distinct().ToList();
+        foreach (KnobTarget target in direct)
         {
-            // Back to the baseline: nothing else stays switched on.
-            foreach (PresetViewModel p in Presets) p.IsActive = false;
+            float? before = null;
+            try { before = _mixer.ReadVolume(target); } catch (Exception) { /* not there right now */ }
+            preset.Before[target] = before;
+            _heldTargets[target] = 0;
         }
-        Run(steps);
-        Services.MixerLog.Throttled($"preset{preset.Name}", $"preset '{preset.Name}' applied to {steps.Count} target(s)", TimeSpan.Zero);
-        StatusText = preset.FromKnobs ? $"Preset '{preset.Name}': knob positions"
-            : toggles ? $"Preset '{preset.Name}' on: {preset.Percent}%. Press its hotkey again to go back."
-            : $"Preset '{preset.Name}': {preset.Percent}%";
+        float volume = KnobMath.ToVolume(preset.Percent, false);
+        Run(direct.Select(t => (t, volume)).ToList());
+
+        preset.IsActive = true;
+        Services.MixerLog.Throttled($"preset{preset.Name}", $"preset '{preset.Name}' on: {knobs.Count} knob(s) and {direct.Count} target(s) to {preset.Percent}%", TimeSpan.Zero);
+        StatusText = $"Preset '{preset.Name}' on: {preset.Percent}%. Press its hotkey again to go back.";
     }
 
-    /// <summary>
-    /// Puts a preset's targets back: to the default preset's level when the default covers them, otherwise to where
-    /// their knob is, otherwise to the volume they had just before the preset.
-    /// </summary>
+    /// <summary>Puts back what a preset changed: its knobs to where they were, its other targets to their volume from before.</summary>
     private void SwitchOff(PresetViewModel preset)
     {
-        PresetViewModel? fallback = Presets.FirstOrDefault(p => p.IsDefault && !ReferenceEquals(p, preset));
-        var defaults = fallback is null ? new Dictionary<KnobTarget, float>()
-            : PresetSteps(fallback).GroupBy(s => s.Target).ToDictionary(g => g.Key, g => g.First().Volume);
+        int knobsBack = 0;
+        foreach ((int index, int level) in preset.KnobsBefore)
+        {
+            // A knob turned by hand in the meantime belongs to the knob box again: it stays where the hand put it.
+            if (!_heldKnobs.TryRemove(index, out _) || index >= Knobs.Count) continue;
+            TurnKnob(Knobs[index], level);
+            knobsBack++;
+        }
+
         var steps = new List<(KnobTarget Target, float Volume)>();
         foreach ((KnobTarget target, float? before) in preset.Before)
         {
-            if (defaults.TryGetValue(target, out float d)) { steps.Add((target, d)); continue; }
+            _heldTargets.TryRemove(target, out _);
+            // A target that is on a knob goes back to that knob's level; any other to the volume it had before.
             KnobViewModel? knob = Knobs.FirstOrDefault(k => k.Chosen.Contains(target));
-            if (knob is not null) { steps.Add((target, KnobMath.ToVolume(knob.Level, knob.Reverse))); continue; }
-            if (before is float b) steps.Add((target, b));
+            if (knob is not null) steps.Add((target, KnobMath.ToVolume(knob.Level, knob.Reverse)));
+            else if (before is float b) steps.Add((target, b));
         }
-        preset.IsActive = false;
-        preset.Before.Clear();
         Run(steps);
-        StatusText = fallback is null ? $"Preset '{preset.Name}' off: back to the knobs" : $"Preset '{preset.Name}' off: back to '{fallback.Name}'";
+
+        preset.KnobsBefore.Clear();
+        preset.Before.Clear();
+        preset.IsActive = false;
+        Services.MixerLog.Throttled($"preset{preset.Name}", $"preset '{preset.Name}' off: {knobsBack} knob(s) and {steps.Count} target(s) back", TimeSpan.Zero);
+        StatusText = $"Preset '{preset.Name}' off: back to where it was";
+    }
+
+    private static bool Overlaps(PresetViewModel a, PresetViewModel b) =>
+        a.Knobs.Intersect(b.Knobs).Any() || a.Targets.Intersect(b.Targets).Any();
+
+    /// <summary>Turns a knob on screen, as if by hand: the slider moves, its targets follow, and the overlay shows it.</summary>
+    private void TurnKnob(KnobViewModel knob, int level)
+    {
+        _turningByPreset = true;
+        try { knob.Level = level; }
+        finally { _turningByPreset = false; }
+        LevelShown?.Invoke(this, (knob.Index, level));
+    }
+
+    /// <summary>
+    /// The real knob was turned by hand while a preset held it: the knob box has it again. A preset left with nothing
+    /// to hold counts as off, so its next hotkey press switches it on again.
+    /// </summary>
+    private void ReleaseKnob(int index)
+    {
+        foreach (PresetViewModel preset in Presets.Where(p => p.IsActive).ToList())
+        {
+            if (!preset.KnobsBefore.Remove(index)) continue;
+            if (preset.KnobsBefore.Count == 0 && preset.Before.Count == 0) preset.IsActive = false;
+            Services.MixerLog.Throttled($"release{index}", $"knob {index + 1} turned by hand: preset '{preset.Name}' lets go of it", TimeSpan.Zero);
+        }
     }
 
     private void Run(List<(KnobTarget Target, float Volume)> steps) => Task.Run(() =>
@@ -1218,16 +1276,34 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     });
 
     /// <summary>
-    /// The default preset, a few seconds after start: after the board has sent where its knobs are,
-    /// so the default is what stays.
+    /// A knob the knob box does not move (a virtual knob, like the microphone) has no physical position, so nothing would
+    /// ever set its targets. A moment after start each one is set to its own level (100 % unless changed), and the
+    /// microphone lock then keeps a microphone there. What the targets really are afterwards goes to the log.
     /// </summary>
-    private async Task ApplyDefaultPresetAsync()
+    private async Task ApplyVirtualLevelsAsync()
     {
-        await Task.Delay(TimeSpan.FromSeconds(3));
+        await Task.Delay(TimeSpan.FromSeconds(1.5));
+        List<KnobViewModel> virtualKnobs = new();
         Post(() =>
         {
-            if (Presets.FirstOrDefault(p => p.IsDefault) is { } preset) ApplyPreset(preset);
+            foreach (KnobViewModel knob in Knobs.Where(k => !k.UseHardware))
+            {
+                virtualKnobs.Add(knob);
+                _work.Writer.TryWrite(new Work(knob.Index, knob.Level, FromHardware: false));
+            }
         });
+        await Task.Delay(TimeSpan.FromSeconds(1.5));
+        foreach (KnobViewModel knob in virtualKnobs.ToList())
+        {
+            foreach (KnobTarget target in knob.Chosen.ToList())
+            {
+                float? now = null;
+                try { now = _mixer.ReadVolume(target); } catch (Exception) { /* target not there right now */ }
+                Services.MixerLog.Throttled($"virtual{knob.Index}{target}",
+                    $"knob {knob.Index + 1} does not follow the knob box: set to {knob.Level}%, '{target}' is at {(now is { } v ? $"{Math.Round(v * 100)}%" : "not available")}",
+                    TimeSpan.Zero);
+            }
+        }
     }
 
     private void InitPresetCommands()
@@ -1257,6 +1333,26 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public bool CanAddKnob => KnobCount < AppConfig.MaxKnobCount;
 
     /// <summary>True when the knob cards are stacked as rows instead of side by side.</summary>
+    /// <summary>Where the window was last and how big, or null when it has never been placed.</summary>
+    public (double Left, double Top, double Width, double Height, bool Maximized)? SavedWindow =>
+        _config is { WindowLeft: { } l, WindowTop: { } t, WindowWidth: { } w, WindowHeight: { } h }
+            ? (l, t, w, h, _config.WindowMaximized)
+            : null;
+
+    /// <summary>Remembers the window's place and size. A view choice: saved straight away, never an unsaved change.</summary>
+    public void SaveWindow(double left, double top, double width, double height, bool maximized)
+    {
+        if (SavedWindow is { } s && s == (left, top, width, height, maximized)) return;
+        SaveViewChoice(c =>
+        {
+            c.WindowLeft = left;
+            c.WindowTop = top;
+            c.WindowWidth = width;
+            c.WindowHeight = height;
+            c.WindowMaximized = maximized;
+        });
+    }
+
     public bool RowsLayout => _config.CardLayout == "rows";
 
     public ICommand ToggleLayoutCommand => _toggleLayout ??= new RelayCommand(ToggleLayout);
@@ -1268,7 +1364,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     /// </summary>
     private void ToggleLayout()
     {
-        SaveViewChoice(c => c.CardLayout = RowsLayout ? "columns" : "rows");
+        // Work out the new layout once: the change is applied to the live config and to the saved copy,
+        // and the second time RowsLayout would already show the new value and put the old one back.
+        string layout = RowsLayout ? "columns" : "rows";
+        SaveViewChoice(c => c.CardLayout = layout);
         Changed(nameof(RowsLayout));
     }
 

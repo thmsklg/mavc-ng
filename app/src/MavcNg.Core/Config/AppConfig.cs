@@ -49,6 +49,13 @@ public sealed class KnobSettings
     /// </summary>
     public bool UseHardware { get; set; } = true;
 
+    /// <summary>
+    /// The level (0..100) of a knob that does not follow the knob box, so it has no potentiometer to start from.
+    /// Missing means 100: a knob such as the microphone starts at full volume. It is applied at start,
+    /// and the microphone lock then keeps it there.
+    /// </summary>
+    public int? Level { get; set; }
+
     /// <summary>The name the user gave this knob, or empty for "Knob 1" and so on.</summary>
     public string Name { get; set; } = "";
 
@@ -207,6 +214,15 @@ public sealed class AppConfig
 
     /// <summary>The sidebar shows the names next to its icons.</summary>
     public bool SidebarExpanded { get; set; }
+
+    /// <summary>Where the window was last, and how big (device-independent pixels). Empty until the window has been placed once.</summary>
+    public double? WindowLeft { get; set; }
+    public double? WindowTop { get; set; }
+    public double? WindowWidth { get; set; }
+    public double? WindowHeight { get; set; }
+
+    /// <summary>The window was maximised; the size above is the size it returns to.</summary>
+    public bool WindowMaximized { get; set; }
 
     /// <summary>Process names to hide from the target lists.</summary>
     public List<string> HiddenApps { get; set; } = new();

@@ -21,9 +21,20 @@ public partial class ValueSlider : UserControl
     public static readonly DependencyProperty TickFrequencyProperty = DependencyProperty.Register(nameof(TickFrequency), typeof(double), typeof(ValueSlider), new PropertyMetadata(1.0));
     public static readonly DependencyProperty DecimalsProperty = DependencyProperty.Register(nameof(Decimals), typeof(int), typeof(ValueSlider), new PropertyMetadata(0, OnValueChanged));
     public static readonly DependencyProperty UnitProperty = DependencyProperty.Register(nameof(Unit), typeof(string), typeof(ValueSlider), new PropertyMetadata(""));
-    public static readonly DependencyProperty SliderWidthProperty = DependencyProperty.Register(nameof(SliderWidth), typeof(double), typeof(ValueSlider), new PropertyMetadata(240.0));
+    public static readonly DependencyProperty SliderWidthProperty = DependencyProperty.Register(nameof(SliderWidth), typeof(double), typeof(ValueSlider), new FrameworkPropertyMetadata(240.0, FrameworkPropertyMetadataOptions.AffectsMeasure));
 
-    /// <summary>Width of the slider part. The box beside it keeps its size.</summary>
+    /// <summary>
+    /// The slider is SliderWidth wide when there is room for it, and shorter (never under 60 px) when there is not, so
+    /// the control fits a narrow page. The box beside it always keeps its size.
+    /// </summary>
+    protected override System.Windows.Size MeasureOverride(System.Windows.Size constraint)
+    {
+        double room = double.IsInfinity(constraint.Width) ? SliderWidth : constraint.Width - 125;
+        Bar.Width = Math.Max(60, Math.Min(SliderWidth, room));
+        return base.MeasureOverride(constraint);
+    }
+
+    /// <summary>Width of the slider part when there is room. The box beside it keeps its size.</summary>
     public double SliderWidth { get => (double)GetValue(SliderWidthProperty); set => SetValue(SliderWidthProperty, value); }
 
     /// <summary>Raised whenever Value changes, from the slider, the box or code.</summary>

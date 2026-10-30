@@ -97,21 +97,44 @@ public class ViewModelTests
 
         preset.ToggleKnob(1);
         preset.ToggleTarget(KnobTarget.Master);
-        Assert.Equal("#2 Game (all on it), Master volume", preset.TargetsText);
+        Assert.Equal("#2 Game (knob), Master volume", preset.TargetsText);
 
         preset.ToggleKnob(1);
         Assert.Equal("Master volume", preset.TargetsText);
     }
 
     [Fact]
-    public void PresetSavesKnobsAndDefault()
+    public void PresetSavesKnobsTargetsAndHotkey()
     {
         var preset = new PresetViewModel(new PresetConfig(), new ObservableCollection<KnobTarget>(), Array.Empty<KnobViewModel>(), () => { });
         preset.ToggleKnob(4);
-        preset.IsDefault = true;
+        preset.ToggleTarget(KnobTarget.Master);
+        preset.Hotkey = "Ctrl+Alt+Shift+E";
         PresetConfig saved = preset.ToConfig();
         Assert.Equal(new[] { 4 }, saved.Knobs);
-        Assert.True(saved.IsDefault);
+        Assert.Single(saved.Targets);
+        Assert.Equal("Ctrl+Alt+Shift+E", saved.Hotkey);
+    }
+
+    // A global hotkey takes its keys away from all other programs: Shift+Q would eat every capital Q.
+    [Theory]
+    [InlineData(System.Windows.Input.Key.Q, System.Windows.Input.ModifierKeys.Shift, null)]
+    [InlineData(System.Windows.Input.Key.Q, System.Windows.Input.ModifierKeys.None, null)]
+    [InlineData(System.Windows.Input.Key.Tab, System.Windows.Input.ModifierKeys.None, null)]
+    [InlineData(System.Windows.Input.Key.E, System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Alt | System.Windows.Input.ModifierKeys.Shift, "Ctrl+Alt+Shift+E")]
+    [InlineData(System.Windows.Input.Key.Q, System.Windows.Input.ModifierKeys.Alt, "Alt+Q")]
+    [InlineData(System.Windows.Input.Key.F9, System.Windows.Input.ModifierKeys.None, "F9")]
+    public void HotkeysThatWouldBlockTypingAreRefused(System.Windows.Input.Key key, System.Windows.Input.ModifierKeys modifiers, string? expected) =>
+        Assert.Equal(expected, MavcNg.App.HotkeyHost.FromKey(key, modifiers));
+
+    [Fact]
+    public void RefusedHotkeySaysWhyUntilTheNextOne()
+    {
+        var preset = new PresetViewModel(new PresetConfig(), new ObservableCollection<KnobTarget>(), Array.Empty<KnobViewModel>(), () => { });
+        preset.RefuseHotkey();
+        Assert.StartsWith("Add Ctrl, Alt or Win", preset.HotkeyText);
+        preset.Hotkey = "Ctrl+Alt+Shift+E";
+        Assert.Equal("Ctrl+Alt+Shift+E", preset.HotkeyText);
     }
 
     [Fact]
@@ -134,13 +157,51 @@ public class ViewModelTests
         Assert.Equal(expected, (double)width);
     }
 
-    [Theory]
-    [InlineData(0, 1)]
-    [InlineData(149, 1)]
-    [InlineData(300, 2)]
-    [InlineData(620, 4)]
-    public void BubblesPerLine(double width, int expected)
+    // A knob the knob box does not move (the microphone) has no reading to start from: it starts at full volume,
+    // keeps a level saved for it, and only such a knob saves a level.
+    private static KnobViewModel NewKnob(KnobSettings settings) =>
+        new(5, settings, new System.Collections.ObjectModel.ObservableCollection<MavcNg.Core.Knobs.KnobTarget>());
+
+    [Fact]
+    public void KnobWithoutKnobBoxStartsAtFullVolume() =>
+        Assert.Equal(100, NewKnob(new KnobSettings { UseHardware = false }).Level);
+
+    [Fact]
+    public void KnobWithoutKnobBoxKeepsItsSavedLevel() =>
+        Assert.Equal(40, NewKnob(new KnobSettings { UseHardware = false, Level = 40 }).Level);
+
+    [Fact]
+    public void KnobFollowingTheKnobBoxStartsAtZeroAndSavesNoLevel()
     {
-        Assert.Equal(expected, new ColumnsForWidth().Convert(width, typeof(int), "150", CultureInfo.InvariantCulture));
+        var settings = new KnobSettings { UseHardware = true };
+        KnobViewModel knob = NewKnob(settings);
+        Assert.Equal(0, knob.Level);
+        knob.ApplyTo(settings);
+        Assert.Null(settings.Level);
+    }
+
+    [Fact]
+    public void LevelOfKnobWithoutKnobBoxIsSaved()
+    {
+        var settings = new KnobSettings { UseHardware = false };
+        KnobViewModel knob = NewKnob(settings);
+        knob.Level = 70;
+        knob.ApplyTo(settings);
+        Assert.Equal(70, settings.Level);
+    }
+
+    // A knob's targets column is one 176 px slot per target, never more than fit side by side in the window,
+    // so adding a target changes only that knob's row.
+    [Theory]
+    [InlineData(0, 3, 176)]
+    [InlineData(1, 3, 176)]
+    [InlineData(2, 3, 352)]
+    [InlineData(5, 3, 528)]
+    [InlineData(3, 1, 176)]
+    [InlineData(2, 0, 176)]
+    public void TargetsColumnWidthIsPerKnob(int targets, int perLine, double expected)
+    {
+        object width = new TargetsWidth().Convert(new object[] { targets, perLine }, typeof(double), null!, CultureInfo.InvariantCulture);
+        Assert.Equal(expected, (double)width);
     }
 }

@@ -2,18 +2,12 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Name="Root">
-    <!-- The one side menu of the app: Back, a divider, the items, and an optional footer. Settings and presets both use it. -->
+    <!-- The one side menu of the pages: the items, and an optional footer. Settings and presets both use it.
+         There is no Back button: the main sidebar (Home) leads back to the knobs. -->
     <DockPanel>
-        <Button DockPanel.Dock="Top" Style="{StaticResource BackButton}" Click="Back_Click" ToolTip="Back to the knobs">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE72B;" FontFamily="Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0" />
-                <TextBlock Text="Back" VerticalAlignment="Center" />
-            </StackPanel>
-        </Button>
-        <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource BrushLine}" Margin="0,0,0,10" />
         <ContentControl DockPanel.Dock="Bottom" Content="{Binding Footer, ElementName=Root}" />
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{Binding ItemsSource, ElementName=Root}" ItemTemplate="{Binding ItemTemplate, ElementName=Root}" />
+            <ItemsControl x:Name="Items" ItemsSource="{Binding ItemsSource, ElementName=Root}" ItemTemplate="{Binding ItemTemplate, ElementName=Root}" />
         </ScrollViewer>
     </DockPanel>
 </UserControl>

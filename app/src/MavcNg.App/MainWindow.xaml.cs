@@ -31,9 +31,36 @@ public partial class MainWindow : Window
         };
 
         _viewModel.PropertyChanged += OnViewModelChanged;
+        WrapSwitchLabels(SettingsView);
+        PresetsGrid.SizeChanged += (_, _) => ArrangePage(PresetsGrid, PresetsNav, PresetsBody, PresetsMenu);
+        SettingsView.SizeChanged += (_, _) => ArrangePage(SettingsView, SettingsNav, SettingsBody, SettingsMenu);
+        // The narrowest window follows the busiest knob, so its targets are never cut off.
+        void WatchTargets(KnobViewModel knob) => ((System.Collections.Specialized.INotifyCollectionChanged)knob.Chosen).CollectionChanged += (_, _) => ApplyMinWidth();
+        foreach (KnobViewModel knob in _viewModel.Knobs) WatchTargets(knob);
+        _viewModel.Knobs.CollectionChanged += (_, e) =>
+        {
+            if (e.NewItems is not null) foreach (KnobViewModel knob in e.NewItems) WatchTargets(knob);
+            ApplyMinWidth();
+        };
         ApplySidebar();
         ApplyScale();
-        Loaded += (_, _) => FitToContent();
+        // Back where it was and as big as it was; only the very first start is sized to the cards.
+        Loaded += (_, _) =>
+        {
+            if (!RestoreWindow()) FitToContent();
+            MarkView();   // Home is the open page at start (the fit used to mark it; a restored window skips the fit)
+            ApplyMinHeight();
+            _windowReady = true;
+        };
+        _saveWindowTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
+        _saveWindowTimer.Tick += (_, _) => { _saveWindowTimer.Stop(); SaveWindowNow(); };
+        SizeChanged += (_, _) =>
+        {
+            if (_viewModel.RowsLayout) UpdateTargetsWidth();
+            QueueWindowSave();
+        };
+        LocationChanged += (_, _) => QueueWindowSave();
+        StateChanged += (_, _) => QueueWindowSave();
         Closing += OnClosing;
         Deactivated += (_, _) => Dropdown.Close();
         PreviewMouseLeftButtonDown += (_, e) =>
@@ -98,9 +125,12 @@ public partial class MainWindow : Window
         double cardsWidth;
         if (_viewModel.RowsLayout)
         {
-            int mostTargets = _viewModel.Knobs.Count == 0 ? 1 : _viewModel.Knobs.Max(k => k.Chosen.Count);
-            int columns = Math.Clamp((mostTargets + 1) / 2, 1, 4);
-            cardsWidth = 18 + 18 + 27 + 170 + 200 + columns * 156 + 130;
+            // Everything shown: the full row, with as many slots side by side as the busiest knob has targets.
+            Compact = false;
+            Stacked = false;
+            SlotsPerLine = NeededSlots();
+            UpdateLayout();
+            cardsWidth = RowsCardWidth(NeededSlots());
         }
         else
         {
@@ -113,24 +143,14 @@ public partial class MainWindow : Window
         double height = Math.Max(CardsView.DesiredSize.Height, Sidebar.DesiredSize.Height + 12);
         double width = SidebarColumn.ActualWidth + cardsWidth;
 
-        var area = SystemParameters.WorkArea;
+        var area = CurrentWorkArea();
         SizeToContent = SizeToContent.Manual;
         if (smallest)
         {
             Width = Math.Min(area.Width, width + chromeW);
             Height = Math.Min(area.Height, height + chromeH);
             // Keep it on screen where it is.
-            // The estimate can come out a few pixels short. Grow by whatever still scrolls, until nothing does.
-            for (int i = 0; i < 4; i++)
-            {
-                UpdateLayout();
-                var scroller = VisualChildren<System.Windows.Controls.ScrollViewer>(CardsView).FirstOrDefault();
-                if (scroller is null) break;
-                double moreH = Math.Ceiling(scroller.ScrollableHeight), moreW = Math.Ceiling(scroller.ScrollableWidth);
-                if (moreH <= 0 && moreW <= 0) break;
-                Height = Math.Min(area.Height, Height + moreH);
-                Width = Math.Min(area.Width, Width + moreW);
-            }
+            SettleToContent(area, chromeH);
             Left = Math.Clamp(Left, area.Left, Math.Max(area.Left, area.Right - Width));
             Top = Math.Clamp(Top, area.Top, Math.Max(area.Top, area.Bottom - Height));
             return;
@@ -142,7 +162,69 @@ public partial class MainWindow : Window
         Top = area.Top + 60;
     }
 
-    private void Fit_Click(object sender, RoutedEventArgs e) => FitToContent(smallest: true);
+    /// <summary>The usable area (without the taskbar) of the screen the window is on, in the window's own units.</summary>
+    private Rect CurrentWorkArea()
+    {
+        var screen = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle);
+        var scale = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice ?? System.Windows.Media.Matrix.Identity;
+        var work = screen.WorkingArea;
+        return new Rect(work.Left * scale.M11, work.Top * scale.M22, work.Width * scale.M11, work.Height * scale.M22);
+    }
+
+    /// <summary>The size the last Fit press gave the window, so a second press at that size can go smaller.</summary>
+    private System.Windows.Size? _fittedSize;
+
+    /// <summary>
+    /// Fit window: the first press sizes the window so everything is shown without scrolling.
+    /// Pressed again at that size, it goes as small as the window may be (the list then scrolls).
+    /// </summary>
+    /// <summary>
+    /// Makes the window exactly as tall as its cards need at its current width, with no scroll bar and no empty space
+    /// below them: the window may end up in another state than the estimate was made for (other card heights),
+    /// so this measures what the cards really need. Grows by whatever still scrolls and gives back any empty space,
+    /// until neither is left. Never shorter than the sidebar needs, never off the screen.
+    /// </summary>
+    private void SettleToContent(Rect area, double chromeH)
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            UpdateLayout();
+            var scroller = VisualChildren<System.Windows.Controls.ScrollViewer>(CardsView).FirstOrDefault();
+            if (scroller is null) break;
+            var panel = VisualChildren<Helpers.FillPanel>(CardsView).FirstOrDefault();
+            // Rows: the cards' own height against the room they have (positive: empty space, negative: scrolling).
+            double spare = panel is null ? -Math.Ceiling(scroller.ScrollableHeight) : Math.Floor(scroller.ViewportHeight - panel.DesiredSize.Height);
+            double moreW = Math.Ceiling(scroller.ScrollableWidth);
+            if (Math.Abs(spare) < 1 && moreW <= 0) break;
+            double sidebarNeeds = Sidebar.DesiredSize.Height + 12 + chromeH;
+            Height = Math.Clamp(Height - spare, Math.Min(area.Height, Math.Max(MinHeight, sidebarNeeds)), area.Height);
+            Width = Math.Min(area.Width, Width + moreW);
+        }
+    }
+
+    private void Fit_Click(object sender, RoutedEventArgs e)
+    {
+        if (WindowState != WindowState.Normal) WindowState = WindowState.Normal;
+
+        if (_fittedSize is { } fitted && Math.Abs(Width - fitted.Width) < 3 && Math.Abs(Height - fitted.Height) < 3)
+        {
+            var area = CurrentWorkArea();
+            // As narrow as the window may be, and as short as the sidebar's buttons allow.
+            double chromeH = ActualHeight - (Content as FrameworkElement)?.ActualHeight ?? 0;
+            Sidebar.Measure(new System.Windows.Size(SidebarColumn.ActualWidth, double.PositiveInfinity));
+            Width = MinWidth;
+            Height = Math.Min(area.Height, Math.Max(MinHeight, Sidebar.DesiredSize.Height + 12 + chromeH));
+            // Then exactly what the cards need at that width: every knob visible, nothing to scroll.
+            SettleToContent(area, chromeH);
+            Left = Math.Clamp(Left, area.Left, Math.Max(area.Left, area.Right - Width));
+            Top = Math.Clamp(Top, area.Top, Math.Max(area.Top, area.Bottom - Height));
+            _fittedSize = null;
+            return;
+        }
+
+        FitToContent(smallest: true);
+        _fittedSize = new System.Windows.Size(Width, Height);
+    }
 
     private void Sidebar_Click(object sender, RoutedEventArgs e) => _viewModel.SidebarExpanded = !_viewModel.SidebarExpanded;
 
@@ -151,18 +233,114 @@ public partial class MainWindow : Window
     {
         SidebarColumn.Width = new GridLength(_viewModel.SidebarExpanded ? 150 : 42);
         ApplyMinWidth();
+        ApplyMinHeight();
     }
 
     /// <summary>
-    /// The narrowest the window may get. In the rows layout that is the width a row needs
-    /// (card padding, name, slider, a label and Add target), so nothing is cut off; the columns layout can be much narrower.
+    /// The shortest the window may get: tall enough for every sidebar button (more of them while Save and Discard show),
+    /// so none is cut off. The cards scroll instead.
+    /// </summary>
+    private void ApplyMinHeight()
+    {
+        if (ActualHeight <= 0 || Content is not FrameworkElement content) return;
+        Sidebar.Measure(new System.Windows.Size(SidebarColumn.ActualWidth, double.PositiveInfinity));
+        double chromeH = ActualHeight - content.ActualHeight;
+        MinHeight = Math.Max(300, (Sidebar.DesiredSize.Height + 12) * (_viewModel.UiScale / 100.0) + chromeH);
+    }
+
+    private const double SlotWidth = Helpers.TargetsWidth.SlotWidth;   // one target: 170 px and 6 px gap
+    private const int MaxSlots = 3;         // targets side by side; more go on the lines below
+    private const double WindowFrame = 20;
+    /// <summary>Below this width the presets and settings pages put their section list above the content.</summary>
+    private const double PageNarrowBelow = 560;
+
+    public static readonly DependencyProperty SlotsPerLineProperty =
+        DependencyProperty.Register(nameof(SlotsPerLine), typeof(int), typeof(MainWindow), new PropertyMetadata(1));
+
+    /// <summary>
+    /// How many targets fit side by side in a knob's row at this window width, at least one. Each knob's targets
+    /// column takes one slot per target up to this many (see TargetsWidth); the rest wrap below and its card grows taller.
+    /// </summary>
+    public int SlotsPerLine
+    {
+        get => (int)GetValue(SlotsPerLineProperty);
+        private set => SetValue(SlotsPerLineProperty, value);
+    }
+
+    /// <summary>The slots the busiest knob would like to have side by side.</summary>
+    private int NeededSlots() =>
+        Math.Clamp(_viewModel.Knobs.Count == 0 ? 1 : _viewModel.Knobs.Max(k => k.Chosen.Count), 1, MaxSlots);
+
+    public static readonly DependencyProperty CompactProperty =
+        DependencyProperty.Register(nameof(Compact), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+
+    /// <summary>
+    /// The rows layout in a window too narrow for a full row: each knob shrinks to its number, the slider and a
+    /// three-dot menu that holds everything else.
+    /// </summary>
+    public bool Compact
+    {
+        get => (bool)GetValue(CompactProperty);
+        private set => SetValue(CompactProperty, value);
+    }
+
+    public static readonly DependencyProperty StackedProperty =
+        DependencyProperty.Register(nameof(Stacked), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
+
+    /// <summary>
+    /// The rows layout in a window a little too narrow for one line: name, percentage, slider, Add target and gear stay
+    /// on the first line and the targets wrap on a second line below, so nothing is hidden and the card just grows taller.
+    /// </summary>
+    public bool Stacked
+    {
+        get => (bool)GetValue(StackedProperty);
+        private set => SetValue(StackedProperty, value);
+    }
+
+    /// <summary>What a compact row needs: card margin, edge and padding 42, number 34, slider 80, three-dot button 44.</summary>
+    private const double CompactCardWidth = 232;
+
+    /// <summary>
+    /// What a stacked row needs at the very least: card margin, edge and padding 50, name 84 and its gap 12, a slider at its
+    /// 60 px minimum with its gap 12, Add target 42 and the gear 38. With more room the slider grows to 200 px.
+    /// </summary>
+    private const double StackedCardWidth = 50 + 96 + 72 + 42 + 38;
+
+    private void UpdateTargetsWidth()
+    {
+        double scale = _viewModel.UiScale / 100.0;
+        double sidebar = _viewModel.SidebarExpanded ? 150 : 42;
+        // The width of the content itself, without the window frame, in the content's own units. The frame is not a fixed
+        // size, and a guess that is a few pixels off puts a freshly fitted window into the next narrower state.
+        double content = Content is FrameworkElement { ActualWidth: > 0 } root ? root.ActualWidth : (ActualWidth - WindowFrame) / scale;
+        double inner = content - sidebar;
+        // Three steps as the window narrows: one line, then the targets on a second line, then only number, slider and menu.
+        bool rows = _viewModel.RowsLayout && inner > 0;
+        Compact = rows && inner < StackedCardWidth;
+        Stacked = rows && inner >= StackedCardWidth && inner < RowsCardWidth(1);
+        double room = inner - RowsCardWidth(0);
+        SlotsPerLine = Math.Clamp((int)Math.Floor(room / SlotWidth), 1, MaxSlots);
+    }
+
+    /// <summary>
+    /// The narrowest the window may get. In the rows layout that is a compact row (number, slider, menu);
+    /// the columns layout can be somewhat wider.
     /// </summary>
     private void ApplyMinWidth()
     {
         double sidebar = _viewModel.SidebarExpanded ? 150 : 42;
         double scale = _viewModel.UiScale / 100.0;
-        MinWidth = _viewModel.RowsLayout ? (sidebar + 640) * scale : 420;
+        // The pages (presets, settings, calibration) fit themselves into whatever room there is (see ArrangePage),
+        // so opening one never makes the window bigger.
+        MinWidth = _viewModel.RowsLayout ? (sidebar + CompactCardWidth) * scale + WindowFrame : 420;
+        UpdateTargetsWidth();
     }
+
+    /// <summary>
+    /// The width one row card needs with the given number of target slots side by side:
+    /// card margin, edge and padding 50, name 112, slider 200, the slots, Add target 42 and the gear 44.
+    /// </summary>
+    private static double RowsCardWidth(int slots) => 50 + 112 + 200 + slots * SlotWidth + 42 + 44;
 
     /// <summary>Shows the overlay for about a second after an overlay setting changes, so you can see the result.</summary>
     private void FlashOverlay()
@@ -201,6 +379,9 @@ public partial class MainWindow : Window
             ApplyScale();
         if (e.PropertyName is nameof(MainViewModel.UiScale) or nameof(MainViewModel.RowsLayout))
             ApplyMinWidth();
+        // Save and Discard appear and disappear in the sidebar.
+        if (e.PropertyName is nameof(MainViewModel.Dirty) or nameof(MainViewModel.UiScale))
+            Dispatcher.BeginInvoke(ApplyMinHeight, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     /// <summary>Scales everything inside the window; the window itself keeps its size.</summary>
@@ -304,6 +485,54 @@ public partial class MainWindow : Window
         NavState.SetIsSelected(PresetsButton, PresetsView.Visibility == Visibility.Visible && !calibrating);
         NavState.SetIsSelected(SettingsButton, SettingsView.Visibility == Visibility.Visible && !calibrating);
         NavState.SetIsSelected(CalibrateButton, calibrating);
+        ApplyMinWidth();
+        ApplyMinHeight();
+    }
+
+    /// <summary>
+    /// The kit's Switch shows its label on one line, so on a narrow page a long label would be cut off. Its text is put
+    /// in a wrapping text block instead: the same look, it just wraps.
+    /// </summary>
+    private void WrapSwitchLabels(DependencyObject root)
+    {
+        var style = (Style)FindResource("Switch");
+        foreach (object child in LogicalTreeHelper.GetChildren(root))
+        {
+            if (child is System.Windows.Controls.Primitives.ToggleButton toggle && ReferenceEquals(toggle.Style, style) && toggle.Content is string text)
+            {
+                var label = new System.Windows.Controls.TextBlock { Text = text, TextWrapping = TextWrapping.Wrap };
+                // The switch gives its label all the width it asks for, so the label is held to the room on the page
+                // (less the switch itself) to make it wrap.
+                label.SetBinding(MaxWidthProperty, new System.Windows.Data.Binding(nameof(ActualWidth))
+                {
+                    RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(System.Windows.Controls.StackPanel), 1),
+                    Converter = new Helpers.CapWidth(),
+                    ConverterParameter = "4000,60",
+                });
+                toggle.Content = label;
+            }
+            if (child is DependencyObject node) WrapSwitchLabels(node);
+        }
+    }
+
+    /// <summary>
+    /// The presets and settings pages in a narrow window: the section list moves above the content and puts its
+    /// entries side by side, and the content gets less padding. Wide again, both go back. A page never makes the
+    /// window bigger; it fits into the room there is.
+    /// </summary>
+    private static void ArrangePage(Grid page, Border nav, Border body, NavMenu menu)
+    {
+        bool narrow = page.ActualWidth > 0 && page.ActualWidth < PageNarrowBelow;
+        menu.Horizontal = narrow;
+        Grid.SetRow(nav, 0);
+        Grid.SetRowSpan(nav, narrow ? 1 : 2);
+        Grid.SetColumnSpan(nav, narrow ? 2 : 1);
+        nav.Margin = narrow ? new Thickness(0, 0, 0, 12) : new Thickness(0, 0, 12, 0);
+        Grid.SetRow(body, narrow ? 1 : 0);
+        Grid.SetRowSpan(body, narrow ? 1 : 2);
+        Grid.SetColumn(body, narrow ? 0 : 1);
+        Grid.SetColumnSpan(body, narrow ? 2 : 1);
+        body.Padding = narrow ? new Thickness(12, 12, 4, 12) : new Thickness(24, 20, 12, 20);
     }
 
     private void Home_Click(object sender, RoutedEventArgs e) => GoHome();
@@ -315,12 +544,52 @@ public partial class MainWindow : Window
     private System.Windows.Controls.Primitives.Popup? _knobPopup;
     private readonly CalibrationView _calibration;
 
+    private readonly System.Windows.Threading.DispatcherTimer _saveWindowTimer;
+    private bool _windowReady;
+
+    /// <summary>Puts the window back where it was and as big as it was. False when nothing was saved or it would be off screen.</summary>
+    private bool RestoreWindow()
+    {
+        if (_viewModel.SavedWindow is not { } saved) return false;
+        double width = Math.Max(MinWidth, saved.Width), height = Math.Max(MinHeight, saved.Height);
+        var screens = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
+            SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+        // The title bar has to be reachable on some screen, otherwise the window could not be moved back.
+        var visible = Rect.Intersect(new Rect(saved.Left, saved.Top, width, 40), screens);
+        if (visible.IsEmpty || visible.Width < 120) return false;
+
+        SizeToContent = SizeToContent.Manual;
+        Left = saved.Left;
+        Top = saved.Top;
+        Width = width;
+        Height = height;
+        if (saved.Maximized) WindowState = WindowState.Maximized;
+        return true;
+    }
+
+    private void QueueWindowSave()
+    {
+        if (!_windowReady) return;
+        _saveWindowTimer.Stop();
+        _saveWindowTimer.Start();
+    }
+
+    /// <summary>Remembers the window's place and size (when maximised, the size it returns to).</summary>
+    private void SaveWindowNow()
+    {
+        if (!_windowReady || WindowState == WindowState.Minimized) return;
+        bool maximized = WindowState == WindowState.Maximized;
+        Rect bounds = maximized ? RestoreBounds : new Rect(Left, Top, Width, Height);
+        if (bounds.IsEmpty) return;
+        _viewModel.SaveWindow(Math.Round(bounds.Left), Math.Round(bounds.Top), Math.Round(bounds.Width), Math.Round(bounds.Height), maximized);
+    }
+
     private void KnobSettings_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: KnobViewModel knob } anchor) return;
-        System.Windows.Controls.Primitives.ToggleButton Switch(string text, string path)
+        System.Windows.Controls.Primitives.ToggleButton Switch(string text, string path, string? tip = null)
         {
-            var toggle = new System.Windows.Controls.Primitives.ToggleButton { Content = text, Style = (Style)FindResource("Switch"), Margin = new Thickness(0, 0, 0, 10) };
+            var toggle = new System.Windows.Controls.Primitives.ToggleButton { Content = text, ToolTip = tip, Style = (Style)FindResource("Switch"), Margin = new Thickness(0, 0, 0, 10) };
             toggle.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
                 new System.Windows.Data.Binding(path) { Source = knob, Mode = System.Windows.Data.BindingMode.TwoWay });
             return toggle;
@@ -329,7 +598,44 @@ public partial class MainWindow : Window
         live.SetBinding(System.Windows.Controls.TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(KnobViewModel.HardwareText)) { Source = knob, StringFormat = "Knob box now: {0}" });
         var calibrate = new System.Windows.Controls.Button { Content = "Calibrate this knob", Margin = new Thickness(0, 0, 8, 0) };
         var remove = new System.Windows.Controls.Button { Content = "Remove knob", Style = (Style)FindResource("DangerButton"), IsEnabled = _viewModel.Knobs.Count > 1 };
-        var popup = new System.Windows.Controls.Primitives.Popup
+        System.Windows.Controls.Primitives.Popup popup = null!;
+
+        var panel = new System.Windows.Controls.StackPanel();
+        panel.Children.Add(new System.Windows.Controls.TextBlock { Text = knob.LongTitle, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10), Foreground = (System.Windows.Media.Brush)FindResource("BrushText") });
+
+        // In the compact card only the number and the slider are left, so the menu also holds the name and the targets.
+        if (Compact)
+        {
+            var name = new System.Windows.Controls.TextBox { MinWidth = 240, Margin = new Thickness(0, 0, 0, 12), Tag = knob.DefaultName, ToolTip = "Click to name this knob, then press Enter" };
+            name.SetBinding(System.Windows.Controls.TextBox.TextProperty,
+                new System.Windows.Data.Binding(nameof(KnobViewModel.Name)) { Source = knob, Mode = System.Windows.Data.BindingMode.TwoWay, UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.LostFocus });
+            panel.Children.Add(name);
+
+            panel.Children.Add(new System.Windows.Controls.TextBlock { Text = "TARGETS", Style = (Style)FindResource("SectionLabel"), Margin = new Thickness(0, 0, 0, 6) });
+            foreach (KnobTarget target in knob.Chosen.ToList())
+            {
+                var row = new System.Windows.Controls.Button { Content = $"✕   {target}", HorizontalContentAlignment = System.Windows.HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6), ToolTip = "Remove this target" };
+                KnobTarget chosen = target;
+                row.Click += (_, _) => { knob.ToggleTarget(chosen); panel.Children.Remove(row); };
+                panel.Children.Add(row);
+            }
+            var add = new System.Windows.Controls.Button { Content = "+   Add target", HorizontalContentAlignment = System.Windows.HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 12) };
+            // Opened after the menu has finished closing, otherwise the closing menu takes the dropdown down with it.
+            add.Click += (_, _) =>
+            {
+                popup.IsOpen = false;
+                Dispatcher.BeginInvoke(() => TargetButton.ShowFor(anchor, knob), System.Windows.Threading.DispatcherPriority.Background);
+            };
+            panel.Children.Add(add);
+        }
+
+        panel.Children.Add(Switch("Follow the knob box", nameof(KnobViewModel.UseHardware),
+            "Off: turning the real knob does nothing; only the slider and presets move this knob. For a knob with no potentiometer, such as the microphone."));
+        panel.Children.Add(Switch("Reverse direction", nameof(KnobViewModel.Reverse)));
+        panel.Children.Add(live);
+        panel.Children.Add(new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { calibrate, remove } });
+
+        popup = new System.Windows.Controls.Primitives.Popup
         {
             PlacementTarget = anchor,
             Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
@@ -342,18 +648,7 @@ public partial class MainWindow : Window
                 BorderThickness = new Thickness(1),
                 CornerRadius = (CornerRadius)FindResource("RadiusPopup"),
                 Padding = new Thickness(14, 12, 14, 12),
-                // The popup would inherit the gear's icon font; text needs the window's font.
-                Child = new System.Windows.Controls.StackPanel
-                {
-                    Children =
-                    {
-                        new System.Windows.Controls.TextBlock { Text = knob.LongTitle, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10), Foreground = (System.Windows.Media.Brush)FindResource("BrushText") },
-                        Switch("Follow the knob box (off: only the slider and presets change it)", nameof(KnobViewModel.UseHardware)),
-                        Switch("Reverse direction", nameof(KnobViewModel.Reverse)),
-                        live,
-                        new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { calibrate, remove } },
-                    },
-                },
+                Child = panel,
             },
         };
         // The popup would inherit the gear's icon font; text needs the window's font.
@@ -383,9 +678,8 @@ public partial class MainWindow : Window
         MarkView();
     }
 
-    private void Settings_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = !_viewModel.SettingsOpen;
-
-    private void Back_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = false;
+    /// <summary>Opens the settings. Pressing it again does nothing: Home, right above, is the way back.</summary>
+    private void Settings_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = true;
 
     private void Section_Click(object sender, RoutedEventArgs e)
     {
@@ -405,7 +699,11 @@ public partial class MainWindow : Window
     }
 
     /// <summary>The sidebar's Calibrate button: opens the calibration window from anywhere.</summary>
-    private void Calibrate_Click(object sender, RoutedEventArgs e) => _viewModel.OpenCalibration();
+    /// <summary>Opens the calibration. Pressing it while it is open does nothing (it would only jump back to knob 1).</summary>
+    private void Calibrate_Click(object sender, RoutedEventArgs e)
+    {
+        if (CalibrationPage.Visibility != Visibility.Visible) _viewModel.OpenCalibration();
+    }
 
     private void CalibrateFromSettings_Click(object sender, RoutedEventArgs e)
     {
@@ -469,15 +767,14 @@ public partial class MainWindow : Window
             _viewModel.ApplyPreset(_viewModel.Presets[index]);
     }
 
-    /// <summary>Shows or hides the presets page. It replaces the knob cards while open.</summary>
+    /// <summary>Opens the presets. Pressing it again does nothing: Home, right above, is the way back.</summary>
     private void Presets_Click(object sender, RoutedEventArgs e)
     {
-        bool open = PresetsView.Visibility != Visibility.Visible;
         CalibrationPage.Visibility = Visibility.Collapsed;
         _viewModel.SettingsOpen = false;   // presets replace the settings, so settings must not count as open
-        if (open && _viewModel.SelectedPreset is null) _viewModel.SelectedPreset = _viewModel.Presets.FirstOrDefault();
-        PresetsView.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        CardsView.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+        if (_viewModel.SelectedPreset is null) _viewModel.SelectedPreset = _viewModel.Presets.FirstOrDefault();
+        PresetsView.Visibility = Visibility.Visible;
+        CardsView.Visibility = Visibility.Collapsed;
         SettingsView.Visibility = Visibility.Collapsed;
         MarkView();
     }
@@ -494,8 +791,14 @@ public partial class MainWindow : Window
             return;
         }
         // Only a real key combination is captured; anything else, such as Tab or a bare modifier, keeps its normal use.
-        string? gesture = HotkeyHost.FromKey(key, System.Windows.Input.Keyboard.Modifiers);
-        if (gesture is null) return;
+        System.Windows.Input.ModifierKeys modifiers = System.Windows.Input.Keyboard.Modifiers;
+        string? gesture = HotkeyHost.FromKey(key, modifiers);
+        if (gesture is null)
+        {
+            // Say why instead of ignoring it: such a combination would take that key away from all typing.
+            if (HotkeyHost.BlocksTyping(key, modifiers)) { preset.RefuseHotkey(); e.Handled = true; }
+            return;
+        }
         preset.Hotkey = gesture;
         e.Handled = true;
     }
@@ -554,6 +857,8 @@ public partial class MainWindow : Window
     /// <summary>Closing the window hides it to the tray. The tray menu's Exit really closes the app.</summary>
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        _saveWindowTimer.Stop();
+        SaveWindowNow();
         if (_viewModel.Dirty)
         {
             var answer = System.Windows.MessageBox.Show(this, "You have unsaved changes. Save them before closing?",

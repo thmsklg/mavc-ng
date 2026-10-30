@@ -87,12 +87,18 @@ public sealed class HotkeyHost : IDisposable
         return key != 0;
     }
 
-    /// <summary>Builds a gesture such as Ctrl+Alt+B from a key press and the modifiers held with it. Null for modifier keys alone.</summary>
+    /// <summary>
+    /// Builds a gesture such as Ctrl+Alt+B from a key press and the modifiers held with it. Null for modifier keys alone,
+    /// and for a combination that would block normal typing (see below).
+    /// </summary>
     public static string? FromKey(Key pressed, ModifierKeys modifiers)
     {
         Key key = pressed == Key.System ? Key.None : pressed;
         if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin or Key.None)
             return null;
+        if (key == Key.Tab && modifiers == ModifierKeys.None) return null;   // Tab keeps moving the focus
+        if (BlocksTyping(key, modifiers)) return null;
+
         var parts = new List<string>();
         if (modifiers.HasFlag(ModifierKeys.Control)) parts.Add("Ctrl");
         if (modifiers.HasFlag(ModifierKeys.Alt)) parts.Add("Alt");
@@ -100,6 +106,18 @@ public sealed class HotkeyHost : IDisposable
         if (modifiers.HasFlag(ModifierKeys.Windows)) parts.Add("Win");
         parts.Add(key.ToString());
         return string.Join("+", parts);
+    }
+
+    /// <summary>
+    /// True for a combination that would block normal typing in every other program, because a global hotkey takes its
+    /// keys away from them: a letter, digit, symbol or Space with only Shift or nothing, such as Shift+Q (every capital Q).
+    /// Those need Ctrl, Alt or Win as well. Function keys and the like may be used alone.
+    /// </summary>
+    public static bool BlocksTyping(Key key, ModifierKeys modifiers)
+    {
+        bool typingKey = key is >= Key.A and <= Key.Z or >= Key.D0 and <= Key.D9 or >= Key.NumPad0 and <= Key.NumPad9
+            or Key.Space or Key.Enter or Key.Back or (>= Key.Oem1 and <= Key.Oem102);
+        return typingKey && (modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) == 0;
     }
 
     [DllImport("user32.dll")]

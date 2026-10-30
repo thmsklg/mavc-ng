@@ -26,6 +26,8 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
         RemoveTargetCommand = new MavcNg.App.Helpers.RelayCommand<KnobTarget>(t => { if (t is not null) RemoveTarget(t); });
         _reverse = settings.Reverse;
         _useHardware = settings.UseHardware;
+        // A knob the knob box does not move has no reading to start from: it starts at its own level, 100 % unless set otherwise.
+        if (!settings.UseHardware) _level = Math.Clamp(settings.Level ?? 100, 0, 100);
         _name = settings.Name?.Trim() ?? "";
         foreach (var t in settings.ResolvedTargets) _chosen.Add(t);
         _calibration = settings.Calibration;
@@ -291,6 +293,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     {
         settings.Reverse = Reverse;
         settings.UseHardware = UseHardware;
+        settings.Level = UseHardware ? null : Level;
         settings.Name = _name;
         settings.SetTargets(_chosen.ToList());
         settings.Calibration = Calibration;
