@@ -122,6 +122,19 @@ public sealed class AudioMixer : IDisposable
         }
     }
 
+    /// <summary>
+    /// Stops listening to the held microphones, so the next change a knob makes listens afresh. Windows' change
+    /// reports can stop for good (the microphone was plugged in again, the PC slept); after a fresh start they come again.
+    /// </summary>
+    public void ListenAgain()
+    {
+        lock (_heldGate)
+        {
+            foreach (HeldMicrophone held in _held.Values) held.Dispose();
+            _held.Clear();
+        }
+    }
+
     /// <summary>Windows reports a change to a held microphone. Anything that is not the knob's value is undone.</summary>
     private void OnMicrophoneChanged(HeldMicrophone held, AudioVolumeNotificationData data)
     {

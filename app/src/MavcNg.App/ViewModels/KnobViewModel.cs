@@ -26,6 +26,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
         RemoveTargetCommand = new MavcNg.App.Helpers.RelayCommand<KnobTarget>(t => { if (t is not null) RemoveTarget(t); });
         _reverse = settings.Reverse;
         _useHardware = settings.UseHardware;
+        _holdLevel = settings.HoldLevel;
         // A knob the knob box does not move has no reading to start from: it starts at its own level, 100 % unless set otherwise.
         if (!settings.UseHardware) _level = Math.Clamp(settings.Level ?? 100, 0, 100);
         _name = settings.Name?.Trim() ?? "";
@@ -183,6 +184,14 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     }
 
     private volatile bool _useHardware = true;
+    private volatile bool _holdLevel;
+
+    /// <summary>Its targets are checked every 2 seconds and set back to its level when a program changed them.</summary>
+    public bool HoldLevel
+    {
+        get => _holdLevel;
+        set { if (value == _holdLevel) return; _holdLevel = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HoldLevel))); }
+    }
 
     /// <summary>False: the knob box is ignored for this knob; only the slider and presets change it.</summary>
     public bool UseHardware
@@ -293,6 +302,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     {
         settings.Reverse = Reverse;
         settings.UseHardware = UseHardware;
+        settings.HoldLevel = HoldLevel;
         settings.Level = UseHardware ? null : Level;
         settings.Name = _name;
         settings.SetTargets(_chosen.ToList());

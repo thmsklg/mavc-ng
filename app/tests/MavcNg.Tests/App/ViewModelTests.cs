@@ -181,6 +181,18 @@ public class ViewModelTests
     }
 
     [Fact]
+    public void KeepAtLevelIsOffUnlessSwitchedOnAndIsSaved()
+    {
+        var settings = new KnobSettings();
+        KnobViewModel knob = NewKnob(settings);
+        Assert.False(knob.HoldLevel);
+        knob.HoldLevel = true;
+        knob.ApplyTo(settings);
+        Assert.True(settings.HoldLevel);
+        Assert.True(NewKnob(settings).HoldLevel);
+    }
+
+    [Fact]
     public void LevelOfKnobWithoutKnobBoxIsSaved()
     {
         var settings = new KnobSettings { UseHardware = false };
@@ -188,6 +200,22 @@ public class ViewModelTests
         knob.Level = 70;
         knob.ApplyTo(settings);
         Assert.Equal(70, settings.Level);
+    }
+
+    // A fast turn queues many readings; only the newest per knob (and per kind) is applied, in arrival order,
+    // so the volume and the overlay never trail behind the knob.
+    [Fact]
+    public void OnlyTheNewestReadingPerKnobIsApplied()
+    {
+        var batch = new[]
+        {
+            new MainViewModel.Work(0, 10, true), new MainViewModel.Work(1, 50, true), new MainViewModel.Work(0, 20, true),
+            new MainViewModel.Work(0, 70, false), new MainViewModel.Work(0, 30, true),
+        };
+        Assert.Equal(new[]
+        {
+            new MainViewModel.Work(1, 50, true), new MainViewModel.Work(0, 70, false), new MainViewModel.Work(0, 30, true),
+        }, MainViewModel.Newest(batch));
     }
 
     // A knob's targets column is one 176 px slot per target, never more than fit side by side in the window,

@@ -56,6 +56,12 @@ public sealed class KnobSettings
     /// </summary>
     public int? Level { get; set; }
 
+    /// <summary>
+    /// Keep this knob's targets at its level: every 2 seconds they are read, and one a program has changed is set back.
+    /// For a microphone that apps keep turning down. Off unless switched on for the knob.
+    /// </summary>
+    public bool HoldLevel { get; set; }
+
     /// <summary>The name the user gave this knob, or empty for "Knob 1" and so on.</summary>
     public string Name { get; set; } = "";
 

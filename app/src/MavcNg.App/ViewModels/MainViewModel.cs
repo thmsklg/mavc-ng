@@ -389,6 +389,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         StartSerial();
         _ = RefreshAppsAsync();
         _ = ApplyVirtualLevelsAsync();
+        _ = CheckMicrophonesAsync();
 
         StatusText = string.IsNullOrEmpty(error)
             ? "Starting..."
@@ -791,7 +792,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             // Only the knob's settings count as unsaved changes. Live readings, the level, and the running-app dots do not.
             knob.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName is nameof(KnobViewModel.Reverse) or nameof(KnobViewModel.UseHardware) or nameof(KnobViewModel.Calibration) or nameof(KnobViewModel.Name)
+                if (e.PropertyName is nameof(KnobViewModel.Reverse) or nameof(KnobViewModel.UseHardware) or nameof(KnobViewModel.HoldLevel) or nameof(KnobViewModel.Calibration) or nameof(KnobViewModel.Name)
                     or nameof(KnobViewModel.ChosenText) or nameof(KnobViewModel.IsAssigned))
                     MarkDirty();
                 // The level of a knob the knob box does not move is its setting (it starts there); for the others it is a live reading.
@@ -809,7 +810,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>A pending change: a physical frame (value is the raw reading) or a slider move (value is the level).</summary>
-    private readonly record struct Work(int KnobIndex, int Value, bool FromHardware);
+    public readonly record struct Work(int KnobIndex, int Value, bool FromHardware);
 
     /// <summary>Applies queued changes to the mixer. Runs on a background thread.</summary>
     private readonly Dictionary<int, int> _lastRaw = new();
@@ -817,12 +818,32 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private async Task ProcessAsync()
     {
-        await foreach (Work item in _work.Reader.ReadAllAsync(_cts.Token))
+        var batch = new List<Work>();
+        await foreach (Work first in _work.Reader.ReadAllAsync(_cts.Token))
         {
-            // One bad reading or change is logged and skipped; it must never stop the knobs for good.
-            try { ProcessOne(item); }
-            catch (Exception ex) { Services.MixerLog.Throttled("error-work", $"knob change skipped after an error: {ex}", TimeSpan.FromSeconds(10)); }
+            // A knob turned quickly sends many readings. When setting the volume is slower than they come in, they
+            // would queue up and the volume and the overlay would trail behind the knob. So whatever is waiting is
+            // taken at once, and only the newest change per knob is applied. While a knob is being calibrated every
+            // reading counts (the sweep needs the ends), so nothing is skipped then.
+            batch.Clear();
+            batch.Add(first);
+            while (_work.Reader.TryRead(out Work more)) batch.Add(more);
+            IEnumerable<Work> todo = batch.Count > 1 && !Knobs.ToList().Any(k => k.IsRecording) ? Newest(batch) : batch;
+            foreach (Work item in todo)
+            {
+                // One bad reading or change is logged and skipped; it must never stop the knobs for good.
+                try { ProcessOne(item); }
+                catch (Exception ex) { Services.MixerLog.Throttled("error-work", $"knob change skipped after an error: {ex}", TimeSpan.FromSeconds(10)); }
+            }
         }
+    }
+
+    /// <summary>The newest change per knob (and per kind: knob box or slider), in the order they came.</summary>
+    public static List<Work> Newest(IReadOnlyList<Work> batch)
+    {
+        var last = new Dictionary<(int, bool), int>();
+        for (int i = 0; i < batch.Count; i++) last[(batch[i].KnobIndex, batch[i].FromHardware)] = i;
+        return last.Values.OrderBy(i => i).Select(i => batch[i]).ToList();
     }
 
     /// <summary>Applies one queued change: a physical frame, or a slider or preset move.</summary>
@@ -874,7 +895,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             {
                 // A target a preset has set directly stays at the preset's level until the preset is switched off.
                 if (_heldTargets.ContainsKey(target)) continue;
+                long started = System.Diagnostics.Stopwatch.GetTimestamp();
                 int changed = _mixer.Apply(target, volume, _claimed);
+                double ms = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+                if (ms > 50)
+                    Services.MixerLog.Throttled($"slow{target}", $"knob {knob.Index + 1}: setting '{target}' took {ms:0} ms", TimeSpan.FromSeconds(30));
                 if (changed == 0)
                     Services.MixerLog.Throttled($"nochange{knob.Index}{target}",
                         $"knob {knob.Index + 1}: '{target}' has no audio session to change right now",
@@ -1302,6 +1327,48 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 Services.MixerLog.Throttled($"virtual{knob.Index}{target}",
                     $"knob {knob.Index + 1} does not follow the knob box: set to {knob.Level}%, '{target}' is at {(now is { } v ? $"{Math.Round(v * 100)}%" : "not available")}",
                     TimeSpan.Zero);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Knobs switched to "Keep it at this level": every <see cref="MicCheckEvery"/> their targets are read, and one a
+    /// program has changed is set back to the knob's level. For a microphone this does not rely on Windows' change
+    /// reports, which can stop for good (the microphone was plugged in again, the PC slept), and reading each time also
+    /// follows a change of the default microphone.
+    /// </summary>
+    private async Task CheckMicrophonesAsync()
+    {
+        using var timer = new PeriodicTimer(MicCheckEvery);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_cts.Token).ConfigureAwait(false))
+            {
+                try { CheckMicrophones(); }
+                catch (Exception ex) { Services.MixerLog.Throttled("error-miccheck", $"microphone check skipped after an error: {ex}", TimeSpan.FromMinutes(1)); }
+            }
+        }
+        catch (OperationCanceledException) { /* closing */ }
+    }
+
+    private static readonly TimeSpan MicCheckEvery = TimeSpan.FromSeconds(2);
+
+    private void CheckMicrophones()
+    {
+        foreach (KnobViewModel knob in Knobs.ToList().Where(k => k.HoldLevel))
+        {
+            float wanted = KnobMath.ToVolume(knob.Level, knob.Reverse);
+            foreach (KnobTarget target in knob.Chosen.ToList())
+            {
+                // A target a preset holds keeps the preset's level until the preset is switched off.
+                if (_heldTargets.ContainsKey(target)) continue;
+                float? now = _mixer.ReadVolume(target);
+                if (now is not float level || Math.Abs(level - wanted) <= 0.01f) continue;
+                if (target.Kind == TargetKind.Microphone) _mixer.ListenAgain();
+                _mixer.Apply(target, wanted, _claimed);
+                Services.MixerLog.Throttled($"micback{target}",
+                    $"'{target}' was at {Math.Round(level * 100)}%, set back to {Math.Round(wanted * 100)}% (knob {knob.Index + 1})",
+                    TimeSpan.FromSeconds(30));
             }
         }
     }

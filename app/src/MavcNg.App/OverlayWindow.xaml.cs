@@ -80,8 +80,18 @@ public partial class OverlayWindow : Window
     public void ShowKnobs(IReadOnlyList<OverlayKnob> knobs, int active, OverlayLook look, double x, double y, double hideSeconds,
         bool clickable = false)
     {
-        Clickable = clickable;
-        ApplyClickThrough();
+        // A turning knob redraws the overlay many times a second. Measuring it and moving and resizing its window is
+        // the slow part, so that only happens when something that changes its size or place has changed: the knobs
+        // shown, their names, the look, the position, or a level gaining or losing a digit.
+        string layout = string.Join("|", knobs.Select(k => $"{k.Number}:{k.Title}:{Digits(k.Level)}")) + $"|{look}|{x}|{y}|{clickable}";
+        bool relayout = !IsVisible || layout != _layout;
+        _layout = layout;
+
+        if (relayout)
+        {
+            Clickable = clickable;
+            ApplyClickThrough();
+        }
 
         // Reuse the cards: a knob turning redraws many times a second.
         while (Cards.Children.Count > knobs.Count) Cards.Children.RemoveAt(Cards.Children.Count - 1);
@@ -90,13 +100,17 @@ public partial class OverlayWindow : Window
             ((OverlayCard)Cards.Children[i]).Show(knobs[i].Number, knobs[i].Title, knobs[i].Level, look,
                 active: knobs.Count == 1 || i == active);
 
-        PositionAt(x, y);
+        if (relayout) PositionAt(x, y);
         if (!IsVisible) Show();
 
         _hideTimer.Interval = TimeSpan.FromSeconds(Math.Max(0.5, hideSeconds));
         _hideTimer.Stop();
         _hideTimer.Start();
     }
+
+    private string? _layout;
+
+    private static int Digits(int level) => level >= 100 ? 3 : level >= 10 ? 2 : 1;
 
     private static void InvalidateTree(System.Windows.Media.Visual visual)
     {

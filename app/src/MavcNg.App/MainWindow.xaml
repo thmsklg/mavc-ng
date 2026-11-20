@@ -308,7 +308,7 @@
                                                              CaretBrush="{DynamicResource BrushAccent}" HorizontalAlignment="Left" ToolTip="Click to type the volume, 0 to 100, then press Enter"
                                                              KeyDown="Level_KeyDown" />
                                                     <TextBlock Text="VOLUME" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}" Margin="0,2,0,6" />
-                                                    <Slider Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" ToolTip="Drag to set the volume" />
+                                                    <Slider MinWidth="0" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" ToolTip="Drag to set the volume" />
 
                                                     <!-- Targets: up to four rows visible, scrolls beyond that -->
                                                     <ListBox ItemsSource="{Binding Chosen}" MaxHeight="176" Margin="0,14,0,0" Background="Transparent" BorderThickness="0"
@@ -327,6 +327,8 @@
                                         </Grid>
                                     </DataTemplate>
 
+        <!-- Layout rule for every knob slider: MinWidth="0". Windows' own slider style asks for at least 104 px, more than
+             the slider column of the narrow rows; the column decides (see CompactCardWidth, StackedCardWidth). -->
         <!-- Knob card, compact rows (a very narrow window): only the number, the slider and a three-dot menu.
              The menu holds everything else: name, targets, Add target and the knob's settings. -->
         <DataTemplate x:Key="KnobCardCompact">
@@ -346,7 +348,7 @@
                         <TextBlock Text="{Binding IndexText}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}"
                                    VerticalAlignment="Center" Margin="0,0,12,0" Cursor="SizeAll" Background="Transparent"
                                    MouseMove="KnobHandle_MouseMove" />
-                        <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center"
+                        <Slider MinWidth="0" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center"
                                 Margin="0,0,12,0" ToolTip="Drag to set the volume" />
                         <Button Grid.Column="3" Style="{StaticResource IconButton}" Content="&#xE712;" FontSize="16" Width="32" Height="32"
                                 Click="KnobSettings_Click" ToolTip="Name, targets and settings of this knob" AutomationProperties.Name="Knob menu" />
@@ -382,7 +384,7 @@
                                      CaretBrush="{DynamicResource BrushAccent}" HorizontalAlignment="Left" ToolTip="Click to type the volume, 0 to 100, then press Enter"
                                      KeyDown="Level_KeyDown" />
                         </StackPanel>
-                        <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center"
+                        <Slider MinWidth="0" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center"
                                 Margin="0,0,12,0" ToolTip="Drag to set the volume" />
                         <local:TargetButton Grid.Column="3" Content="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="13" Style="{StaticResource ButtonBase}" Margin="6,0,0,0" Padding="0" Height="32"
                                             VerticalAlignment="Center" HorizontalContentAlignment="Center" MinWidth="0" MinHeight="0" Width="32"
@@ -436,7 +438,7 @@
                                                                          KeyDown="Level_KeyDown" />
                                                             </StackPanel>
                                                             <!-- Volume -->
-                                                            <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center"
+                                                            <Slider MinWidth="0" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center"
                                                                     Margin="0,0,18,0" ToolTip="Drag to set the volume" />
                                                             <!-- Add target: a 36 px square with a plus, right behind the targets -->
                                                             <local:TargetButton Grid.Column="3" HorizontalAlignment="Left" Content="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="13" Style="{StaticResource ButtonBase}" Margin="6,0,0,0" Padding="0" Height="32"

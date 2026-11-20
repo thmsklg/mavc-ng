@@ -632,6 +632,8 @@ public partial class MainWindow : Window
         panel.Children.Add(Switch("Follow the knob box", nameof(KnobViewModel.UseHardware),
             "Off: turning the real knob does nothing; only the slider and presets move this knob. For a knob with no potentiometer, such as the microphone."));
         panel.Children.Add(Switch("Reverse direction", nameof(KnobViewModel.Reverse)));
+        panel.Children.Add(Switch("Keep it at this level", nameof(KnobViewModel.HoldLevel),
+            "Every 2 seconds its targets are checked and set back to this level if a program changed them. For a microphone that apps keep turning down."));
         panel.Children.Add(live);
         panel.Children.Add(new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { calibrate, remove } });
 
@@ -1082,7 +1084,7 @@ public partial class MainWindow : Window
         if (e.Data.GetData(KnobDragFormat) is int from)
         {
             int to = target.Index;
-        Dispatcher.BeginInvoke(() => _viewModel.MoveKnob(from, to));   // after the drag has finished
+            Dispatcher.BeginInvoke(() => _viewModel.MoveKnob(from, to));   // after the drag has finished
             e.Handled = true;
             return;
         }
