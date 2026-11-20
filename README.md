@@ -40,7 +40,7 @@ python assets/generate_icons.py
 
 The app stores its settings in `Documents\MAVC-NG\config.json`. It is written atomically, and a damaged file falls back to defaults instead of stopping the app.
 
-## Documentation
+## Documentation 
 
 - [docs/patterns.md](docs/patterns.md): how the app is built, its shared controls and rules. Start here before changing the app.
 - [docs/protocol.md](docs/protocol.md): the serial wire format.
