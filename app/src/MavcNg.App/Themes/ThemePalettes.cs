@@ -38,7 +38,108 @@ public static class ThemePalettes
     public static readonly Accent Rose = new("rose", "Rose", "#F47A8E", "#C8284A", "#F8A1B0", "#A81F3D");
     public static readonly Accent Teal = new("teal", "Teal", "#3DBBAE", "#1D7F75", "#6FD3C8", "#176A62");
 
-    public static IReadOnlyList<Accent> Accents { get; } = new[] { Green, Blue, Violet, Amber, Rose, Teal };
+    /// <summary>
+    /// The Windows accent colour (Settings, Personalisation, Colours), read when asked, so a change in Windows follows.
+    /// Choosing it makes every accent in the app that colour, instead of a preset: never a mix of the two.
+    /// </summary>
+    public static Accent Windows
+    {
+        get
+        {
+            System.Windows.Media.Color c = SystemParameters.WindowGlassColor;
+            if (_windows is not null && _windowsColor == c) return _windows;
+            string hex = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+            _windowsColor = c;
+            return _windows = new Accent("windows", "Windows", hex, Mix(hex, "#000000", 0.85), Mix(hex, "#FFFFFF", 0.65), Mix(hex, "#000000", 0.75));
+        }
+    }
+
+    private static Accent? _windows;
+    private static System.Windows.Media.Color _windowsColor;
+
+    /// <summary>The name of the accent built from a colour the user chose.</summary>
+    public const string CustomName = "custom";
+
+    /// <summary>
+    /// An accent from a colour the user picked (#RRGGBB). A colour too dark for the dark base, or too light for the light
+    /// base, is lightened or darkened until it reads. Anything that is not a colour gives the green preset's colour.
+    /// </summary>
+    public static Accent Custom(string? hex)
+    {
+        hex = NormalHex(hex) ?? Green.Dark;
+        if (_custom is not null && _customHex == hex) return _custom;
+        _customHex = hex;
+        return _custom = new Accent(CustomName, "Custom", Readable(hex, dark: true), Readable(hex, dark: false),
+            Mix(Readable(hex, dark: true), "#FFFFFF", 0.35), Mix(Readable(hex, dark: false), "#000000", 0.25));
+    }
+
+    private static Accent? _custom;
+    private static string _customHex = "";
+
+    /// <summary>"#RRGGBB" in upper case, or null when the text is not a colour. "RGB" shorthand and a missing "#" are accepted.</summary>
+    public static string? NormalHex(string? text)
+    {
+        string t = (text ?? "").Trim().TrimStart('#');
+        if (t.Length == 3) t = string.Concat(t.Select(ch => $"{ch}{ch}"));
+        return t.Length == 6 && t.All(Uri.IsHexDigit) ? "#" + t.ToUpperInvariant() : null;
+    }
+
+    private static double Luminance(string hex)
+    {
+        double C(int i) { double v = Convert.ToInt32(hex.Substring(1 + 2 * i, 2), 16) / 255.0; return v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4); }
+        return 0.2126 * C(0) + 0.7152 * C(1) + 0.0722 * C(2);
+    }
+
+    private static string Readable(string hex, bool dark)
+    {
+        for (int i = 0; i < 10; i++)
+        {
+            double l = Luminance(hex);
+            if (dark ? l >= 0.18 : l <= 0.30) break;
+            hex = Mix(dark ? "#FFFFFF" : "#000000", hex, 0.10);
+        }
+        return hex;
+    }
+
+    /// <summary>
+    /// Sets the font of all text, or the default (Segoe UI Variable) for an empty name. A name that is not installed
+    /// falls back to Segoe UI. Icon fonts are named explicitly where they are used, so they are not affected.
+    /// </summary>
+    public static void ApplyFont(string? family)
+    {
+        var res = System.Windows.Application.Current.Resources;
+        if (string.IsNullOrWhiteSpace(family))
+        {
+            res["FontText"] = new System.Windows.Media.FontFamily("Segoe UI Variable Text, Segoe UI");
+            res["FontDisplay"] = new System.Windows.Media.FontFamily("Segoe UI Variable Display, Segoe UI");
+        }
+        else
+        {
+            res["FontText"] = res["FontDisplay"] = new System.Windows.Media.FontFamily($"{family}, Segoe UI");
+        }
+    }
+
+    /// <summary>The installed fonts that can show ordinary text, by name. Symbol and icon fonts are left out.</summary>
+    public static IReadOnlyList<string> TextFonts()
+    {
+        var names = new List<string>();
+        foreach (System.Windows.Media.FontFamily family in Fonts.SystemFontFamilies)
+        {
+            try
+            {
+                if (family.FamilyTypefaces.Count == 0) continue;
+                if (!family.GetTypefaces().First().TryGetGlyphTypeface(out GlyphTypeface? glyphs)) continue;
+                if (glyphs.CharacterToGlyphMap.ContainsKey('A') && glyphs.CharacterToGlyphMap.ContainsKey('0')
+                    && glyphs.CharacterToGlyphMap.ContainsKey('a') && !glyphs.Symbol)
+                    names.Add(family.Source);
+            }
+            catch (Exception) { /* a broken font file is left out */ }
+        }
+        names.Sort(StringComparer.CurrentCultureIgnoreCase);
+        return names;
+    }
+
+    public static IReadOnlyList<Accent> Accents => new[] { Windows, Green, Blue, Violet, Amber, Rose, Teal };
 
     /// <summary>The colours of one base.</summary>
     public sealed record Base(
@@ -112,7 +213,7 @@ public static class ThemePalettes
 
     /// <summary>The icon that matches a base and accent, as a WPF pack URI.</summary>
     public static Uri IconUri(Base b, Accent accent) =>
-        new($"pack://application:,,,/Resources/app-{b.Name}-{accent.Name}.ico", UriKind.Absolute);
+        new($"pack://application:,,,/Resources/app-{b.Name}-{(accent.Name is "windows" or CustomName ? Green.Name : accent.Name)}.ico", UriKind.Absolute);
 
     /// <summary>Mixes <paramref name="top"/> over <paramref name="under"/> by the given amount (like CSS color-mix).</summary>
     private static string Mix(string top, string under, double amount)

@@ -26,9 +26,6 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
     private KnobViewModel? _knob;
     private bool _loading;
 
-    /// <summary>Raised by Done: the main window goes back to the knobs.</summary>
-    public event Action? CloseRequested;
-
     public CalibrationView(MainViewModel viewModel)
     {
         InitializeComponent();
@@ -209,6 +206,10 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
     private void Reset_Click(object sender, RoutedEventArgs e)
     {
         if (_knob is null) return;
+        var answer = System.Windows.MessageBox.Show(Window.GetWindow(this),
+            $"Reset {_knob.LongTitle}?\n\nThis removes its calibration, dead zones and response curve, and the knob goes back to its physical range. You would have to calibrate it again. This cannot be undone.",
+            "Reset this knob", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes) return;
         _loading = true;
         DeadStart.Value = 0;
         DeadEnd.Value = 0;
@@ -221,7 +222,6 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
         DrawPreview();
     }
 
-    private void Close_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke();
 
     /// <summary>Refreshes the bars, the sweep range and the step text. Runs on a timer while the window is open.</summary>
     private void Refresh()

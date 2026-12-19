@@ -91,9 +91,9 @@ public partial class OverlayCard : UserControl
         IndicatorDot.Visibility = Visible(look.Indicator);
 
         Card.Background = look.Background
-            ? new SolidColorBrush(Color.FromArgb((byte)(Math.Clamp(look.Opacity, 0.2, 1.0) * 255), 0x20, 0x20, 0x20))
+            ? new SolidColorBrush(Color.FromArgb((byte)(Math.Clamp(look.Opacity, 0.0, 1.0) * 255), 0x20, 0x20, 0x20))
             : Brushes.Transparent;
-        Card.BorderThickness = look.Background ? new Thickness(1) : new Thickness(0);
+        Card.BorderThickness = look.Background && look.Opacity >= 0.05 ? new Thickness(1) : new Thickness(0);
 
         Card.LayoutTransform = new ScaleTransform(look.Scale, look.Scale);
     }

@@ -165,8 +165,8 @@ looks rather than what the knobs do.
 - **Threads**: audio and serial work runs off the UI thread. Changes to bound properties go back through `Post(...)`.
   A queued UI update looks things up again by index when it runs (the cards may have been rebuilt meanwhile).
 - **Audio** (`MavcNg.Audio/AudioMixer.cs`): `Apply(target, level)` for every kind of target, `ReadVolume(target)`
-  for putting things back after a preset. Microphones a knob has set are held: if another program changes them, the
-  mixer sets them back (the microphone lock).
+  for putting things back after a preset. A microphone on a knob with "Keep it at this level" is held (`keep: true`): if
+  another program changes it, the mixer sets it back; the view model also re-checks it every 2 seconds.
 - **Presets**: a preset's hotkey switches it on and, pressed again, off. Off means: the default preset's level if the
   default covers the target, else where its knob is, else what it was before.
 - **Device tools** (`Services/DeviceTools.cs`): esptool and the CP2102 driver are downloaded on first use from fixed

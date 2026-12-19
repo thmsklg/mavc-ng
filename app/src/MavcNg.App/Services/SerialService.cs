@@ -192,6 +192,46 @@ public sealed class SerialService : IDisposable
 
     public static IReadOnlyList<string> AvailablePorts() => SerialPort.GetPortNames().OrderBy(p => p).ToList();
 
+    /// <summary>
+    /// What each COM port is, by the name Windows shows in Device Manager (for example "Silicon Labs CP210x USB to UART
+    /// Bridge"), read from the registry. A port without a name is left out.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> PortNames()
+    {
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            using Microsoft.Win32.RegistryKey? enumRoot = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum");
+            if (enumRoot is null) return names;
+            foreach (string bus in enumRoot.GetSubKeyNames())
+            {
+                using var busKey = enumRoot.OpenSubKey(bus);
+                foreach (string device in busKey?.GetSubKeyNames() ?? Array.Empty<string>())
+                {
+                    using var deviceKey = busKey!.OpenSubKey(device);
+                    foreach (string instance in deviceKey?.GetSubKeyNames() ?? Array.Empty<string>())
+                    {
+                        using var instanceKey = deviceKey!.OpenSubKey(instance);
+                        using var parameters = instanceKey?.OpenSubKey("Device Parameters");
+                        if (parameters?.GetValue("PortName") is not string port || port.Length == 0) continue;
+                        string? friendly = instanceKey!.GetValue("FriendlyName") as string ?? instanceKey.GetValue("DeviceDesc") as string;
+                        if (string.IsNullOrWhiteSpace(friendly)) continue;
+                        // DeviceDesc looks like "@oem12.inf,%name%;Silicon Labs ..."; the readable part follows the last ";".
+                        friendly = friendly[(friendly.LastIndexOf(';') + 1)..];
+                        int open = friendly.LastIndexOf(" (COM", StringComparison.OrdinalIgnoreCase);
+                        if (open > 0) friendly = friendly[..open];
+                        names[port] = friendly.Trim();
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            // names are a convenience; the port list still works without them
+        }
+        return names;
+    }
+
     private bool _disposed;
 
     /// <summary>Stops reading and closes the port. Safe to call more than once (flashing closes it early).</summary>

@@ -153,6 +153,10 @@
         <!-- Feel settings and actions -->
         <Border x:Name="FeelCard" Grid.Column="2" Style="{StaticResource CardStyle}" Margin="0">
             <DockPanel>
+                <!-- Quiet on purpose: it throws away this knob's calibration, so it asks first -->
+                <Button x:Name="ResetButton" DockPanel.Dock="Bottom" Content="Reset this knob…" Click="Reset_Click" HorizontalAlignment="Left"
+                        Background="Transparent" BorderThickness="0" Padding="0" Height="Auto" MinHeight="0" Foreground="{DynamicResource BrushMuted}"
+                        ToolTip="Removes this knob's calibration, dead zones and curve. Asks first." />
                 <StackPanel>
                     <TextBlock Text="Feel" Style="{StaticResource SectionTitle}" />
                     <TextBlock Style="{StaticResource Hint}" Text="Cheap pots differ. Use these to make this knob feel like the others." />
@@ -180,10 +184,6 @@
 
         <!-- Status on the left, actions on the right -->
         <DockPanel x:Name="Actions" Grid.Row="3" Grid.ColumnSpan="3" Margin="0,14,0,0">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                <Button x:Name="ResetButton" Content="Reset this knob" Click="Reset_Click" Margin="0,0,8,0" />
-                <Button Content="Done" Click="Close_Click" MinWidth="90" ToolTip="Back to the knobs" />
-            </StackPanel>
             <TextBlock x:Name="HintText" Style="{StaticResource Muted}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
         </DockPanel>
     </Grid>

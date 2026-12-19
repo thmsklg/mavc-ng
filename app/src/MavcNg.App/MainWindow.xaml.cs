@@ -17,7 +17,6 @@ public partial class MainWindow : Window
         _viewModel = new MainViewModel(Dispatcher, configPath);
         DataContext = _viewModel;
         _calibration = new CalibrationView(_viewModel);
-        _calibration.CloseRequested += GoHome;
         CalibrationPage.Children.Add(_calibration);
         _viewModel.CalibrationRequested += (_, knob) => OpenCalibration(knob);
         _viewModel.AppsRefreshed += (_, _) => Dropdown.Rebuild();
@@ -345,8 +344,9 @@ public partial class MainWindow : Window
     /// <summary>Shows the overlay for about a second after an overlay setting changes, so you can see the result.</summary>
     private void FlashOverlay()
     {
-        if (_viewModel.Knobs.Count == 0) return;
-        ShowOverlay(0, _viewModel.Knobs[0].Level, 1.0);
+        int first = _viewModel.Knobs.ToList().FindIndex(k => k.ShowInOverlay);
+        if (first < 0) return;
+        ShowOverlay(first, _viewModel.Knobs[first].Level, 1.0);
     }
 
     /// <summary>Shows the knob that moved, or every knob with that one highlighted, as set on the Overlay page.</summary>
@@ -355,10 +355,13 @@ public partial class MainWindow : Window
         var look = new OverlayLook(_viewModel.OverlayStyle, _viewModel.OverlayNeedle, _viewModel.OverlayNumber, _viewModel.OverlayIndicator,
             _viewModel.OverlayName, _viewModel.OverlayBackground, _viewModel.OverlayScale / 100.0, _viewModel.OverlayOpacity);
         var knobs = _viewModel.Knobs;
-        if (_viewModel.OverlayShowAll && knobs.Count > 1)
+        // A knob switched off for the overlay is left out, and turning it shows nothing.
+        if (knob < knobs.Count && !knobs[knob].ShowInOverlay) return;
+        var shown = knobs.Select((k, i) => (Knob: k, Index: i)).Where(x => x.Knob.ShowInOverlay).ToList();
+        if (_viewModel.OverlayShowAll && shown.Count > 1)
         {
-            var all = knobs.Select((k, i) => new OverlayKnob(i + 1, k.LongTitle, i == knob ? level : k.Level)).ToList();
-            _overlay.ShowKnobs(all, knob, look, _viewModel.OverlayX, _viewModel.OverlayY, hideSeconds, _viewModel.OverlayClickable);
+            var all = shown.Select(x => new OverlayKnob(x.Index + 1, x.Knob.LongTitle, x.Index == knob ? level : x.Knob.Level)).ToList();
+            _overlay.ShowKnobs(all, shown.FindIndex(x => x.Index == knob), look, _viewModel.OverlayX, _viewModel.OverlayY, hideSeconds, _viewModel.OverlayClickable);
         }
         else
             _overlay.ShowLevel(new OverlayKnob(knob + 1, knob < knobs.Count ? knobs[knob].LongTitle : null, level), look,
@@ -632,6 +635,8 @@ public partial class MainWindow : Window
         panel.Children.Add(Switch("Follow the knob box", nameof(KnobViewModel.UseHardware),
             "Off: turning the real knob does nothing; only the slider and presets move this knob. For a knob with no potentiometer, such as the microphone."));
         panel.Children.Add(Switch("Reverse direction", nameof(KnobViewModel.Reverse)));
+        panel.Children.Add(Switch("Show on the overlay", nameof(KnobViewModel.ShowInOverlay),
+            "Off: this knob is left out of the overlay. For a knob with no real knob, such as the microphone."));
         panel.Children.Add(Switch("Keep it at this level", nameof(KnobViewModel.HoldLevel),
             "Every 2 seconds its targets are checked and set back to this level if a program changed them. For a microphone that apps keep turning down."));
         panel.Children.Add(live);
@@ -825,6 +830,33 @@ public partial class MainWindow : Window
                 rows.Add(DropdownRow.Separator);
                 rows.Add(new DropdownRow($"Add “{typed}”", false, null, () => _viewModel.AddHidden(typed)));
             }
+            return rows;
+        }, searchable: true);
+    }
+
+    /// <summary>The Windows colour dialog for the custom accent. The colour applies at once and can be discarded like any setting.</summary>
+    private void CustomAccent_Click(object sender, RoutedEventArgs e)
+    {
+        string hex = _viewModel.CustomAccentHex;
+        using var dialog = new System.Windows.Forms.ColorDialog
+        {
+            FullOpen = true,
+            AnyColor = true,
+            Color = System.Drawing.ColorTranslator.FromHtml(hex),
+        };
+        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+            _viewModel.CustomAccentHex = $"#{dialog.Color.R:X2}{dialog.Color.G:X2}{dialog.Color.B:X2}";
+    }
+
+    /// <summary>The font picker: every installed text font, searchable, with the default first.</summary>
+    private void FontPicker_Click(object sender, RoutedEventArgs e)
+    {
+        if (Dropdown.ConsumeClosingPress() || sender is not FrameworkElement button) return;
+        Dropdown.Show(button, () =>
+        {
+            var rows = new List<DropdownRow> { new("Default (Segoe UI Variable)", _viewModel.FontName.Length == 0, null, () => _viewModel.FontName = "") };
+            rows.AddRange(_viewModel.FontChoices.Select(name =>
+                new DropdownRow(name, string.Equals(name, _viewModel.FontName, StringComparison.OrdinalIgnoreCase), null, () => _viewModel.FontName = name)));
             return rows;
         }, searchable: true);
     }

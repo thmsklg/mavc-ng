@@ -237,14 +237,20 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         ? $"MAVC-NG firmware, protocol version {_firmwareVersion}"
         : "Firmware not identified yet";
 
-    /// <summary>"Automatic" plus every COM port Windows lists right now.</summary>
-    public IReadOnlyList<Choice> PortChoices =>
-        new[] { new Choice(SerialService.AutoPort, "Automatic (find the knob box)") }
-            .Concat(SerialService.AvailablePorts().Select(p => new Choice(p, p)))
-            .Concat(_config.SerialPort != SerialService.AutoPort && !SerialService.AvailablePorts().Contains(_config.SerialPort)
-                ? new[] { new Choice(_config.SerialPort, $"{_config.SerialPort} (not present)") }
-                : Array.Empty<Choice>())
-            .ToList();
+    /// <summary>"Automatic" plus every COM port Windows lists right now, each with what device it is.</summary>
+    public IReadOnlyList<Choice> PortChoices
+    {
+        get
+        {
+            IReadOnlyList<string> ports = SerialService.AvailablePorts();
+            IReadOnlyDictionary<string, string> names = SerialService.PortNames();
+            var list = new List<Choice> { new Choice(SerialService.AutoPort, "Automatic (find the knob box)") };
+            list.AddRange(ports.Select(p => new Choice(p, names.TryGetValue(p, out string? name) ? $"{p}: {name}" : p)));
+            if (_config.SerialPort != SerialService.AutoPort && !ports.Contains(_config.SerialPort))
+                list.Add(new Choice(_config.SerialPort, $"{_config.SerialPort} (not present)"));
+            return list;
+        }
+    }
 
     /// <summary>The COM port to use. Applies at once and is saved with the other settings.</summary>
     public string SerialPortChoice
@@ -282,7 +288,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private bool _ovNumber = true;
     private bool _ovName = true;
     private bool _ovShowAll;
-    private bool _micLock = true;
     private bool _ovIndicator = true;
     private bool _ovClickable;
     private int _ovScale = 60;
@@ -343,7 +348,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         foreach (string known in _config.KnownApps) _known.Add(known);
 
         _mode = ThemePalettes.ModeByName(_config.Theme);
-        _accent = ThemePalettes.AccentByName(_config.Accent);
+        _customHex = ThemePalettes.NormalHex(_config.AccentCustom) ?? "#E8590C";
+        _font = _config.FontFamily ?? "";
+        ThemePalettes.ApplyFont(_font);
+        _accent = ResolveAccent(_config.Accent);
         App.SetTheme(_mode, _accent);
         _reverseKnobOrder = _config.ReverseKnobOrder;
         ReverseKnobOrderRuntime = _reverseKnobOrder;
@@ -356,8 +364,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovNumber = _config.OverlayNumber;
         _ovName = _config.OverlayName;
         _ovShowAll = _config.OverlayShowAll;
-        _micLock = _config.MicrophoneLock;
-        _mixer.MicrophoneLock = _micLock;
         _ovIndicator = _config.OverlayIndicator;
         _ovClickable = _config.OverlayClickable;
         _ovBackground = _config.OverlayBackground;
@@ -372,7 +378,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         BuildPresets();
         RefreshClaimed();
 
-        RefreshAppsCommand = new RelayCommand(() => _ = RefreshAppsAsync());
         SaveCommand = new RelayCommand(Save, () => _dirty);
         RevertCommand = new RelayCommand(Revert, () => _dirty);
         InitPresetCommands();
@@ -413,17 +418,63 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public IReadOnlyList<ThemePalettes.Mode> ModeOptions => ThemePalettes.Modes;
 
     /// <summary>The accent presets, shown as colour swatches.</summary>
-    public IReadOnlyList<ThemePalettes.Accent> AccentOptions => ThemePalettes.Accents;
+    public IReadOnlyList<ThemePalettes.Accent> AccentOptions => ThemePalettes.Accents.Append(ThemePalettes.Custom(_customHex)).ToList();
 
-    public ICommand RefreshAppsCommand { get; }
+    private string _customHex = "#E8590C";
+    private string _font = "";
 
-    private string _appsStatus = "";
+    private ThemePalettes.Accent ResolveAccent(string? name) =>
+        string.Equals(name, ThemePalettes.CustomName, StringComparison.OrdinalIgnoreCase) ? ThemePalettes.Custom(_customHex) : ThemePalettes.AccentByName(name);
+
+    /// <summary>True while the accent is the custom colour, which is when its colour box is shown.</summary>
+    public bool IsCustomAccent => _accent.Name == ThemePalettes.CustomName;
+
+    /// <summary>The custom accent as #RRGGBB. Text that is not a colour is ignored.</summary>
+    public string CustomAccentHex
+    {
+        get => _customHex;
+        set
+        {
+            string? hex = ThemePalettes.NormalHex(value);
+            if (hex is null || hex == _customHex)
+            {
+                Changed(nameof(CustomAccentHex));   // puts the box back to the last good colour
+                return;
+            }
+            _customHex = hex;
+            if (IsCustomAccent) { _accent = ThemePalettes.Custom(_customHex); App.SetTheme(_mode, _accent); }
+            Changed(nameof(CustomAccentHex), nameof(AccentOptions), nameof(SelectedAccent));
+            MarkDirty();
+        }
+    }
+
+    /// <summary>The font of all text; empty is the default.</summary>
+    public string FontName
+    {
+        get => _font;
+        set
+        {
+            value ??= "";
+            if (value == _font) return;
+            _font = value;
+            ThemePalettes.ApplyFont(_font);
+            Changed(nameof(FontName), nameof(FontLabel));
+            MarkDirty();
+        }
+    }
+
+    public string FontLabel => _font.Length == 0 ? "Default (Segoe UI Variable)" : _font;
+
+    /// <summary>The installed fonts that can show text; read once, because listing them takes a moment.</summary>
+    public IReadOnlyList<string> FontChoices => _fontChoices ??= ThemePalettes.TextFonts();
+    private IReadOnlyList<string>? _fontChoices;
+
+
 
     /// <summary>Raised after the app list was rebuilt, so an open dropdown can show the new apps.</summary>
     public event EventHandler? AppsRefreshed;
 
     /// <summary>Shown under the refresh button, so the user can see that the list was updated.</summary>
-    public string AppsStatus { get => _appsStatus; private set { _appsStatus = value; Changed(nameof(AppsStatus)); } }
 
     public ICommand SaveCommand { get; }
 
@@ -574,30 +625,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>Shows which knob moved ("Knob 2") on the overlay.</summary>
     public bool OverlayName { get => _ovName; set { if (value == _ovName) return; _ovName = value; Changed(nameof(OverlayName)); MarkDirty(); } }
     public bool OverlayShowAll { get => _ovShowAll; set { if (value == _ovShowAll) return; _ovShowAll = value; Changed(nameof(OverlayShowAll)); MarkDirty(); } }
-    /// <summary>Keeps every microphone a knob controls at the knob's level, undoing changes by other programs.</summary>
-    public bool MicrophoneLock
-    {
-        get => _micLock;
-        set
-        {
-            if (value == _micLock) return;
-            _micLock = value;
-            _mixer.MicrophoneLock = value;
-            Changed(nameof(MicrophoneLock));
-            MarkDirty();
-        }
-    }
-
-    /// <summary>The default recording device, for the Microphone section.</summary>
-    public string MicrophoneText
-    {
-        get
-        {
-            string? name = _mixer.DefaultMicrophoneName();
-            return name is null ? "No recording device found." : $"Default microphone right now: {name}.";
-        }
-    }
-
     public bool OverlayClickable { get => _ovClickable; set { if (value == _ovClickable) return; _ovClickable = value; Changed(nameof(OverlayClickable)); MarkDirty(); } }
 
     public bool OverlayIndicator { get => _ovIndicator; set { if (value == _ovIndicator) return; _ovIndicator = value; Changed(nameof(OverlayIndicator)); MarkDirty(); } }
@@ -624,7 +651,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public double OverlayOpacity { get => _ovOpacity; set { if (Math.Abs(value - _ovOpacity) < 0.005) return; _ovOpacity = value; Changed(nameof(OverlayOpacity), nameof(OverlayOpacityPercent)); MarkDirty(); } }
 
     /// <summary>The background opacity as a whole percentage, for the slider and its value box.</summary>
-    public int OverlayOpacityPercent { get => (int)Math.Round(_ovOpacity * 100); set => OverlayOpacity = Math.Clamp(value, 20, 100) / 100.0; }
+    public int OverlayOpacityPercent { get => (int)Math.Round(_ovOpacity * 100); set => OverlayOpacity = Math.Clamp(value, 0, 100) / 100.0; }
 
     /// <summary>Which page the settings drawer shows: "main" or "overlay". Opening a page slides it in from the drawer.</summary>
     public string SettingsPage
@@ -725,6 +752,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             _accent = value;
             App.SetTheme(_mode, _accent);
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedAccent)));
+            Changed(nameof(IsCustomAccent));
             MarkDirty();
         }
     }
@@ -792,7 +820,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             // Only the knob's settings count as unsaved changes. Live readings, the level, and the running-app dots do not.
             knob.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName is nameof(KnobViewModel.Reverse) or nameof(KnobViewModel.UseHardware) or nameof(KnobViewModel.HoldLevel) or nameof(KnobViewModel.Calibration) or nameof(KnobViewModel.Name)
+                if (e.PropertyName is nameof(KnobViewModel.Reverse) or nameof(KnobViewModel.UseHardware) or nameof(KnobViewModel.HoldLevel) or nameof(KnobViewModel.ShowInOverlay) or nameof(KnobViewModel.Calibration) or nameof(KnobViewModel.Name)
                     or nameof(KnobViewModel.ChosenText) or nameof(KnobViewModel.IsAssigned))
                     MarkDirty();
                 // The level of a knob the knob box does not move is its setting (it starts there); for the others it is a live reading.
@@ -896,7 +924,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 // A target a preset has set directly stays at the preset's level until the preset is switched off.
                 if (_heldTargets.ContainsKey(target)) continue;
                 long started = System.Diagnostics.Stopwatch.GetTimestamp();
-                int changed = _mixer.Apply(target, volume, _claimed);
+                int changed = _mixer.Apply(target, volume, _claimed, knob.HoldLevel);
                 double ms = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
                 if (ms > 50)
                     Services.MixerLog.Throttled($"slow{target}", $"knob {knob.Index + 1}: setting '{target}' took {ms:0} ms", TimeSpan.FromSeconds(30));
@@ -924,7 +952,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         Post(() =>
         {
             RebuildTargets(apps);
-            AppsStatus = $"Found {apps.Count} apps, updated at {DateTime.Now:HH:mm:ss}.";
             AppsRefreshed?.Invoke(this, EventArgs.Empty);
         });
     }
@@ -1303,7 +1330,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>
     /// A knob the knob box does not move (a virtual knob, like the microphone) has no physical position, so nothing would
     /// ever set its targets. A moment after start each one is set to its own level (100 % unless changed), and the
-    /// microphone lock then keeps a microphone there. What the targets really are afterwards goes to the log.
+    /// "Keep it at this level" switch then keeps a microphone there. What the targets really are afterwards goes to the log.
     /// </summary>
     private async Task ApplyVirtualLevelsAsync()
     {
@@ -1355,17 +1382,25 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void CheckMicrophones()
     {
-        foreach (KnobViewModel knob in Knobs.ToList().Where(k => k.HoldLevel))
+        var kept = Knobs.ToList().Where(k => k.HoldLevel).ToList();
+        // Only the microphones a kept knob means right now stay held: not one that was the default earlier.
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (KnobViewModel knob in kept)
+            foreach (KnobTarget target in knob.Chosen.ToList().Where(t => t.Kind is TargetKind.Microphone or TargetKind.AllMicrophones))
+                ids.UnionWith(_mixer.MicrophoneIds(target));
+        _mixer.KeepOnly(ids);
+
+        foreach (KnobViewModel knob in kept)
         {
             float wanted = KnobMath.ToVolume(knob.Level, knob.Reverse);
             foreach (KnobTarget target in knob.Chosen.ToList())
             {
                 // A target a preset holds keeps the preset's level until the preset is switched off.
                 if (_heldTargets.ContainsKey(target)) continue;
-                float? now = _mixer.ReadVolume(target);
+                float? now = _mixer.ReadVolume(target, muteCounts: false);
                 if (now is not float level || Math.Abs(level - wanted) <= 0.01f) continue;
                 if (target.Kind == TargetKind.Microphone) _mixer.ListenAgain();
-                _mixer.Apply(target, wanted, _claimed);
+                _mixer.Apply(target, wanted, _claimed, keep: true, leaveMute: true);
                 Services.MixerLog.Throttled($"micback{target}",
                     $"'{target}' was at {Math.Round(level * 100)}%, set back to {Math.Round(wanted * 100)}% (knob {knob.Index + 1})",
                     TimeSpan.FromSeconds(30));
@@ -1496,7 +1531,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.OverlayNumber = _ovNumber;
         _config.OverlayName = _ovName;
         _config.OverlayShowAll = _ovShowAll;
-        _config.MicrophoneLock = _micLock;
         _config.OverlayIndicator = _ovIndicator;
         _config.OverlayClickable = _ovClickable;
         _config.OverlayBackground = _ovBackground;
@@ -1506,6 +1540,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.OverlayOpacity = _ovOpacity;
         _config.Theme = _mode.Name;
         _config.Accent = _accent.Name;
+        _config.AccentCustom = _customHex;
+        _config.FontFamily = _font;
         _config.Presets = Presets.Select(p => p.ToConfig()).ToList();
     }
 
@@ -1518,7 +1554,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         Changed(nameof(SerialPortChoice), nameof(PortText));
         _hidden = new HiddenApps(_config.HiddenApps);
         _mode = ThemePalettes.ModeByName(_config.Theme);
-        _accent = ThemePalettes.AccentByName(_config.Accent);
+        _customHex = ThemePalettes.NormalHex(_config.AccentCustom) ?? "#E8590C";
+        _font = _config.FontFamily ?? "";
+        ThemePalettes.ApplyFont(_font);
+        _accent = ResolveAccent(_config.Accent);
         App.SetTheme(_mode, _accent);
         _reverseKnobOrder = _config.ReverseKnobOrder;
         ReverseKnobOrderRuntime = _reverseKnobOrder;
@@ -1531,8 +1570,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovNumber = _config.OverlayNumber;
         _ovName = _config.OverlayName;
         _ovShowAll = _config.OverlayShowAll;
-        _micLock = _config.MicrophoneLock;
-        _mixer.MicrophoneLock = _micLock;
         _ovIndicator = _config.OverlayIndicator;
         _ovClickable = _config.OverlayClickable;
         Changed(nameof(OverlayIndicator));
@@ -1544,8 +1581,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovOpacity = _config.OverlayOpacity;
         Changed(nameof(OverlayOpacity));
         Changed(nameof(OverlayNeedle));
-        Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(OverlayShowAll), nameof(MicrophoneLock), nameof(MicrophoneText), nameof(RowsLayout), nameof(SidebarExpanded));
+        Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(OverlayShowAll), nameof(RowsLayout), nameof(SidebarExpanded));
         Changed(nameof(OverlayBackground));
+        Changed(nameof(CustomAccentHex), nameof(IsCustomAccent), nameof(AccentOptions), nameof(FontName), nameof(FontLabel));
         Changed(nameof(KnobCount), nameof(CanAddKnob));
         _known.Clear();
         foreach (string known in _config.KnownApps) _known.Add(known);
@@ -1565,28 +1603,46 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ = RefreshAppsAsync();
     }
 
-    /// <summary>Refreshes which apps are running every two seconds, so closed apps turn red in their bubbles.</summary>
+    private string _targetsSignature = "";
+
+    /// <summary>
+    /// Every two seconds: which apps are running (closed apps turn red in their bubbles), and whether an app or a
+    /// microphone appeared or went, which updates the target lists by itself.
+    /// </summary>
     private void StartPresence()
     {
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         timer.Tick += async (_, _) =>
         {
             // Online means the app is running at all, not only that it is playing sound right now.
-            // Both lists are read off the UI thread, so the window never stutters.
-            HashSet<string> running = await Task.Run(() =>
+            // Everything is read off the UI thread, so the window never stutters.
+            (HashSet<string> running, IReadOnlyList<string> playing, IReadOnlyList<string> mics) = await Task.Run(() =>
             {
                 var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                try { set.UnionWith(_mixer.ListApplications()); }
+                IReadOnlyList<string> apps = Array.Empty<string>();
+                IReadOnlyList<string> microphones = Array.Empty<string>();
+                try
+                {
+                    apps = _mixer.ListApplications();
+                    microphones = _mixer.ListMicrophones();
+                    set.UnionWith(apps);
+                }
                 catch (Exception) { /* audio device gone for a moment */ }
                 foreach (System.Diagnostics.Process process in System.Diagnostics.Process.GetProcesses())
                 {
                     set.Add(process.ProcessName);
                     process.Dispose();
                 }
-                return set;
+                return (set, apps, microphones);
             });
             AppPresence.Running = running;
             foreach (KnobViewModel knob in Knobs) knob.NotifyPresence();
+
+            string signature = string.Join('|', playing) + "#" + string.Join('|', mics);
+            if (signature == _targetsSignature) return;
+            _targetsSignature = signature;
+            RebuildTargets(playing);
+            AppsRefreshed?.Invoke(this, EventArgs.Empty);
         };
         timer.Start();
     }

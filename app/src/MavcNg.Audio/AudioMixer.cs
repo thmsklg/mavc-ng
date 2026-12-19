@@ -16,8 +16,11 @@ public sealed class AudioMixer : IDisposable
     /// Sets the volume of a target to a 0..1 level.
     /// <paramref name="claimed"/> lists the process names that have their own knob, so "Other apps" skips them.
     /// Returns how many endpoints or sessions were changed.
+    /// <paramref name="keep"/> makes a microphone stay at that level: a program that changes its volume is undone at once.
+    /// Muting it by hand (for example a mute key) is not undone; only a knob at 0 mutes. <paramref name="leaveMute"/> is for
+    /// putting a volume back: it then leaves a muted microphone muted.
     /// </summary>
-    public int Apply(KnobTarget target, float level, IReadOnlySet<string>? claimed = null)
+    public int Apply(KnobTarget target, float level, IReadOnlySet<string>? claimed = null, bool keep = false, bool leaveMute = false)
     {
         level = Math.Clamp(level, 0f, 1f);
         switch (target.Kind)
@@ -45,7 +48,7 @@ public sealed class AudioMixer : IDisposable
                 try
                 {
                     using var mic = _enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
-                    ApplyMicrophone(mic, level);
+                    ApplyMicrophone(mic, level, keep, leaveMute);
                     return 1;
                 }
                 catch (COMException)
@@ -54,21 +57,15 @@ public sealed class AudioMixer : IDisposable
                 }
 
             case TargetKind.Microphone:
-                return ApplyMicrophones(name => string.Equals(name, target.Name, StringComparison.OrdinalIgnoreCase), level);
+                return ApplyMicrophones(name => string.Equals(name, target.Name, StringComparison.OrdinalIgnoreCase), level, keep, leaveMute);
 
             case TargetKind.AllMicrophones:
-                return ApplyMicrophones(_ => true, level);
+                return ApplyMicrophones(_ => true, level, keep, leaveMute);
 
             default:
                 return 0;
         }
     }
-
-    /// <summary>
-    /// When true, a microphone stays where its knob put it: if another program changes its volume or mute,
-    /// it is set straight back. Programs such as chat apps with automatic gain otherwise keep moving it.
-    /// </summary>
-    public bool MicrophoneLock { get; set; } = true;
 
     /// <summary>A microphone a knob has set, kept open so Windows reports every change to it.</summary>
     private sealed class HeldMicrophone(MMDevice device) : IDisposable
@@ -77,6 +74,9 @@ public sealed class AudioMixer : IDisposable
         public float Level { get; set; }
         public bool Mute { get; set; }
 
+        /// <summary>The knob is switched to "Keep it at this level": a change by another program is undone.</summary>
+        public bool Keep { get; set; }
+
         public void Dispose() => Device.Dispose();
     }
 
@@ -84,14 +84,14 @@ public sealed class AudioMixer : IDisposable
     private readonly object _heldGate = new();
 
     /// <summary>The knob's level is the Windows volume, 0..100 %. At 0 the microphone is muted.</summary>
-    private void ApplyMicrophone(MMDevice mic, float level)
+    private void ApplyMicrophone(MMDevice mic, float level, bool keep, bool leaveMute)
     {
         bool mute = level <= 0.005f;
-        SetMicrophone(mic.AudioEndpointVolume, level, mute);
-        Hold(mic.ID, level, mute);
+        SetMicrophone(mic.AudioEndpointVolume, level, mute, leaveMute);
+        Hold(mic.ID, level, mute, keep);
     }
 
-    private static void SetMicrophone(AudioEndpointVolume volume, float level, bool mute)
+    private static void SetMicrophone(AudioEndpointVolume volume, float level, bool mute, bool leaveMute = false)
     {
         if (mute)
         {
@@ -99,16 +99,17 @@ public sealed class AudioMixer : IDisposable
             return;
         }
         if (Math.Abs(volume.MasterVolumeLevelScalar - level) > 0.004f) volume.MasterVolumeLevelScalar = level;
-        if (volume.Mute) volume.Mute = false;
+        if (volume.Mute && !leaveMute) volume.Mute = false;
     }
 
-    /// <summary>Remembers what the knob set, and starts listening to the microphone the first time.</summary>
-    private void Hold(string deviceId, float level, bool mute)
+    /// <summary>Remembers what the knob set, and starts listening to the microphone the first time a knob keeps it.</summary>
+    private void Hold(string deviceId, float level, bool mute, bool keep)
     {
         lock (_heldGate)
         {
             if (!_held.TryGetValue(deviceId, out HeldMicrophone? held))
             {
+                if (!keep) return;
                 MMDevice device;
                 try { device = _enumerator.GetDevice(deviceId); }
                 catch (COMException) { return; }
@@ -119,6 +120,7 @@ public sealed class AudioMixer : IDisposable
             }
             held.Level = level;
             held.Mute = mute;
+            held.Keep = keep;
         }
     }
 
@@ -135,30 +137,70 @@ public sealed class AudioMixer : IDisposable
         }
     }
 
+    /// <summary>
+    /// Stops holding every microphone that is not in <paramref name="deviceIds"/>. A microphone held earlier (for example
+    /// the default one before another became the default) must not stay held for good.
+    /// </summary>
+    public void KeepOnly(IReadOnlySet<string> deviceIds)
+    {
+        lock (_heldGate)
+        {
+            foreach (string id in _held.Keys.Where(id => !deviceIds.Contains(id)).ToList())
+            {
+                _held[id].Dispose();
+                _held.Remove(id);
+            }
+        }
+    }
+
+    /// <summary>The device IDs of the plugged-in microphones a microphone target means right now.</summary>
+    public IReadOnlyList<string> MicrophoneIds(KnobTarget target)
+    {
+        var ids = new List<string>();
+        try
+        {
+            if (target.Kind == TargetKind.Microphone && target.Name.Length == 0)
+            {
+                using var mic = _enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
+                ids.Add(mic.ID);
+            }
+            else if (target.Kind is TargetKind.Microphone or TargetKind.AllMicrophones)
+            {
+                foreach (MMDevice mic in _enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
+                    using (mic)
+                        if (target.Kind == TargetKind.AllMicrophones || string.Equals(mic.FriendlyName, target.Name, StringComparison.OrdinalIgnoreCase))
+                            ids.Add(mic.ID);
+            }
+        }
+        catch (COMException) { /* no recording device */ }
+        return ids;
+    }
+
     /// <summary>Windows reports a change to a held microphone. Anything that is not the knob's value is undone.</summary>
     private void OnMicrophoneChanged(HeldMicrophone held, AudioVolumeNotificationData data)
     {
-        if (!MicrophoneLock) return;
         float level;
         bool mute;
         lock (_heldGate)
         {
+            if (!held.Keep) return;
             level = held.Level;
             mute = held.Mute;
         }
-        bool moved = mute ? !data.Muted : data.Muted || Math.Abs(data.MasterVolume - level) > 0.01f;
+        // Only the volume is kept (and the mute of a knob at 0). Someone muting the microphone by hand stays muted.
+        bool moved = mute ? !data.Muted : Math.Abs(data.MasterVolume - level) > 0.01f;
         if (!moved) return;
 
         // Not from inside Windows' notification: put it back from a worker thread.
         ThreadPool.QueueUserWorkItem(_ =>
         {
-            try { SetMicrophone(held.Device.AudioEndpointVolume, level, mute); }
+            try { SetMicrophone(held.Device.AudioEndpointVolume, level, mute, leaveMute: true); }
             catch (COMException) { /* unplugged meanwhile */ }
         });
     }
 
     /// <summary>Sets every plugged-in recording device whose name matches. Returns how many were changed.</summary>
-    private int ApplyMicrophones(Func<string, bool> matches, float level)
+    private int ApplyMicrophones(Func<string, bool> matches, float level, bool keep, bool leaveMute)
     {
         int changed = 0;
         foreach (MMDevice mic in _enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
@@ -166,7 +208,7 @@ public sealed class AudioMixer : IDisposable
             using (mic)
             {
                 if (!matches(mic.FriendlyName)) continue;
-                try { ApplyMicrophone(mic, level); changed++; }
+                try { ApplyMicrophone(mic, level, keep, leaveMute); changed++; }
                 catch (COMException) { /* the device went away meanwhile */ }
             }
         }
@@ -192,7 +234,7 @@ public sealed class AudioMixer : IDisposable
     /// The current volume of a target (0..1), or null when it has none to read: an app that is not playing, or a
     /// function such as Focused app. A muted microphone reads as 0. Used to put a target back after a preset.
     /// </summary>
-    public float? ReadVolume(KnobTarget target)
+    public float? ReadVolume(KnobTarget target, bool muteCounts = true)
     {
         try
         {
@@ -214,12 +256,12 @@ public sealed class AudioMixer : IDisposable
                     }
                 case TargetKind.Microphone when target.Name.Length == 0:
                     using (var mic = _enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications))
-                        return mic.AudioEndpointVolume.Mute ? 0 : mic.AudioEndpointVolume.MasterVolumeLevelScalar;
+                        return muteCounts && mic.AudioEndpointVolume.Mute ? 0 : mic.AudioEndpointVolume.MasterVolumeLevelScalar;
                 case TargetKind.Microphone:
                     foreach (MMDevice mic in _enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
                         using (mic)
                             if (string.Equals(mic.FriendlyName, target.Name, StringComparison.OrdinalIgnoreCase))
-                                return mic.AudioEndpointVolume.Mute ? 0 : mic.AudioEndpointVolume.MasterVolumeLevelScalar;
+                                return muteCounts && mic.AudioEndpointVolume.Mute ? 0 : mic.AudioEndpointVolume.MasterVolumeLevelScalar;
                     return null;
                 default:
                     return null;

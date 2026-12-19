@@ -100,7 +100,7 @@ public static class Dropdown
             Child = root,
         };
         // A popup inherits the font of the element it opens from; an icon button would turn every row into boxes.
-        System.Windows.Documents.TextElement.SetFontFamily(_open.Child, new System.Windows.Media.FontFamily("Segoe UI"));
+        System.Windows.Documents.TextElement.SetFontFamily(_open.Child, (System.Windows.Media.FontFamily)System.Windows.Application.Current.Resources["FontText"]);
         FillRows();
         _open.IsOpen = true;
         if (_search is not null)

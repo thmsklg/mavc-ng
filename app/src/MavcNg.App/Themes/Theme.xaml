@@ -4,6 +4,7 @@
      Catalog
        Button (default) / PrimaryButton / DangerButton / IconButton   filled, 1px edge, no shadow, sinks 1px when pressed
        Switch            on/off that applies straight away, label in Content
+       Slider (default)  horizontal; grey track, dim accent fill, accent thumb (never the Windows accent)
        TextBox (default) placeholder in Tag, accent border while focused, caret in text colour
        SectionLabel, Hint, PageTitle, CardTitle    text styles
        CardStyle         a Border for cards
@@ -36,16 +37,20 @@
     <CornerRadius x:Key="RadiusPopup">10</CornerRadius>
     <CornerRadius x:Key="RadiusCard">12</CornerRadius>
 
+    <!-- The text fonts. ThemePalettes.ApplyFont replaces them at runtime when the user picks a font, so use DynamicResource. -->
+    <FontFamily x:Key="FontText">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="FontDisplay">Segoe UI Variable Display, Segoe UI</FontFamily>
+
     <Style TargetType="Window">
         <Setter Property="Background" Value="{DynamicResource BrushBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
-        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+        <Setter Property="FontFamily" Value="{DynamicResource FontText}" />
         <Setter Property="FontSize" Value="13" />
     </Style>
     <!-- No app-wide TextBlock style: it would also hit the text inside buttons and override their Foreground.
          Text colour comes from the Window's Foreground by inheritance. -->
 
-    <!-- Every ordinary button: Footage Sorter's density and flat fill, MAVC-NG's defined edge, no shadow -->
+    <!-- Every ordinary button: Mosaic's density and flat fill, MAVC-NG's defined edge, no shadow -->
     <Style x:Key="ButtonBase" TargetType="Button">
         <Setter Property="Background" Value="{DynamicResource BrushControl}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BrushEdge}" />
@@ -123,21 +128,96 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <StackPanel Orientation="Horizontal" Background="Transparent">
+                    <!-- A Grid, not a horizontal StackPanel: the label gets the remaining width, so long labels wrap -->
+                    <Grid Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
                         <!-- Windows 11 look: outlined when off, filled when on -->
                         <Border x:Name="Track" Width="36" Height="20" CornerRadius="10" Background="Transparent"
                                 BorderBrush="{DynamicResource BrushMuted}" BorderThickness="1" VerticalAlignment="Center">
                             <Ellipse x:Name="Knob" Width="12" Height="12" Margin="3,0,0,0" HorizontalAlignment="Left"
                                      VerticalAlignment="Center" Fill="{DynamicResource BrushMuted}" />
                         </Border>
-                        <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" />
-                    </StackPanel>
+                        <ContentPresenter Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                            <!-- Scoped to this presenter only: wraps a plain-text label -->
+                            <ContentPresenter.Resources>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                </Style>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Track" Property="Background" Value="{DynamicResource BrushAccent}" />
                             <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource BrushAccent}" />
                             <Setter TargetName="Knob" Property="Margin" Value="19,0,0,0" />
                             <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource BrushBackground}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Slider (horizontal): grey track, dim accent fill, accent thumb, so no part uses the Windows accent -->
+    <Style x:Key="SliderFill" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Border Height="4" CornerRadius="2" Background="{DynamicResource BrushAccentDim}" VerticalAlignment="Center" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="SliderRest" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Border Background="Transparent" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="Slider">
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid Height="20" Background="Transparent">
+                        <Border Height="4" CornerRadius="2" Background="{DynamicResource BrushLine}" VerticalAlignment="Center" />
+                        <Track x:Name="PART_Track" VerticalAlignment="Center">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource SliderFill}" />
+                            </Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource SliderRest}" />
+                            </Track.IncreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Width="16" Height="16" Focusable="False">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Ellipse x:Name="Dot" Fill="{DynamicResource BrushAccent}" Stroke="{DynamicResource BrushBackground}" StrokeThickness="2" />
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource BrushAccentText}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -195,7 +275,7 @@
 
     <!-- Text -->
     <Style x:Key="PageTitle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
+        <Setter Property="FontFamily" Value="{DynamicResource FontDisplay}" />
         <Setter Property="FontSize" Value="20" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Margin" Value="0,0,0,4" />

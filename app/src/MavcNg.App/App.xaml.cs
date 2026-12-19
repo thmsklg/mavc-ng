@@ -144,9 +144,16 @@ public partial class App : System.Windows.Application
     /// <summary>When the mode follows Windows, switching Windows between light and dark updates the app.</summary>
     private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
     {
-        if (e.Category != UserPreferenceCategory.General || CurrentMode != ThemePalettes.FollowSystem)
+        // Light or dark follows Windows when the mode is System; the accent follows it when the accent is Windows.
+        bool followsAccent = CurrentAccent.Name == ThemePalettes.Windows.Name;
+        if (e.Category is not (UserPreferenceCategory.General or UserPreferenceCategory.Color)
+            || (CurrentMode != ThemePalettes.FollowSystem && !followsAccent))
             return;
-        Dispatcher.BeginInvoke(Refresh);
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (followsAccent) CurrentAccent = ThemePalettes.Windows;
+            Refresh();
+        });
     }
 
     private void ApplyIcons(ThemePalettes.Base b, ThemePalettes.Accent accent)

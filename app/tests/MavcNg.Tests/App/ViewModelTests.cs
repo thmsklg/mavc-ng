@@ -181,6 +181,52 @@ public class ViewModelTests
     }
 
     [Fact]
+    public void OldConfigFilesStillLoadAndEveryKnobStaysOnTheOverlay()
+    {
+        // A config written by an older version: no showInOverlay or holdLevel, and the removed microphoneLock.
+        const string old = """{ "knobCount": 2, "microphoneLock": true, "knobs": [ { "reverse": true }, { "useHardware": false, "level": 100 } ] }""";
+        AppConfig config = AppConfig.FromJson(old);
+        Assert.All(config.Knobs, k => Assert.True(k.ShowInOverlay));
+        Assert.True(config.Knobs[0].Reverse);
+        Assert.False(config.Knobs[1].UseHardware);
+        Assert.False(config.Knobs[1].HoldLevel);
+    }
+
+    [Theory]
+    [InlineData("#ff8800", "#FF8800")]
+    [InlineData("ff8800", "#FF8800")]
+    [InlineData("f80", "#FF8800")]
+    [InlineData("  #00AAff ", "#00AAFF")]
+    [InlineData("green", null)]
+    [InlineData("#12345", null)]
+    [InlineData("", null)]
+    public void CustomColoursAreReadFromHexText(string text, string? expected)
+    {
+        Assert.Equal(expected, MavcNg.App.Themes.ThemePalettes.NormalHex(text));
+    }
+
+    [Fact]
+    public void OldConfigFilesGetTheDefaultCustomColourAndFont()
+    {
+        AppConfig config = AppConfig.FromJson("""{ "accent": "violet" }""");
+        Assert.Equal("violet", config.Accent);
+        Assert.Equal("", config.FontFamily);
+        Assert.NotNull(MavcNg.App.Themes.ThemePalettes.NormalHex(config.AccentCustom));
+    }
+
+    [Fact]
+    public void LeavingAKnobOutOfTheOverlayIsSaved()
+    {
+        var settings = new KnobSettings();
+        KnobViewModel knob = NewKnob(settings);
+        Assert.True(knob.ShowInOverlay);
+        knob.ShowInOverlay = false;
+        knob.ApplyTo(settings);
+        Assert.False(settings.ShowInOverlay);
+        Assert.False(NewKnob(settings).ShowInOverlay);
+    }
+
+    [Fact]
     public void KeepAtLevelIsOffUnlessSwitchedOnAndIsSaved()
     {
         var settings = new KnobSettings();

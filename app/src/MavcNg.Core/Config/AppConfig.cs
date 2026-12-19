@@ -52,7 +52,7 @@ public sealed class KnobSettings
     /// <summary>
     /// The level (0..100) of a knob that does not follow the knob box, so it has no potentiometer to start from.
     /// Missing means 100: a knob such as the microphone starts at full volume. It is applied at start,
-    /// and the microphone lock then keeps it there.
+    /// and "Keep it at this level" then keeps it there.
     /// </summary>
     public int? Level { get; set; }
 
@@ -61,6 +61,12 @@ public sealed class KnobSettings
     /// For a microphone that apps keep turning down. Off unless switched on for the knob.
     /// </summary>
     public bool HoldLevel { get; set; }
+
+    /// <summary>
+    /// Whether this knob appears on the overlay. On by default; older config files do not have it and so keep every knob
+    /// shown. Switch it off for a knob that has no real knob, such as the microphone.
+    /// </summary>
+    public bool ShowInOverlay { get; set; } = true;
 
     /// <summary>The name the user gave this knob, or empty for "Knob 1" and so on.</summary>
     public string Name { get; set; } = "";
@@ -209,12 +215,6 @@ public sealed class AppConfig
     /// <summary>Seconds the overlay stays visible after the last change.</summary>
     public double OverlayHideSeconds { get; set; } = 1.5;
 
-    /// <summary>
-    /// Keeps a microphone at its knob's level: when another program changes its volume or mute, it is set back.
-    /// A knob on a microphone is its Windows volume, 0..100 %, and 0 mutes it.
-    /// </summary>
-    public bool MicrophoneLock { get; set; } = true;
-
     /// <summary>How the knob cards are laid out: "columns" (side by side) or "rows" (stacked).</summary>
     public string CardLayout { get; set; } = "columns";
 
@@ -244,6 +244,12 @@ public sealed class AppConfig
 
     /// <summary>Accent preset name: "green", "violet", "amber", "rose" or "blue".</summary>
     public string Accent { get; set; } = "green";
+
+    /// <summary>The colour (#RRGGBB) used when the accent is "custom". Older files do not have it.</summary>
+    public string AccentCustom { get; set; } = "#E8590C";
+
+    /// <summary>The font of all text. Empty means the default, Segoe UI Variable. Older files do not have it.</summary>
+    public string FontFamily { get; set; } = "";
 
     public static List<KnobSettings> CreateDefaultKnobs(int count) =>
         Enumerable.Range(0, count).Select(_ => new KnobSettings()).ToList();

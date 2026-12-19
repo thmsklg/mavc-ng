@@ -27,6 +27,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
         _reverse = settings.Reverse;
         _useHardware = settings.UseHardware;
         _holdLevel = settings.HoldLevel;
+        _showInOverlay = settings.ShowInOverlay;
         // A knob the knob box does not move has no reading to start from: it starts at its own level, 100 % unless set otherwise.
         if (!settings.UseHardware) _level = Math.Clamp(settings.Level ?? 100, 0, 100);
         _name = settings.Name?.Trim() ?? "";
@@ -185,6 +186,14 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
 
     private volatile bool _useHardware = true;
     private volatile bool _holdLevel;
+    private bool _showInOverlay = true;
+
+    /// <summary>False: this knob is left out of the overlay, and turning it shows nothing there.</summary>
+    public bool ShowInOverlay
+    {
+        get => _showInOverlay;
+        set { if (value == _showInOverlay) return; _showInOverlay = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowInOverlay))); }
+    }
 
     /// <summary>Its targets are checked every 2 seconds and set back to its level when a program changed them.</summary>
     public bool HoldLevel
@@ -303,6 +312,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
         settings.Reverse = Reverse;
         settings.UseHardware = UseHardware;
         settings.HoldLevel = HoldLevel;
+        settings.ShowInOverlay = ShowInOverlay;
         settings.Level = UseHardware ? null : Level;
         settings.Name = _name;
         settings.SetTargets(_chosen.ToList());

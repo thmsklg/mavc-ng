@@ -64,12 +64,6 @@ public sealed class TargetButton : Button
             }
         }
 
-        // Apps that started playing sound after MAVC-NG opened only show up after a refresh.
-        rows.Add(DropdownRow.Separator);
-        rows.Add(new DropdownRow("Refresh list", false, null, () =>
-        {
-            if (System.Windows.Application.Current.MainWindow?.DataContext is MainViewModel vm) vm.RefreshAppsCommand.Execute(null);
-        }, KeepOpen: true));
         return rows;
     }
 }
