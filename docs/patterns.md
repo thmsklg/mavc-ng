@@ -112,6 +112,16 @@ goes back to it. Put each one in a settings row with a muted 88 px label on the 
 <local:ColorField Hex="{Binding OverlayBarColor, Mode=TwoWay}" EmptyText="Accent" EmptyButton="Use accent" />
 ```
 
+**`GroupHeader`** and **`SectionHeader`**: how a long settings page is cut up. A `GroupHeader` is a card-title line with a
+1 px rule under it ("Knobs", "Knob box"): a page has two to four. Inside a group, each `SectionHeader` is the grey capitals
+heading of one setting, with an info icon (`Info="…"`) for any explanation longer than a line. Set `First="True"` on the first
+group, which needs no space above it.
+
+```xml
+<local:GroupHeader Title="Knobs" First="True" />
+<local:SectionHeader Title="REVERSE DIRECTION" Info="Turn a knob's direction around." />
+```
+
 **`Dropdown`** (`Dropdown.cs`): the one popup menu behind ChoiceButton, the target picker and the blacklist picker.
 Call `Dropdown.Show(owner, buildRows, searchable)`. `buildRows` returns `DropdownRow`s and is called again whenever
 the menu redraws, so a refresh shows up while it is open. Rows can be ticked (`Checked`), separators

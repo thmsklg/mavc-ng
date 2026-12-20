@@ -1036,13 +1036,14 @@
                             <StackPanel x:Name="PageOverlay" Visibility="Collapsed">
                                 <TextBlock Text="Overlay" Style="{StaticResource PageTitle}" />
 
+                                <local:GroupHeader Title="When it shows" First="True" />
                                 <local:SectionHeader Title="SHOWING" Info="Turn the overlay on or off. Clickable lets a click on it open MAVC-NG." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Show the overlay when a knob moves" IsChecked="{Binding ShowOverlay}" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Clickable (a click opens the window)" IsChecked="{Binding OverlayClickable}"
                                               ToolTip="Off: clicks go through the overlay to what is underneath. On: a click opens MAVC-NG." Margin="0,8,0,0" HorizontalAlignment="Left" />
                                 <local:SectionHeader Title="TIMING" Info="How long the overlay stays on screen after the last knob movement." />
                                 <local:ValueSlider Minimum="0.5" Maximum="5" TickFrequency="0.5" Decimals="1" Unit="s" Value="{Binding OverlayHideSeconds, Mode=TwoWay}" HorizontalAlignment="Left" />
-
+                                <local:GroupHeader Title="What it shows" />
                                 <local:SectionHeader Title="LAYOUT" />
                                 <TextBlock Text="How the overlay draws a knob." Style="{StaticResource Hint}" />
                                 <local:ChoiceButton ItemsSource="{Binding OverlayStyles}" SelectedValue="{Binding OverlayStyle, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
@@ -1054,6 +1055,7 @@
                                 <ToggleButton Style="{StaticResource Switch}" Content="Knob name (which knob moved)" IsChecked="{Binding OverlayName}" Margin="0,8,0,0" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Knob number" IsChecked="{Binding OverlayIndex}" Margin="0,8,0,0" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="White position dot on the arc" IsChecked="{Binding OverlayIndicator}" Margin="0,8,0,0" HorizontalAlignment="Left" />
+                                <local:GroupHeader Title="How it looks" />
                                 <local:SectionHeader Title="COLOURS" Info="The colour of the text and of the level. The level follows your accent colour until you pick one." />
                                 <Grid Margin="0,0,0,0">
                                     <Grid.ColumnDefinitions>
@@ -1111,11 +1113,9 @@
                                     <local:ValueSlider Grid.Column="1" Minimum="1" Maximum="20" TickFrequency="1" Decimals="0" Unit="px" Value="{Binding OverlayHaloSize, Mode=TwoWay}" HorizontalAlignment="Left" />
                                 </Grid>
                                 </StackPanel>
-
                                 <local:SectionHeader Title="OVERLAY SIZE" />
                                 <TextBlock Text="How big the overlay is, in percent of its full size." Style="{StaticResource Hint}" />
                                 <local:ValueSlider Minimum="50" Maximum="200" TickFrequency="1" Decimals="0" Unit="%" Value="{Binding OverlayScale, Mode=TwoWay}" HorizontalAlignment="Left" />
-
                                 <local:SectionHeader Title="POSITION" Info="Pick a quick spot, or move it anywhere with X and Y: 0 is the left or top edge, 100 the right or bottom edge. It shows while you adjust." />
                                 <local:ChoiceButton ItemsSource="{Binding OverlayPositions}" SelectedValue="{Binding OverlayPosition, Mode=TwoWay}" SelectedValuePath="Name"
                                                     DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
@@ -1176,9 +1176,9 @@
                             <StackPanel x:Name="PageHardware" Visibility="Collapsed">
                                 <TextBlock Text="Hardware" Style="{StaticResource PageTitle}" />
 
+                                <local:GroupHeader Title="Knobs" First="True" />
                                 <local:SectionHeader Title="CALIBRATION" Info="Makes the knobs reach exactly 0 and 100%. Open it, press Start, and turn each knob all the way down and up; it stops by itself." />
                                 <Button Content="Calibrate knobs…" HorizontalAlignment="Left" Click="CalibrateFromSettings_Click" />
-
                                 <local:SectionHeader Title="LIVE POSITIONS" Info="Where each knob is right now, and the volume it sends to Windows." />
                                 <ItemsControl ItemsSource="{Binding Knobs}">
                                     <ItemsControl.ItemTemplate>
@@ -1191,42 +1191,6 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-
-                                <local:SectionHeader Title="CONNECTION" Info="The knob box connects over USB. Automatic finds it on any COM port; choose a port only if that fails." />
-                                <TextBlock Text="{Binding ConnectionText}" FontWeight="SemiBold" FontSize="14" />
-                                <TextBlock Text="{Binding StatusText}" Style="{StaticResource Hint}" Margin="0,4,0,0" />
-                                <TextBlock Text="{Binding FirmwareText}" Style="{StaticResource Hint}" Margin="0" />
-                                <local:ChoiceButton ItemsSource="{Binding PortChoices}" SelectedValue="{Binding SerialPortChoice, Mode=TwoWay}" SelectedValuePath="Name"
-                                                    DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" Margin="0,8,0,0"
-                                                    ToolTip="The COM port of the knob box" />
-
-                                <local:SectionHeader Title="USB DRIVER" />
-                                <TextBlock Text="{Binding DriverText}" Style="{StaticResource Hint}" />
-                                <Button Content="{Binding DriverButtonText}" HorizontalAlignment="Left" Click="Driver_Click" IsEnabled="{Binding DeviceIdle}"
-                                        ToolTip="Downloads the Silicon Labs driver from Windows Update and installs it. Windows asks for permission." />
-
-                                <local:SectionHeader Title="FIRMWARE" Info="Writes the MAVC-NG firmware to the knob box over USB, for a new board or to update one. It takes about half a minute. The first time, MAVC-NG downloads Espressif's esptool (about 65 MB)." />
-                                <Button Content="Flash firmware…" HorizontalAlignment="Left" Click="Flash_Click" IsEnabled="{Binding DeviceIdle}" />
-                                <!-- Progress while writing: a plain bar, filled by scaling -->
-                                <Grid Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource CapWidth}, ConverterParameter=320}" Height="8" HorizontalAlignment="Left" Margin="0,8,0,0">
-                                    <Grid.Style>
-                                        <Style TargetType="Grid">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Flashing}" Value="True">
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Grid.Style>
-                                    <Border CornerRadius="4" Background="{DynamicResource BrushLine}" />
-                                    <Border CornerRadius="4" Background="{DynamicResource BrushAccent}" RenderTransformOrigin="0,0.5">
-                                        <Border.RenderTransform>
-                                            <ScaleTransform ScaleX="{Binding FlashFraction}" />
-                                        </Border.RenderTransform>
-                                    </Border>
-                                </Grid>
-                                <TextBlock Text="{Binding DeviceStatus}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
                                 <local:SectionHeader Title="REVERSE DIRECTION" Info="Turn a knob's direction around, for example when it was mounted the other way round." />
                                 <ItemsControl ItemsSource="{Binding Knobs}" Margin="0,-8,0,0">
                                     <ItemsControl.ItemTemplate>
@@ -1239,7 +1203,6 @@
                                 <local:SectionHeader Title="KNOB ORDER" Info="Use this if the knob box numbers its knobs from the other side." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Number the knobs from the right"
                                               IsChecked="{Binding ReverseKnobOrder}" ToolTip="Knob 1 is on the right" HorizontalAlignment="Left" />
-
                                 <local:SectionHeader Title="KNOB PINS" Info="The pin on the knob box that each knob's middle wire (the wiper) is connected to. Change this when you built the box with another pin layout. It is stored in the knob box and applies at once. A pin can only be used once: choosing one that another knob has swaps the two. Not sure which pin is the right one? Open a list and turn the knob: a dot shows the pin it is wired to, with its position. The live readings need the current firmware: flash it once." />
                                 <TextBlock Text="{Binding PinsHint}" Margin="0,0,0,8">
                                     <TextBlock.Style>
@@ -1271,6 +1234,40 @@
                                 </ItemsControl>
                                 <Button Content="Standard pins" HorizontalAlignment="Left" Margin="0,4,0,0" Click="ResetPins_Click" IsEnabled="{Binding PinsAvailable}"
                                         ToolTip="Puts the pins back to the standard knob box: GPIO 36, 39, 34, 35 and 32" />
+                                <local:GroupHeader Title="Knob box" />
+                                <local:SectionHeader Title="CONNECTION" Info="The knob box connects over USB. Automatic finds it on any COM port; choose a port only if that fails." />
+                                <TextBlock Text="{Binding ConnectionText}" FontWeight="SemiBold" FontSize="14" />
+                                <TextBlock Text="{Binding StatusText}" Style="{StaticResource Hint}" Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding FirmwareText}" Style="{StaticResource Hint}" Margin="0" />
+                                <local:ChoiceButton ItemsSource="{Binding PortChoices}" SelectedValue="{Binding SerialPortChoice, Mode=TwoWay}" SelectedValuePath="Name"
+                                                    DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" Margin="0,8,0,0"
+                                                    ToolTip="The COM port of the knob box" />
+                                <local:SectionHeader Title="USB DRIVER" />
+                                <TextBlock Text="{Binding DriverText}" Style="{StaticResource Hint}" />
+                                <Button Content="{Binding DriverButtonText}" HorizontalAlignment="Left" Click="Driver_Click" IsEnabled="{Binding DeviceIdle}"
+                                        ToolTip="Downloads the Silicon Labs driver from Windows Update and installs it. Windows asks for permission." />
+                                <local:SectionHeader Title="FIRMWARE" Info="Writes the MAVC-NG firmware to the knob box over USB, for a new board or to update one. It takes about half a minute. The first time, MAVC-NG downloads Espressif's esptool (about 65 MB)." />
+                                <Button Content="Flash firmware…" HorizontalAlignment="Left" Click="Flash_Click" IsEnabled="{Binding DeviceIdle}" />
+                                <!-- Progress while writing: a plain bar, filled by scaling -->
+                                <Grid Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource CapWidth}, ConverterParameter=320}" Height="8" HorizontalAlignment="Left" Margin="0,8,0,0">
+                                    <Grid.Style>
+                                        <Style TargetType="Grid">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Flashing}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Grid.Style>
+                                    <Border CornerRadius="4" Background="{DynamicResource BrushLine}" />
+                                    <Border CornerRadius="4" Background="{DynamicResource BrushAccent}" RenderTransformOrigin="0,0.5">
+                                        <Border.RenderTransform>
+                                            <ScaleTransform ScaleX="{Binding FlashFraction}" />
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Grid>
+                                <TextBlock Text="{Binding DeviceStatus}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
                             </StackPanel>
                         </Grid>
                     </ScrollViewer>
