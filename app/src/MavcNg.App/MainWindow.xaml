@@ -531,8 +531,23 @@
                     <!-- Calibrate: the range, dead zones and curve of each knob -->
                     <Button Style="{StaticResource SideButton}" x:Name="CalibrateButton" Content="&#xE9E9;" Tag="Calibrate" Click="Calibrate_Click"
                             AutomationProperties.Name="Calibrate" ToolTip="Calibrate the knobs" />
-                    <Button Style="{StaticResource SideButton}" x:Name="SettingsButton" AutomationProperties.Name="Settings" Content="&#xE713;" Tag="Settings"
-                            ToolTip="Settings" Click="Settings_Click" />
+                    <Grid>
+                        <Button Style="{StaticResource SideButton}" x:Name="SettingsButton" AutomationProperties.Name="Settings" Content="&#xE713;" Tag="Settings"
+                                ToolTip="Settings" Click="Settings_Click" />
+                        <!-- A new version is available: a dot on the Settings button, until it is installed -->
+                        <Ellipse Width="8" Height="8" Fill="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0" IsHitTestVisible="False">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding UpdateAvailable}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                    </Grid>
                 </StackPanel>
 
                 <!-- Save and discard: only while something is unsaved; the space is always kept -->
@@ -929,6 +944,30 @@
 
                                 <TextBlock Text="STARTUP" Style="{StaticResource SectionLabel}" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Start MAVC-NG when Windows starts" IsChecked="{Binding StartWithWindows}" HorizontalAlignment="Left" />
+
+                                <TextBlock Text="UPDATES" Style="{StaticResource SectionLabel}" />
+                                <TextBlock Text="MAVC-NG can look for a new version on GitHub when it starts. It never installs anything without your click." Style="{StaticResource Hint}" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Check for updates when MAVC-NG starts" IsChecked="{Binding CheckForUpdates}" HorizontalAlignment="Left" />
+                                <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Button Content="Check now" Click="CheckUpdates_Click" IsEnabled="{Binding UpdateIdle}" ToolTip="Looks for a newer version on GitHub" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding UpdateAvailable}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </StackPanel.Style>
+                                        <Button Content="Download and install" Margin="8,0,0,0" Click="InstallUpdate_Click" IsEnabled="{Binding UpdateIdle}"
+                                                ToolTip="Downloads the new version, checks it, then restarts MAVC-NG. Your settings stay." />
+                                        <Button Content="What's new" Margin="8,0,0,0" Click="ReleaseNotes_Click" ToolTip="Opens the release page on GitHub" />
+                                    </StackPanel>
+                                </StackPanel>
+
                                 <TextBlock Text="LANGUAGE" Style="{StaticResource SectionLabel}" />
                                 <TextBlock Text="English. More languages will be added later." Style="{StaticResource Hint}" />
                                 <TextBlock Text="ABOUT" Style="{StaticResource SectionLabel}" />

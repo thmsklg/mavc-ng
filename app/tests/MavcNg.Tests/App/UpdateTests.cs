@@ -1,0 +1,75 @@
+using MavcNg.App.Services;
+
+namespace MavcNg.Tests.App;
+
+public class UpdateTests
+{
+    private const string Download = "https://github.com/thmsklg/mavc-ng/releases/download/v2.1.0/";
+
+    private static string Release(string tag = "v2.1.0", bool prerelease = false, string zip = Download + "MAVC-NG-win-x64.zip",
+        string hash = Download + "MAVC-NG-win-x64.zip.sha256") => $$"""
+        { "tag_name": "{{tag}}", "prerelease": {{(prerelease ? "true" : "false")}}, "html_url": "https://github.com/thmsklg/mavc-ng/releases/tag/{{tag}}", "body": "Notes",
+          "assets": [
+            { "name": "MAVC-NG-win-x64.zip", "browser_download_url": "{{zip}}" },
+            { "name": "MAVC-NG-win-x64.zip.sha256", "browser_download_url": "{{hash}}" } ] }
+        """;
+
+    [Fact]
+    public void ANewerReleaseIsOfferedWithItsFiles()
+    {
+        UpdateResult result = UpdateChecker.Evaluate(new Version(2, 0, 0, 0), Release());
+        Assert.True(result.Available);
+        Assert.Equal("2.1.0", result.LatestVersion);
+        Assert.Equal(Download + "MAVC-NG-win-x64.zip", result.Release?.ZipUrl);
+        Assert.Equal(Download + "MAVC-NG-win-x64.zip.sha256", result.Release?.HashUrl);
+    }
+
+    [Theory]
+    [InlineData("v2.0.0")]
+    [InlineData("v1.9.9")]
+    public void TheSameOrAnOlderReleaseIsNotOffered(string tag) =>
+        Assert.False(UpdateChecker.Evaluate(new Version(2, 0, 0, 0), Release(tag)).Available);
+
+    [Fact]
+    public void APreReleaseIsNotOffered() =>
+        Assert.False(UpdateChecker.Evaluate(new Version(2, 0, 0, 0), Release(prerelease: true)).Available);
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("{}")]
+    [InlineData("{ \"tag_name\": \"latest\" }")]
+    public void UnreadableAnswersOfferNothing(string json) =>
+        Assert.False(UpdateChecker.Evaluate(new Version(2, 0, 0, 0), json).Available);
+
+    [Fact]
+    public void DownloadsFromAnotherAddressAreNotTrusted()
+    {
+        UpdateResult result = UpdateChecker.Evaluate(new Version(2, 0, 0, 0),
+            Release(zip: "https://example.com/MAVC-NG-win-x64.zip", hash: "http://github.com/thmsklg/mavc-ng/releases/download/v2.1.0/MAVC-NG-win-x64.zip.sha256"));
+        Assert.True(result.Available);   // it is a newer version, but there is nothing safe to download
+        Assert.Null(result.Release?.ZipUrl);
+        Assert.Null(result.Release?.HashUrl);
+    }
+
+    [Fact]
+    public void TheFourthVersionNumberDoesNotMatter()
+    {
+        Assert.False(UpdateChecker.Newer(new Version(2, 0, 0), new Version(2, 0, 0, 0)));
+        Assert.True(UpdateChecker.Newer(new Version(2, 0, 1), new Version(2, 0, 0, 0)));
+    }
+
+    [Fact]
+    public void AChecksumFileIsReadByItsFirstWord()
+    {
+        string hash = new('a', 64);
+        Assert.Equal(hash.ToUpperInvariant(), UpdateInstaller.ParseHash($"{hash}  MAVC-NG-win-x64.zip\n"));
+        Assert.Equal(hash.ToUpperInvariant(), UpdateInstaller.ParseHash($"{hash} *MAVC-NG-win-x64.zip"));
+        Assert.Null(UpdateInstaller.ParseHash("tooshort file"));
+        Assert.Null(UpdateInstaller.ParseHash(new string('z', 64)));
+        Assert.Null(UpdateInstaller.ParseHash(""));
+    }
+
+    [Fact]
+    public void OldConfigFilesCheckForUpdatesByDefault() =>
+        Assert.True(MavcNg.Core.Config.AppConfig.FromJson("{ \"accent\": \"blue\" }").CheckForUpdates);
+}

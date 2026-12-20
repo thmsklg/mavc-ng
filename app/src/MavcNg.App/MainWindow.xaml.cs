@@ -51,6 +51,7 @@ public partial class MainWindow : Window
             MarkView();   // Home is the open page at start (the fit used to mark it; a restored window skips the fit)
             ApplyMinHeight();
             _windowReady = true;
+            StartUpdateCheck();
         };
         _saveWindowTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
         _saveWindowTimer.Tick += (_, _) => { _saveWindowTimer.Stop(); SaveWindowNow(); };
@@ -873,6 +874,30 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Opens a link from the settings in the default browser.</summary>
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e) => await _viewModel.CheckForUpdatesAsync(quiet: false);
+
+    private async void InstallUpdate_Click(object sender, RoutedEventArgs e) => await _viewModel.InstallUpdateAsync();
+
+    private void ReleaseNotes_Click(object sender, RoutedEventArgs e)
+    {
+        string url = _viewModel.ReleasePage ?? Services.UpdateChecker.ReleasesPage;
+        if (url.StartsWith("https://github.com/", StringComparison.Ordinal))
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+    }
+
+    /// <summary>A few seconds after start (so the window is up first), look for a newer release if that is switched on.</summary>
+    private void StartUpdateCheck()
+    {
+        if (App.IsTestRun) return;
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        timer.Tick += async (_, _) =>
+        {
+            timer.Stop();
+            if (_viewModel.CheckForUpdates) await _viewModel.CheckForUpdatesAsync(quiet: true);
+        };
+        timer.Start();
+    }
+
     private void Link_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
     {
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
