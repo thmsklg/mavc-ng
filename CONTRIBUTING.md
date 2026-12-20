@@ -1,47 +1,82 @@
 # Contributing
 
-Thanks for helping with MAVC-NG. Read [docs/patterns.md](docs/patterns.md) before changing the app: it describes how the app is built, its shared controls and its rules.
+Thanks for helping with MAVC-NG. Four steps from idea to pull request:
 
-## Branches
-
-`main` is always working, and nobody pushes to it directly. Every change goes through a pull request:
-
-1. Branch from the latest `main`. Name the branch `type/short-name`: `feat/knob-pins`, `fix/overlay-clipping`, `docs/wiring`, `chore/ci`.
-2. Keep the branch small and short-lived: one change, merged within days. Rebase on `main` instead of merging `main` into your branch.
-3. Run `powershell -ExecutionPolicy Bypass -File tools\Check.ps1 -Fix` before you push. It formats the files, builds and runs every test. CI runs the same script, and the firmware's native tests.
-4. Open a pull request. Fill in the template. A change to how something looks needs a screenshot.
-5. One approval from someone else, and a green CI run, are needed to merge. Maintainers squash-merge, so `main` has one readable commit per change. The branch is deleted afterwards.
-
-Releases are tags on `main`. A maintainer publishes one like this, after the pull requests for it are merged:
+**1. Branch from `main`.** Name it `feat/…`, `fix/…`, `docs/…` or `chore/…`, and keep it to one change.
 
 ```
-git checkout main
+git switch main
+git pull
+git switch -c feat/short-name
+```
+
+**2. Try it in a dev copy**, which runs next to your installed MAVC-NG and never touches its settings.
+
+```
+tools\Dev.ps1
+```
+
+**3. Check it, then push.**
+
+```
+tools\Check.ps1 -Fix
+git push -u origin feat/short-name
+```
+
+**4. Open a pull request** on GitHub and fill in the template. It needs one approval from someone else and a green CI run.
+
+Before changing the app, read [docs/patterns.md](docs/patterns.md): how it is built, its shared controls and its rules.
+
+## Releasing (maintainers)
+
+After the pull requests for a release are merged:
+
+```
+git switch main
 git pull
 git tag v2026.1220.0
 git push origin v2026.1220.0
 ```
 
-The release workflow (`.github/workflows/release.yml`) then builds the zip with that version, publishes the GitHub release with generated notes, and attaches `MAVC-NG-win-x64.zip` and its `.sha256` file. Installed copies find it through **Settings > General > Updates**, which downloads it, checks the checksum, and swaps the files. Releases are named by date: `v<year>.<month and day>.<number that day>`, so `v2026.1220.0` is the first release of 20 December 2026 and `v2026.1220.1` a second one the same day. A new date is a bigger step than the number after it, so a release with new features can simply wait for its own date. The tag must have exactly three numbers, each below 65535 (Windows limits a version part to that, so the date is written as year and MMDD, not as one long number), and it must be newer than the version in the app, or nobody is offered it. The first release was `v2.0.0`; every date-named one is newer than it. There are no long-lived `develop` or release branches.
+The tag is `v<year>.<MMDD>.<number that day>`. GitHub builds the zip and publishes the release; installed copies then show an update button under **Settings > General > Updates**.
 
-## Running it locally
+---
 
-Run a development copy next to the installed MAVC-NG, so you always keep a working one:
+# Advanced
 
-```
-powershell -ExecutionPolicy Bypass -File tools\Dev.ps1
-```
+## Branches and merging
 
-The dev copy has its own settings (`Documents\MAVC-NG\config-dev.json`, next to the real `config.json`), its own tray icon and a window title ending in "(dev)", and it never changes the Windows autostart entry. The first start copies your real settings into it (your real file is only read). Add `-CopyConfig` to replace the dev settings with a fresh copy later. Your installed copy keeps running and keeps its settings.
+- `main` is always working and nobody pushes to it directly. Every change is a pull request.
+- Branch from the latest `main`, never from another unmerged branch. Keep branches short-lived. Rebase on `main` instead of merging `main` into your branch.
+- Maintainers merge with a merge commit, so every commit of your branch stays in the history of `main` and the branch shows up as a side line. That keeps the history detailed, which helps when someone later looks for why a line changed. It only works if the commits are good: small, one change each, named for what they change ("Show a dot on the pin that is being turned"), not "wip" or "fix typo". Tidy messy commits before you open the pull request. `git log --first-parent --oneline main` shows one line per pull request. The branch is deleted after the merge.
+- A change to how something looks needs a screenshot in the pull request.
 
-The one shared thing is the knob box's COM port: only one copy can read it, and the one that opened it first wins. To test with the box, close the installed copy first (tray icon > Exit). Without a box, both can run together.
-
-Before you push, run `tools\Check.ps1 -Fix`. To try the real installed experience (the update flow, autostart, the Start Menu entry), `tools\Package.ps1 -Install` replaces your installed copy with your build; install the last release again from its zip when you are done.
-
-## Commits and pull requests
+## Commits
 
 - Write the title in the present tense and say what it does: "Add pin choice to the Hardware page".
 - Explain why in the description when it is not obvious.
 - Use your GitHub no-reply address for commits if you do not want your email in the public history.
+
+## The dev copy
+
+`tools\Dev.ps1` builds and starts a development copy. It has its own settings in `Documents\MAVC-NG\config-dev.json`, next to the real `config.json`, its own tray icon and a window title ending in "(dev)". It never changes the Windows autostart entry and never checks for updates.
+
+- The first start copies your real settings into it. Your real file is only read. `tools\Dev.ps1 -CopyConfig` replaces the dev settings with a fresh copy.
+- The knob box's COM port can be used by one copy at a time, and the one that opened it first wins. To test with the box, close the installed copy first (tray icon > Exit). Without the box, both can run together.
+- To try the real installed experience (the update flow, autostart, the Start Menu entry), `tools\Package.ps1 -Install` replaces your installed copy with your build. Install the last release again from its zip when you are done.
+- If PowerShell refuses to run a script, use `powershell -ExecutionPolicy Bypass -File tools\Dev.ps1` (the same for `Check.ps1`).
+
+## What the check does
+
+`tools\Check.ps1 -Fix` formats the files, builds and runs every test. CI runs the same script, plus the firmware's native tests. A pull request cannot be merged until both are green.
+
+## Releases in detail
+
+- The release workflow (`.github/workflows/release.yml`) builds the zip with the version from the tag, publishes the GitHub release with generated notes, and attaches `MAVC-NG-win-x64.zip` and its `.sha256` file.
+- Installed copies download it, check the checksum and swap the files. The update button is how everyone gets new versions.
+- Releases are named by date: `v2026.1220.0` is the first release of 20 December 2026, and `v2026.1220.1` a second one the same day. A release with new features can simply wait for its own date.
+- The tag has exactly three numbers, each below 65535 (Windows limits a version part to that, so the date is written as year and MMDD, not as one long number). It must be newer than the version in the app, or nobody is offered it. The first release was `v2.0.0`; every date-named one is newer than it.
+- There are no long-lived `develop` or release branches.
 
 ## Rules that are easy to miss
 
