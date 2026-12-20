@@ -10,7 +10,7 @@ Thanks for helping with MAVC-NG. Read [docs/patterns.md](docs/patterns.md) befor
 2. Keep the branch small and short-lived: one change, merged within days. Rebase on `main` instead of merging `main` into your branch.
 3. Run `powershell -ExecutionPolicy Bypass -File tools\Check.ps1 -Fix` before you push. It formats the files, builds and runs every test. CI runs the same script, and the firmware's native tests.
 4. Open a pull request. Fill in the template. A change to how something looks needs a screenshot.
-5. One approval from someone else, and a green CI run, are needed to merge. Maintainers squash-merge, so `main` has one readable commit per change. The branch is deleted afterwards.
+5. One approval from someone else, and a green CI run, are needed to merge. Maintainers merge with a merge commit, so every commit of your branch stays in the history of `main`, and the branch shows up as a side line. That makes the history detailed, which helps when someone later looks for why a line changed. It only works if the commits are good: small, one change each, and named for what they change ("Show a dot on the pin that is being turned"), not "wip" or "fix typo". Tidy messy commits into meaningful ones before you open the PR. `git log --first-parent --oneline main` shows one line per pull request. The branch is deleted afterwards.
 
 Releases are tags on `main`. A maintainer publishes one like this, after the pull requests for it are merged:
 
