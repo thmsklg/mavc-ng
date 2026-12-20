@@ -35,13 +35,4 @@ The boot pins 0, 2, 5, 12 and 15 are not offered: a knob wired to one of them ca
 - Outer pin 2 → GND
 - Wiper → the GPIO from the table above
 
-## Protocol
-
-Frames are ASCII and end with `#`. The box sends `A,57#` (knob A at 57%). The app asks `?#`; the box answers `V,2#` (protocol
-version) and `W,36,39,34,35,32#` (the pin of each knob, in knob order). The app sets the pins by sending the same `W` frame; the
-box checks it (allowed pins, none twice), stores it in flash and answers with the map it now uses, which is the old one when the
-list was refused.
-
-While the pin list is open in the app, it sends `S,1#` every second. The box then sends `R,36:54,39:0,...#` about ten times a second:
-the live position (percent) of every pin in the table above. The app lights up the pin that jumps, so you can turn a knob and see
-which pin it is wired to. The box stops by itself three seconds after the last `S,1#`; `S,0#` stops it at once.
+The wire format, including how the app sets the pins and reads the live pin positions, is in [protocol.md](protocol.md).

@@ -11,8 +11,8 @@ namespace MavcNg.Tests.App;
 /// </summary>
 public class StartupTests
 {
-    /// <summary>Generous for a debug build on a cold start; a healthy start is well under two seconds.</summary>
-    private static readonly TimeSpan Budget = TimeSpan.FromSeconds(4);
+    /// <summary>Generous for a debug build on a cold start; a healthy start is well under two seconds. A shared CI machine gets more room.</summary>
+    private static readonly TimeSpan Budget = TimeSpan.FromSeconds(Environment.GetEnvironmentVariable("CI") == "true" ? 20 : 4);
 
     private static string AppExe()
     {

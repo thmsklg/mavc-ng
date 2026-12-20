@@ -1,0 +1,33 @@
+# Contributing
+
+Thanks for helping with MAVC-NG. Read [docs/patterns.md](docs/patterns.md) before changing the app: it describes how the app is built, its shared controls and its rules.
+
+## Branches
+
+`main` is always working, and nobody pushes to it directly. Every change goes through a pull request:
+
+1. Branch from the latest `main`. Name the branch `type/short-name`: `feat/knob-pins`, `fix/overlay-clipping`, `docs/wiring`, `chore/ci`.
+2. Keep the branch small and short-lived: one change, merged within days. Rebase on `main` instead of merging `main` into your branch.
+3. Run `powershell -ExecutionPolicy Bypass -File tools\Check.ps1 -Fix` before you push. It formats the files, builds and runs every test. CI runs the same script, and the firmware's native tests.
+4. Open a pull request. Fill in the template. A change to how something looks needs a screenshot.
+5. One approval from someone else, and a green CI run, are needed to merge. Maintainers squash-merge, so `main` has one readable commit per change. The branch is deleted afterwards.
+
+Releases are tags on `main` (`v0.x.y`) with the zip from `tools\Package.ps1` attached to a GitHub release. There are no long-lived `develop` or release branches.
+
+## Commits and pull requests
+
+- Write the title in the present tense and say what it does: "Add pin choice to the Hardware page".
+- Explain why in the description when it is not obvious.
+- Use your GitHub no-reply address for commits if you do not want your email in the public history.
+
+## Rules that are easy to miss
+
+- **Old settings keep working.** `config.json` files from earlier versions must load. A new setting needs a default, and a test that an old file still loads.
+- **Hardware changes travel together.** A change to the wire format means: update [docs/protocol.md](docs/protocol.md), raise the protocol version, rebuild the firmware image with `tools\Build-Firmware.ps1`, and keep the app working with the older firmware (it shows what it cannot do instead of failing).
+- **UI follows the house style.** Do not invent colours, sizes or components. The shared theme files are copies; change the style at its source first, then copy it over.
+- **The overlay is fragile.** After touching it, run `MavcNg.exe --overlay-test <folder>` and look at the screenshots.
+- **Plain words.** British spelling, short labels, hints as full sentences ending with a full stop.
+
+## Reporting a problem
+
+Open an issue with what you did, what you expected, and what happened. For problems with the knob box, say which board you use and which firmware version the app shows under Settings > Hardware. The log is at `%LOCALAPPDATA%\MAVC-NG\mixer.log`.
