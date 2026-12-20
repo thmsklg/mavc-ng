@@ -156,6 +156,9 @@ public sealed class AppConfig
     /// <summary>Shows the knob level on screen for a moment after each change.</summary>
     public bool ShowOverlay { get; set; } = true;
 
+    /// <summary>Whether MAVC-NG looks for a newer release on GitHub when it starts. Nothing is installed without a click.</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
     /// <summary>Legacy overlay corner: "TopLeft", "TopRight", "BottomLeft" or "BottomRight". Read once into OverlayX and OverlayY.</summary>
     public string OverlayCorner { get; set; } = "BottomRight";
 

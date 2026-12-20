@@ -23,6 +23,12 @@ public partial class App : System.Windows.Application
     /// <summary>True only when the user chose Exit from the tray, so closing the window does not quit the app.</summary>
     public static bool IsExiting { get; private set; }
 
+    /// <summary>True in a test run (the startup check or the overlay test): nothing then talks to the internet.</summary>
+    public static bool IsTestRun { get; private set; }
+
+    /// <summary>Quits the program for good, as the tray menu's Exit does. The updater uses it before it swaps the files.</summary>
+    public static void ExitForUpdate() => (Current as App)?.ExitApp();
+
     /// <summary>The chosen mode (follow Windows, dark or light) and accent.</summary>
     public static ThemePalettes.Mode CurrentMode { get; private set; } = ThemePalettes.FollowSystem;
 
@@ -52,6 +58,7 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        IsTestRun = e.Args.Contains("--startup-check") || e.Args.Contains("--overlay-test");
         if (e.Args.Length >= 2 && e.Args[0] == "--overlay-test")
         {
             base.OnStartup(e);

@@ -103,6 +103,78 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _serial.Start();
     }
 
+    // ---------------------------------------------------------------- updates
+
+    private bool _checkUpdates = true;
+    private ReleaseInfo? _release;
+    private bool _updateAvailable;
+    private bool _updateBusy;
+    private string _updateStatus = "";
+
+    /// <summary>Look for a newer release when MAVC-NG starts (a setting; nothing is installed without a click).</summary>
+    public bool CheckForUpdates { get => _checkUpdates; set { if (value == _checkUpdates) return; _checkUpdates = value; Changed(nameof(CheckForUpdates)); MarkDirty(); } }
+
+    /// <summary>What the last check found, or what the download is doing.</summary>
+    public string UpdateStatus { get => _updateStatus; private set => SetField(ref _updateStatus, value, nameof(UpdateStatus)); }
+
+    /// <summary>True when GitHub has a newer release. Shows the dot on the Settings button and the install buttons.</summary>
+    public bool UpdateAvailable { get => _updateAvailable; private set => SetField(ref _updateAvailable, value, nameof(UpdateAvailable)); }
+
+    public bool UpdateBusy { get => _updateBusy; private set => SetField(ref _updateBusy, value, nameof(UpdateBusy), nameof(UpdateIdle)); }
+
+    public bool UpdateIdle => !_updateBusy;
+
+    /// <summary>The page of the newer release, for "What's new".</summary>
+    public string? ReleasePage => _release?.PageUrl;
+
+    private static Version RunningVersion => typeof(MainViewModel).Assembly.GetName().Version ?? new Version(0, 0);
+
+    /// <summary>Asks GitHub for the latest release. A quiet check (at start) says nothing unless there is an update.</summary>
+    public async Task CheckForUpdatesAsync(bool quiet)
+    {
+        if (UpdateBusy) return;
+        UpdateBusy = true;
+        if (!quiet) UpdateStatus = "Checking…";
+        try
+        {
+            UpdateResult result = await UpdateChecker.CheckAsync(RunningVersion);
+            _release = result.Release;
+            UpdateAvailable = result.Available;
+            Changed(nameof(ReleasePage));
+            if (!quiet || result.Available) UpdateStatus = result.Message;
+        }
+        finally
+        {
+            UpdateBusy = false;
+        }
+    }
+
+    /// <summary>Downloads the newer release, checks it, then closes MAVC-NG; a script swaps the files and starts the new version.</summary>
+    public async Task InstallUpdateAsync()
+    {
+        if (_release is null || UpdateBusy) return;
+        if (Dirty) { UpdateStatus = "Save or discard your changes first, then install the update."; return; }
+        if (!UpdateInstaller.CanInstallHere(out string reason)) { UpdateStatus = reason; return; }
+        UpdateBusy = true;
+        UpdateStatus = "Downloading…";
+        try
+        {
+            var progress = new Progress<int>(percent => UpdateStatus = $"Downloading… {percent}%");
+            string files = await UpdateInstaller.DownloadAsync(_release, RunningVersion, progress, CancellationToken.None);
+            UpdateStatus = "Installing and restarting…";
+            UpdateInstaller.StartSwap(files);
+            App.ExitForUpdate();
+        }
+        catch (UpdateException ex)
+        {
+            UpdateStatus = ex.Message;
+        }
+        finally
+        {
+            UpdateBusy = false;
+        }
+    }
+
     // ---------------------------------------------------------------- knob pins
 
     private readonly Dictionary<int, int> _pinReadings = new();
@@ -472,6 +544,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _connIndicator = _config.ConnectionIndicator;
         _ovOpacity = _config.OverlayOpacity;
         ReadOverlayLook();
+        _checkUpdates = _config.CheckForUpdates;
 
         Targets.Add(KnobTarget.None);
         Targets.Add(KnobTarget.Master);
@@ -1711,6 +1784,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.ConnectionIndicator = _connIndicator;
         _config.OverlayOpacity = _ovOpacity;
         _config.OverlayIndex = _ovIndex;
+        _config.CheckForUpdates = _checkUpdates;
         _config.OverlayTextColor = _ovTextColor;
         _config.OverlayBackgroundColor = _ovBackColor;
         _config.OverlayBarColor = _ovBarColor;
@@ -1760,7 +1834,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovOpacity = _config.OverlayOpacity;
         Changed(nameof(OverlayOpacity));
         ReadOverlayLook();
-        Changed(nameof(OverlayIndex), nameof(OverlayTextColor), nameof(OverlayBackgroundColor), nameof(OverlayBarColor), nameof(OverlayHalo), nameof(OverlayHaloOn), nameof(OverlayHaloSize), nameof(OverlayHaloColor));
+        _checkUpdates = _config.CheckForUpdates;
+        Changed(nameof(CheckForUpdates), nameof(OverlayIndex), nameof(OverlayTextColor), nameof(OverlayBackgroundColor), nameof(OverlayBarColor), nameof(OverlayHalo), nameof(OverlayHaloOn), nameof(OverlayHaloSize), nameof(OverlayHaloColor));
         Changed(nameof(OverlayNeedle));
         Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(OverlayShowAll), nameof(RowsLayout), nameof(SidebarExpanded));
         Changed(nameof(OverlayBackground));

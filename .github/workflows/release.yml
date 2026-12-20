@@ -1,0 +1,40 @@
+name: Release
+
+# Publishes a release when a version tag is pushed:  git tag v2.1.0  and  git push origin v2.1.0
+# The in-app updater downloads the zip and checks it against the .sha256 file published beside it.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Version from the tag
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "The tag must look like v2.1.0 (got $tag)"; exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Package
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File tools\Package.ps1 -Version $env:VERSION
+      - name: Publish the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/MAVC-NG-win-x64.zip dist/MAVC-NG-win-x64.zip.sha256 \
+            --title "MAVC-NG $VERSION" --generate-notes --verify-tag

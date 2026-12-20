@@ -12,7 +12,16 @@ Thanks for helping with MAVC-NG. Read [docs/patterns.md](docs/patterns.md) befor
 4. Open a pull request. Fill in the template. A change to how something looks needs a screenshot.
 5. One approval from someone else, and a green CI run, are needed to merge. Maintainers squash-merge, so `main` has one readable commit per change. The branch is deleted afterwards.
 
-Releases are tags on `main` (`v0.x.y`) with the zip from `tools\Package.ps1` attached to a GitHub release. There are no long-lived `develop` or release branches.
+Releases are tags on `main`. A maintainer publishes one like this, after the pull requests for it are merged:
+
+```
+git checkout main
+git pull
+git tag v2.1.0
+git push origin v2.1.0
+```
+
+The release workflow (`.github/workflows/release.yml`) then builds the zip with that version, publishes the GitHub release with generated notes, and attaches `MAVC-NG-win-x64.zip` and its `.sha256` file. Installed copies find it through **Settings > General > Updates**, which downloads it, checks the checksum, and swaps the files. The tag must be `v<major>.<minor>.<patch>`; it must be newer than the version in the app, or nobody is offered it. There are no long-lived `develop` or release branches.
 
 ## Commits and pull requests
 
