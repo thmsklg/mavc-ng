@@ -10,6 +10,7 @@
 #include "knob_filter.h"
 #include "pin_config.h"
 #include "protocol.h"
+#include "scan_window.h"
 #include "temporal_lock.h"
 
 // Which pin each knob is on. Chosen in the app, kept in flash, and the defaults until then (see pin_config.h).
@@ -49,8 +50,9 @@ void loadPins() {
 }
 
 /// While the app's pin list is open, it asks ("S,1#", again every second) for a live reading of every pin, so you can
-/// turn a knob and see which pin it is on. The board stops by itself a few seconds after the last request.
-uint32_t scanUntilMs = 0;
+/// turn a knob and see which pin it is on. See scan_window.h: it stops by itself a few seconds after the last request, and
+/// never runs longer than a minute at a time.
+ScanWindow scan;
 uint32_t lastScanMs = 0;
 
 /// Sends the live reading of every allowed pin ("R,36:54,39:0,...#").
@@ -112,7 +114,10 @@ void loop() {
             command[commandLength] = '\0';
             if (commandLength > 2 && command[0] == protocol::PINS_FRAME && command[1] == protocol::SEPARATOR) setPins(command + 2);
             else if (commandLength == 3 && command[0] == protocol::SCAN_FRAME && command[1] == protocol::SEPARATOR)
-                scanUntilMs = command[2] == '1' ? millis() + 3000 : 0;
+            {
+                if (command[2] == '1') scan.request(millis());
+                else scan.stop();
+            }
             commandLength = 0;
         } else if (commandLength < static_cast<int>(sizeof(command)) - 1) {
             command[commandLength++] = c;
@@ -143,7 +148,7 @@ void loop() {
         lastSendMs = now;
     }
 
-    if (scanUntilMs != 0 && static_cast<int32_t>(scanUntilMs - now) > 0 && now - lastScanMs >= 100) {
+    if (scan.active(now) && now - lastScanMs >= 100) {
         lastScanMs = now;
         sendReadings();
     }
