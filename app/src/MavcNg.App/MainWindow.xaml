@@ -847,19 +847,19 @@
                                                                  ToolTip="The name of this preset" />
                                                     </DockPanel>
 
-                                                    <TextBlock Text="LEVEL" Style="{StaticResource SectionLabel}" />
+                                                    <local:SectionHeader Title="LEVEL" />
                                                     <local:ValueSlider Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="%"
                                                                        Value="{Binding Percent, Mode=TwoWay}" HorizontalAlignment="Left" />
                                                     <TextBlock Style="{StaticResource Hint}"
                                                                Text="Its knobs are turned to this level, and its other targets are set to it." />
-                                                    <TextBlock Text="HOTKEY" Style="{StaticResource SectionLabel}" />
+                                                    <local:SectionHeader Title="HOTKEY" />
                                                     <TextBox Text="{Binding HotkeyText, Mode=OneWay}" IsReadOnly="True" Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource CapWidth}, ConverterParameter=260}" HorizontalAlignment="Left"
                                                              PreviewKeyDown="Hotkey_PreviewKeyDown" Cursor="Hand"
                                                              ToolTip="Click, then press the key combination. Escape clears it." />
                                                     <TextBlock Style="{StaticResource Hint}"
                                                                Text="Press it once to switch the preset on, and again to put everything back where it was. Works while MAVC-NG is in the background. Use a combination no program needs, such as Ctrl+Alt+Shift+E." />
 
-                                                    <TextBlock Text="KNOBS AND TARGETS" Style="{StaticResource SectionLabel}" />
+                                                    <local:SectionHeader Title="KNOBS AND TARGETS" />
                                                     <local:TargetButton Content="+  Choose knobs or targets" Style="{StaticResource ButtonBase}" HorizontalAlignment="Left" Padding="12,0"
                                                                         ToolTip="A knob is turned as if by hand, so everything on it follows. A target on its own is set directly." />
                                                     <!-- The chosen knobs and targets are the content, so normal-size text, not a hint -->
@@ -942,11 +942,10 @@
                             <StackPanel x:Name="PageGeneral">
                                 <TextBlock Text="General" Style="{StaticResource PageTitle}" />
 
-                                <TextBlock Text="STARTUP" Style="{StaticResource SectionLabel}" />
+                                <local:SectionHeader Title="STARTUP" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Start MAVC-NG when Windows starts" IsChecked="{Binding StartWithWindows}" HorizontalAlignment="Left" />
 
-                                <TextBlock Text="UPDATES" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="MAVC-NG can look for a new version on GitHub when it starts. It never installs anything without your click." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="UPDATES" Info="MAVC-NG can look for a new version on GitHub when it starts. It never installs anything without your click." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Check for updates when MAVC-NG starts" IsChecked="{Binding CheckForUpdates}" HorizontalAlignment="Left" />
                                 <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
                                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
@@ -968,9 +967,9 @@
                                     </StackPanel>
                                 </StackPanel>
 
-                                <TextBlock Text="LANGUAGE" Style="{StaticResource SectionLabel}" />
+                                                                <local:SectionHeader Title="LANGUAGE" />
                                 <TextBlock Text="English. More languages will be added later." Style="{StaticResource Hint}" />
-                                <TextBlock Text="ABOUT" Style="{StaticResource SectionLabel}" />
+                                <local:SectionHeader Title="ABOUT" />
                                 <TextBlock Text="{Binding VersionText}" Style="{StaticResource Hint}" />
                                 <TextBlock Style="{StaticResource Hint}">
                                     <Run Text="MAVC-NG is the next generation of MAVC:" />
@@ -983,21 +982,19 @@
                             <StackPanel x:Name="PageAppearance" Visibility="Collapsed">
                                 <TextBlock Text="Appearance" Style="{StaticResource PageTitle}" />
 
-                                <TextBlock Text="THEME" Style="{StaticResource SectionLabel}" />
+                                <local:SectionHeader Title="THEME" />
                                 <TextBlock Text="Follow Windows, or always use the dark or the light theme." Style="{StaticResource Hint}" />
                                 <local:ChoiceButton ItemsSource="{Binding ModeOptions}" DisplayMemberPath="DisplayName" MaxWidth="320" HorizontalAlignment="Left"
                                                     Style="{StaticResource ButtonBase}" MinWidth="0"
                                                     SelectedItem="{Binding SelectedMode, Mode=TwoWay}" ToolTip="System, or always dark or light" />
 
-                                <TextBlock Text="FONT" Style="{StaticResource SectionLabel}" />
+                                <local:SectionHeader Title="FONT" />
                                 <TextBlock Text="The font of all text. Symbol and icon fonts are not listed." Style="{StaticResource Hint}" />
                                 <Button Content="{Binding FontLabel}" MaxWidth="320" HorizontalAlignment="Left" Click="FontPicker_Click" ToolTip="Choose the font of all text" />
 
-                                <TextBlock Text="WINDOW SIZE" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="Makes everything in the window bigger or smaller. 100 is the normal size." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="WINDOW SIZE" Info="Makes everything in the window bigger or smaller. 100 is the normal size." />
                                 <local:ValueSlider Minimum="75" Maximum="150" TickFrequency="5" Decimals="0" Unit="%" Value="{Binding UiScale, Mode=TwoWay}" HorizontalAlignment="Left" />
-                                <TextBlock Text="ACCENT" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="The one colour used for numbers, sliders, switches and highlights. Windows uses your Windows accent colour for all of them; the others use their own colour for all of them." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="ACCENT" Info="The one colour used for numbers, sliders, switches and highlights. Windows uses your Windows accent colour for all of them; the others use their own colour for all of them." />
                                 <local:ChoiceButton ItemsSource="{Binding AccentOptions}" DisplayMemberPath="DisplayName" MaxWidth="320" HorizontalAlignment="Left"
                                                     Style="{StaticResource ButtonBase}" MinWidth="0"
                                                     SelectedItem="{Binding SelectedAccent, Mode=TwoWay}"
@@ -1016,8 +1013,7 @@
                                     </StackPanel.Style>
                                     <local:ColorField Hex="{Binding CustomAccentHex, Mode=TwoWay}" />
                                 </StackPanel>
-                                <TextBlock Text="CONNECTION INDICATOR" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="How the knob box's connection shows in the sidebar. Hover over it, or expand the sidebar, to read it." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="CONNECTION INDICATOR" Info="How the knob box's connection shows in the sidebar. Hover over it, or expand the sidebar, to read it." />
                                 <local:ChoiceButton ItemsSource="{Binding ConnectionIndicators}" SelectedValue="{Binding ConnectionIndicator, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label"                                                    MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
                             </StackPanel>
 
@@ -1025,28 +1021,25 @@
                             <StackPanel x:Name="PageOverlay" Visibility="Collapsed">
                                 <TextBlock Text="Overlay" Style="{StaticResource PageTitle}" />
 
-                                <TextBlock Text="SHOWING" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="Turn the overlay on or off. Clickable lets a click on it open MAVC-NG." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="SHOWING" Info="Turn the overlay on or off. Clickable lets a click on it open MAVC-NG." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Show the overlay when a knob moves" IsChecked="{Binding ShowOverlay}" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Clickable (a click opens the window)" IsChecked="{Binding OverlayClickable}"
                                               ToolTip="Off: clicks go through the overlay to what is underneath. On: a click opens MAVC-NG." Margin="0,8,0,0" HorizontalAlignment="Left" />
-                                <TextBlock Text="TIMING" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="How long the overlay stays on screen after the last knob movement." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="TIMING" Info="How long the overlay stays on screen after the last knob movement." />
                                 <local:ValueSlider Minimum="0.5" Maximum="5" TickFrequency="0.5" Decimals="1" Unit="s" Value="{Binding OverlayHideSeconds, Mode=TwoWay}" HorizontalAlignment="Left" />
 
-                                <TextBlock Text="LAYOUT" Style="{StaticResource SectionLabel}" />
+                                <local:SectionHeader Title="LAYOUT" />
                                 <TextBlock Text="How the overlay draws a knob." Style="{StaticResource Hint}" />
                                 <local:ChoiceButton ItemsSource="{Binding OverlayStyles}" SelectedValue="{Binding OverlayStyle, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Show all knobs (the one you turn is highlighted)" IsChecked="{Binding OverlayShowAll}" Margin="0,8,0,0" HorizontalAlignment="Left" />
-                                <TextBlock Text="SHOWS" Style="{StaticResource SectionLabel}" />
+                                <local:SectionHeader Title="SHOWS" />
                                 <TextBlock Text="Choose what the overlay draws." Style="{StaticResource Hint}" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Needle" IsChecked="{Binding OverlayNeedle}" Margin="0,0,0,0" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Percentage" IsChecked="{Binding OverlayNumber}" Margin="0,8,0,0" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Knob name (which knob moved)" IsChecked="{Binding OverlayName}" Margin="0,8,0,0" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Knob number" IsChecked="{Binding OverlayIndex}" Margin="0,8,0,0" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="White position dot on the arc" IsChecked="{Binding OverlayIndicator}" Margin="0,8,0,0" HorizontalAlignment="Left" />
-                                <TextBlock Text="COLOURS" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="The colour of the text and of the level. The level follows your accent colour until you pick one." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="COLOURS" Info="The colour of the text and of the level. The level follows your accent colour until you pick one." />
                                 <Grid Margin="0,0,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="88" />
@@ -1063,8 +1056,7 @@
                                     <TextBlock Text="Level" VerticalAlignment="Center" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
                                     <local:ColorField Grid.Column="1" Hex="{Binding OverlayBarColor, Mode=TwoWay}" EmptyText="Accent" EmptyButton="Use accent" HorizontalAlignment="Left" />
                                 </Grid>
-                                <TextBlock Text="BACKGROUND" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="A solid card behind the overlay. 100% is fully solid, 0% is invisible." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="BACKGROUND" Info="A solid card behind the overlay. 100% is fully solid, 0% is invisible." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Dark background" IsChecked="{Binding OverlayBackground}" Margin="0,0,0,0" HorizontalAlignment="Left" />
                                 <StackPanel IsEnabled="{Binding OverlayBackground}">
                                 <Grid Margin="0,8,0,0">
@@ -1084,8 +1076,7 @@
                                     <local:ValueSlider Grid.Column="1" Minimum="0" Maximum="100" Decimals="0" Unit="%" Value="{Binding OverlayOpacityPercent, Mode=TwoWay}" HorizontalAlignment="Left" />
                                 </Grid>
                                 </StackPanel>
-                                <TextBlock Text="HALO" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="A soft glow around the text, or around the shapes too. It keeps the overlay readable when there is no background." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="HALO" Info="A soft glow around the text, or around the shapes too. It keeps the overlay readable when there is no background." />
                                 <local:ChoiceButton ItemsSource="{Binding OverlayHaloModes}" SelectedValue="{Binding OverlayHalo, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" ToolTip="Where the halo is drawn" />
                                 <StackPanel IsEnabled="{Binding OverlayHaloOn}">
                                 <Grid Margin="0,8,0,0">
@@ -1106,13 +1097,11 @@
                                 </Grid>
                                 </StackPanel>
 
-                                <TextBlock Text="OVERLAY SIZE" Style="{StaticResource SectionLabel}" />
+                                <local:SectionHeader Title="OVERLAY SIZE" />
                                 <TextBlock Text="How big the overlay is, in percent of its full size." Style="{StaticResource Hint}" />
                                 <local:ValueSlider Minimum="50" Maximum="200" TickFrequency="1" Decimals="0" Unit="%" Value="{Binding OverlayScale, Mode=TwoWay}" HorizontalAlignment="Left" />
 
-                                <TextBlock Text="POSITION" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="Pick a quick spot, or move it anywhere with X and Y: 0 is the left or top edge, 100 the right or bottom edge. It shows while you adjust."
-                                           Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="POSITION" Info="Pick a quick spot, or move it anywhere with X and Y: 0 is the left or top edge, 100 the right or bottom edge. It shows while you adjust." />
                                 <local:ChoiceButton ItemsSource="{Binding OverlayPositions}" SelectedValue="{Binding OverlayPosition, Mode=TwoWay}" SelectedValuePath="Name"
                                                     DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
                                 <Grid HorizontalAlignment="Left" Margin="0,8,0,0">
@@ -1140,9 +1129,7 @@
                             <StackPanel x:Name="PageApps" Visibility="Collapsed">
                                 <TextBlock Text="Apps" Style="{StaticResource PageTitle}" />
 
-                                <TextBlock Text="OTHER APPS BLACKLIST" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="The Other apps function never changes an app on this list. Those apps still appear in every target list, so you can still pick them on purpose."
-                                           Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="OTHER APPS BLACKLIST" Info="The Other apps function never changes an app on this list. Those apps still appear in every target list, so you can still pick them on purpose." />
                                 <ItemsControl ItemsSource="{Binding HiddenNames}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -1163,9 +1150,7 @@
                                         Background="Transparent" Foreground="{DynamicResource BrushMuted}" BorderThickness="1"
                                         Click="AddBlacklist_Click" ToolTip="Choose an app that Other apps should leave alone" />
 
-                                <TextBlock Text="ADD AN APP TO THE TARGET LISTS" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="Type its process name, for example Discord. Use this for apps that have not played sound yet."
-                                           Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="ADD AN APP TO THE TARGET LISTS" Info="Type its process name, for example Discord. Use this for apps that have not played sound yet." />
                                 <DockPanel Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource CapWidth}, ConverterParameter=420}" HorizontalAlignment="Left">
                                     <Button DockPanel.Dock="Right" Content="Add" Margin="10,0,0,0" Click="AddApp_Click" />
                                     <TextBox x:Name="NewAppBox" Tag="Process name, for example Discord" ToolTip="For example Discord, or Discord.exe" />
@@ -1176,13 +1161,10 @@
                             <StackPanel x:Name="PageHardware" Visibility="Collapsed">
                                 <TextBlock Text="Hardware" Style="{StaticResource PageTitle}" />
 
-                                <TextBlock Text="CALIBRATION" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="Makes the knobs reach exactly 0 and 100%. Open it, press Start, and turn each knob all the way down and up; it stops by itself."
-                                           Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="CALIBRATION" Info="Makes the knobs reach exactly 0 and 100%. Open it, press Start, and turn each knob all the way down and up; it stops by itself." />
                                 <Button Content="Calibrate knobs…" HorizontalAlignment="Left" Click="CalibrateFromSettings_Click" />
 
-                                <TextBlock Text="LIVE POSITIONS" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="Where each knob is right now, and the volume it sends to Windows." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="LIVE POSITIONS" Info="Where each knob is right now, and the volume it sends to Windows." />
                                 <ItemsControl ItemsSource="{Binding Knobs}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -1195,8 +1177,7 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
 
-                                <TextBlock Text="CONNECTION" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="The knob box connects over USB. Automatic finds it on any COM port; choose a port only if that fails." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="CONNECTION" Info="The knob box connects over USB. Automatic finds it on any COM port; choose a port only if that fails." />
                                 <TextBlock Text="{Binding ConnectionText}" FontWeight="SemiBold" FontSize="14" />
                                 <TextBlock Text="{Binding StatusText}" Style="{StaticResource Hint}" Margin="0,4,0,0" />
                                 <TextBlock Text="{Binding FirmwareText}" Style="{StaticResource Hint}" Margin="0" />
@@ -1204,14 +1185,12 @@
                                                     DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" Margin="0,8,0,0"
                                                     ToolTip="The COM port of the knob box" />
 
-                                <TextBlock Text="USB DRIVER" Style="{StaticResource SectionLabel}" />
+                                <local:SectionHeader Title="USB DRIVER" />
                                 <TextBlock Text="{Binding DriverText}" Style="{StaticResource Hint}" />
                                 <Button Content="{Binding DriverButtonText}" HorizontalAlignment="Left" Click="Driver_Click" IsEnabled="{Binding DeviceIdle}"
                                         ToolTip="Downloads the Silicon Labs driver from Windows Update and installs it. Windows asks for permission." />
 
-                                <TextBlock Text="FIRMWARE" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="Writes the MAVC-NG firmware to the knob box over USB, for a new board or to update one. It takes about half a minute. The first time, MAVC-NG downloads Espressif's esptool (about 65 MB)."
-                                           Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="FIRMWARE" Info="Writes the MAVC-NG firmware to the knob box over USB, for a new board or to update one. It takes about half a minute. The first time, MAVC-NG downloads Espressif's esptool (about 65 MB)." />
                                 <Button Content="Flash firmware…" HorizontalAlignment="Left" Click="Flash_Click" IsEnabled="{Binding DeviceIdle}" />
                                 <!-- Progress while writing: a plain bar, filled by scaling -->
                                 <Grid Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource CapWidth}, ConverterParameter=320}" Height="8" HorizontalAlignment="Left" Margin="0,8,0,0">
@@ -1233,8 +1212,7 @@
                                     </Border>
                                 </Grid>
                                 <TextBlock Text="{Binding DeviceStatus}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
-                                <TextBlock Text="REVERSE DIRECTION" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="Turn a knob's direction around, for example when it was mounted the other way round." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="REVERSE DIRECTION" Info="Turn a knob's direction around, for example when it was mounted the other way round." />
                                 <ItemsControl ItemsSource="{Binding Knobs}" Margin="0,-8,0,0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -1243,13 +1221,11 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <TextBlock Text="KNOB ORDER" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="Use this if the knob box numbers its knobs from the other side." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="KNOB ORDER" Info="Use this if the knob box numbers its knobs from the other side." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Number the knobs from the right"
                                               IsChecked="{Binding ReverseKnobOrder}" ToolTip="Knob 1 is on the right" HorizontalAlignment="Left" />
 
-                                <TextBlock Text="KNOB PINS" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="The pin on the knob box that each knob's middle wire (the wiper) is connected to. Change this when you built the box with another pin layout. It is stored in the knob box and applies at once. A pin can only be used once: choosing one that another knob has swaps the two. Not sure which pin is the right one? Open a list and turn the knob: a dot shows the pin it is wired to, with its position. The live readings need the current firmware: flash it once." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="KNOB PINS" Info="The pin on the knob box that each knob's middle wire (the wiper) is connected to. Change this when you built the box with another pin layout. It is stored in the knob box and applies at once. A pin can only be used once: choosing one that another knob has swaps the two. Not sure which pin is the right one? Open a list and turn the knob: a dot shows the pin it is wired to, with its position. The live readings need the current firmware: flash it once." />
                                 <TextBlock Text="{Binding PinsHint}" Margin="0,0,0,8">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
