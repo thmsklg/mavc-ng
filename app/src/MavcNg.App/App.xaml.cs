@@ -18,12 +18,30 @@ public partial class App : System.Windows.Application
     /// </summary>
     public static bool IsDev { get; private set; }
 
+    /// <summary>
+    /// The first time a development copy starts, it begins with a copy of the real settings, so it shows the same knobs and
+    /// targets. After that it keeps its own file. The real file is only read, never changed.
+    /// </summary>
+    internal static void SeedDevConfig()
+    {
+        try
+        {
+            if (System.IO.File.Exists(DevConfigPath) || !System.IO.File.Exists(MavcNg.Core.Config.AppConfig.DefaultPath)) return;
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(DevConfigPath)!);
+            System.IO.File.Copy(MavcNg.Core.Config.AppConfig.DefaultPath, DevConfigPath);
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            // Not fatal: the dev copy then starts with the defaults.
+        }
+    }
+
     private static string MutexName => IsDev ? MutexBase + "-dev" : MutexBase;
     private static string ShowEventName => IsDev ? ShowEventBase + "-dev" : ShowEventBase;
 
-    /// <summary>The settings file of a development copy: Documents\MAVC-NG-dev\config.json, apart from the real one.</summary>
+    /// <summary>The settings file of a development copy: config-dev.json, next to the real config.json in the same folder.</summary>
     public static string DevConfigPath => System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "MAVC-NG-dev", "config.json");
+        System.IO.Path.GetDirectoryName(MavcNg.Core.Config.AppConfig.DefaultPath)!, "config-dev.json");
     private EventWaitHandle? _showEvent;
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string RunValue = "MAVC-NG";
@@ -130,6 +148,7 @@ public partial class App : System.Windows.Application
         // --config <file> uses another config file, so development never touches the real settings.
         int configArg = Array.IndexOf(e.Args, "--config");
         string? configPath = configArg >= 0 && configArg + 1 < e.Args.Length ? e.Args[configArg + 1] : null;
+        if (configPath is null && IsDev) SeedDevConfig();
         _window = new MainWindow(configPath ?? (IsDev ? DevConfigPath : null));
         if (startupReport is not null)
         {
