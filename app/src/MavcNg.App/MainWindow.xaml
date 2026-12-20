@@ -977,11 +977,6 @@
                                     <Hyperlink NavigateUri="https://github.com/thmsklg/mavc-ng" RequestNavigate="Link_RequestNavigate"
                                                Foreground="{DynamicResource BrushAccent}">github.com/thmsklg/mavc-ng</Hyperlink>
                                 </TextBlock>
-                                <TextBlock Style="{StaticResource Hint}">
-                                    <Run Text="MAVC-NG is the next generation of MAVC:" />
-                                    <Hyperlink NavigateUri="https://github.com/DavidGitter/multi-app-volume-control" RequestNavigate="Link_RequestNavigate"
-                                               Foreground="{DynamicResource BrushAccent}">github.com/DavidGitter/multi-app-volume-control</Hyperlink>
-                                </TextBlock>
                             </StackPanel>
 
                             <!-- Appearance -->
