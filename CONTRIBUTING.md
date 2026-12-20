@@ -23,6 +23,20 @@ git push origin v2.1.0
 
 The release workflow (`.github/workflows/release.yml`) then builds the zip with that version, publishes the GitHub release with generated notes, and attaches `MAVC-NG-win-x64.zip` and its `.sha256` file. Installed copies find it through **Settings > General > Updates**, which downloads it, checks the checksum, and swaps the files. The tag must be `v<major>.<minor>.<patch>`; it must be newer than the version in the app, or nobody is offered it. There are no long-lived `develop` or release branches.
 
+## Running it locally
+
+Run a development copy next to the installed MAVC-NG, so you always keep a working one:
+
+```
+powershell -ExecutionPolicy Bypass -File tools\Dev.ps1
+```
+
+The dev copy has its own settings (`Documents\MAVC-NG-dev\config.json`), its own tray icon and a window title ending in "(dev)", and it never changes the Windows autostart entry. Add `-CopyConfig` once to start from a copy of your real settings. Your installed copy keeps running and keeps its settings.
+
+The one shared thing is the knob box's COM port: only one copy can read it, and the one that opened it first wins. To test with the box, close the installed copy first (tray icon > Exit). Without a box, both can run together.
+
+Before you push, run `tools\Check.ps1 -Fix`. To try the real installed experience (the update flow, autostart, the Start Menu entry), `tools\Package.ps1 -Install` replaces your installed copy with your build; install the last release again from its zip when you are done.
+
 ## Commits and pull requests
 
 - Write the title in the present tense and say what it does: "Add pin choice to the Hardware page".

@@ -8,8 +8,22 @@ namespace MavcNg.App;
 
 public partial class App : System.Windows.Application
 {
-    private const string MutexName = "MAVC-NG-SingleInstance";
-    private const string ShowEventName = "MAVC-NG-Show";
+    private const string MutexBase = "MAVC-NG-SingleInstance";
+    private const string ShowEventBase = "MAVC-NG-Show";
+
+    /// <summary>
+    /// True for a development copy: started with <c>--dev</c>, or run from a build folder of the project. It has its own
+    /// settings file, its own single-instance lock and its own tray icon, so it runs next to the installed MAVC-NG without
+    /// touching its settings, and it never changes the Windows autostart entry.
+    /// </summary>
+    public static bool IsDev { get; private set; }
+
+    private static string MutexName => IsDev ? MutexBase + "-dev" : MutexBase;
+    private static string ShowEventName => IsDev ? ShowEventBase + "-dev" : ShowEventBase;
+
+    /// <summary>The settings file of a development copy: Documents\MAVC-NG-dev\config.json, apart from the real one.</summary>
+    public static string DevConfigPath => System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "MAVC-NG-dev", "config.json");
     private EventWaitHandle? _showEvent;
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string RunValue = "MAVC-NG";
@@ -59,6 +73,9 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         IsTestRun = e.Args.Contains("--startup-check") || e.Args.Contains("--overlay-test");
+        string baseFolder = AppContext.BaseDirectory;
+        IsDev = e.Args.Contains("--dev")
+            || baseFolder.Contains(@"\bin\Debug\", StringComparison.OrdinalIgnoreCase) || baseFolder.Contains(@"\bin\Release\", StringComparison.OrdinalIgnoreCase);
         if (e.Args.Length >= 2 && e.Args[0] == "--overlay-test")
         {
             base.OnStartup(e);
@@ -113,7 +130,7 @@ public partial class App : System.Windows.Application
         // --config <file> uses another config file, so development never touches the real settings.
         int configArg = Array.IndexOf(e.Args, "--config");
         string? configPath = configArg >= 0 && configArg + 1 < e.Args.Length ? e.Args[configArg + 1] : null;
-        _window = new MainWindow(configPath);
+        _window = new MainWindow(configPath ?? (IsDev ? DevConfigPath : null));
         if (startupReport is not null)
         {
             _window.ContentRendered += (_, _) =>
@@ -196,7 +213,7 @@ public partial class App : System.Windows.Application
 
         _tray = new WinForms.NotifyIcon
         {
-            Text = "MAVC-NG",
+            Text = IsDev ? "MAVC-NG (dev)" : "MAVC-NG",
             Visible = true,
             ContextMenuStrip = menu,
         };
@@ -246,12 +263,14 @@ public partial class App : System.Windows.Application
 
     public static bool IsAutostartEnabled()
     {
+        if (IsDev) return false;   // a development copy never owns the autostart entry
         using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: false);
         return key?.GetValue(RunValue) is string;
     }
 
     public static void SetAutostart(bool enabled)
     {
+        if (IsDev) return;
         using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true) ?? Registry.CurrentUser.CreateSubKey(RunKey);
         if (enabled)
             key.SetValue(RunValue, $"\"{Environment.ProcessPath}\" --minimized");
