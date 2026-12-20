@@ -94,9 +94,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             DateTime now = DateTime.UtcNow;
             foreach ((int pin, int value) in readings)
             {
-                // A pin that jumps is the one a knob is being turned on; a floating pin only wanders a little.
-                if (_pinReadings.TryGetValue(pin, out int before) && Math.Abs(value - before) >= 8) _pinMoved[pin] = now;
                 _pinReadings[pin] = value;
+                // A pin is "moving" when its reading covered a real range in the last moment: a knob being turned on it
+                // sweeps through many percent, a floating pin only wanders by one or two.
+                if (!_pinHistory.TryGetValue(pin, out var history)) _pinHistory[pin] = history = new List<(DateTime, int)>();
+                history.Add((now, value));
+                history.RemoveAll(h => now - h.Item1 > PinMovingWindow);
+                if (history.Max(h => h.Item2) - history.Min(h => h.Item2) >= PinMovingRange) _pinMoved[pin] = now;
             }
             PinReadingsChanged?.Invoke();
         });
@@ -107,6 +111,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private readonly Dictionary<int, int> _pinReadings = new();
     private readonly Dictionary<int, DateTime> _pinMoved = new();
+    private readonly Dictionary<int, List<(DateTime At, int Value)>> _pinHistory = new();
+    private static readonly TimeSpan PinMovingWindow = TimeSpan.FromMilliseconds(1000);
+    private const int PinMovingRange = 6;
     private DispatcherTimer? _pinScanTimer;
 
     /// <summary>Raised when new live readings of the pins have arrived, so an open pin list can show them.</summary>
@@ -116,7 +123,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public string PinReadingText(int pin) => _pinReadings.TryGetValue(pin, out int value) ? $"{value}%" : "";
 
     /// <summary>True for a moment after the reading of a pin jumped, which means a knob is being turned on it.</summary>
-    public bool PinReadingMoving(int pin) => _pinMoved.TryGetValue(pin, out DateTime at) && DateTime.UtcNow - at < TimeSpan.FromMilliseconds(1200);
+    public bool PinReadingMoving(int pin) => _pinMoved.TryGetValue(pin, out DateTime at) && DateTime.UtcNow - at < TimeSpan.FromMilliseconds(900);
 
     /// <summary>The pin list opened: the knob box starts sending the live position of every pin. It is asked again every second.</summary>
     public void BeginPinScan()
@@ -124,6 +131,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         if (!PinsAvailable) return;
         _pinReadings.Clear();
         _pinMoved.Clear();
+        _pinHistory.Clear();
         _serial.ScanPins(true);
         _pinScanTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _pinScanTimer.Tick -= PinScanTick;

@@ -1210,7 +1210,7 @@
                                               IsChecked="{Binding ReverseKnobOrder}" ToolTip="Knob 1 is on the right" HorizontalAlignment="Left" />
 
                                 <TextBlock Text="KNOB PINS" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="The pin on the knob box that each knob's middle wire (the wiper) is connected to. Change this when you built the box with another pin layout. It is stored in the knob box and applies at once. A pin can only be used once: choosing one that another knob has swaps the two. Not sure which pin is the right one? Open a list and turn the knob: the pin it is wired to lights up and shows its position." Style="{StaticResource Hint}" />
+                                <TextBlock Text="The pin on the knob box that each knob's middle wire (the wiper) is connected to. Change this when you built the box with another pin layout. It is stored in the knob box and applies at once. A pin can only be used once: choosing one that another knob has swaps the two. Not sure which pin is the right one? Open a list and turn the knob: a dot shows the pin it is wired to, with its position. The live readings need the current firmware: flash it once." Style="{StaticResource Hint}" />
                                 <TextBlock Text="{Binding PinsHint}" Margin="0,0,0,8">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">

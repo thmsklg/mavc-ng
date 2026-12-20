@@ -177,15 +177,17 @@ public static class Dropdown
     }
 
     private static Action? _onClosed;
-    private static readonly List<(TextBlock Label, DropdownRow Row)> _live = new();
+    private static readonly List<(TextBlock Label, System.Windows.Shapes.Ellipse Dot, DropdownRow Row)> _live = new();
 
     /// <summary>Reads the detail text of every row again, in place: no row is rebuilt, so a click is never lost.</summary>
     public static void UpdateLive()
     {
-        foreach ((TextBlock label, DropdownRow row) in _live)
+        foreach ((TextBlock label, System.Windows.Shapes.Ellipse dot, DropdownRow row) in _live)
         {
+            bool hot = row.Hot?.Invoke() == true;
             label.Text = row.Detail?.Invoke() ?? "";
-            label.SetResourceReference(TextBlock.ForegroundProperty, row.Hot?.Invoke() == true ? "BrushAccentText" : "BrushMuted");
+            label.SetResourceReference(TextBlock.ForegroundProperty, hot ? "BrushAccentText" : "BrushMuted");
+            dot.Visibility = hot ? Visibility.Visible : Visibility.Hidden;   // hidden, not collapsed: the space stays, so nothing moves
         }
     }
 
@@ -219,10 +221,15 @@ public static class Dropdown
         }
         if (row.Detail is not null)
         {
+            // A dot at the far right marks the row where something is happening; the text sits left of it.
+            var dot = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Hidden };
+            dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "BrushAccent");
+            DockPanel.SetDock(dot, Dock.Right);
+            line.Children.Add(dot);
             var detail = new TextBlock { MinWidth = 36, Margin = new Thickness(20, 0, 0, 0), TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
             DockPanel.SetDock(detail, Dock.Right);
             line.Children.Add(detail);
-            _live.Add((detail, row));
+            _live.Add((detail, dot, row));
         }
         line.Children.Add(new TextBlock { Text = row.Text, VerticalAlignment = VerticalAlignment.Center });
 
