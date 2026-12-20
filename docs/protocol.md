@@ -30,11 +30,17 @@ the app ignores replies it does not know, so old and new tools can share the har
 | ------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `?#`               | `V,2#` then `W,36,39,34,35,32#`              | Who are you: protocol version, then the pin of each knob in knob order                                              |
 | `W,36,39,34#`      | `W,36,39,34#`                                | Set the pins. The box checks them, stores them in flash and answers with the map it uses (the old one when refused) |
-| `S,1#` (every 1 s) | `R,36:54,39:0,...#` about ten times a second | Live position (percent) of every allowed pin, for three seconds; `S,0#` stops it                                    |
+| `S,1#` (every 1 s) | `R,36:54,39:0,...#` about ten times a second | Scan mode: the live position (percent) of every allowed pin. `S,0#` stops it                                        |
 
 `?#` also makes the box send every knob's position again. `V`, `W`, `S` and `R` are not knob letters (`A` to `P`), so they never
 clash with knob frames. A pin list is refused when it is empty, has a pin that is not allowed or one twice, or is longer than 16.
 The allowed pins and the wiring are in [hardware.md](hardware.md).
+
+Scan mode is safe by design. It only runs while `S,1#` keeps arriving: the box stops by itself three seconds after the last
+one, so a closed app, a pulled cable or a crashed program cannot leave it streaming. One scan never runs longer than a minute,
+however many requests arrive; after that it stays off until the requests have paused for a moment. The app asks only while a
+pin list is open, stops with `S,0#` when it closes, and ends the scan itself after a minute. A frame is about 90 bytes, ten a
+second, which is under a tenth of the serial line; knob frames are sent as usual in between.
 
 Firmware older than version 2 answers `?#` with `V,1#` only; the app then shows that pins cannot be changed.
 

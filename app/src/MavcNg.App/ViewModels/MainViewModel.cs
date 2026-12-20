@@ -132,6 +132,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _pinReadings.Clear();
         _pinMoved.Clear();
         _pinHistory.Clear();
+        _pinScanSeconds = 0;
         _serial.ScanPins(true);
         _pinScanTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _pinScanTimer.Tick -= PinScanTick;
@@ -139,7 +140,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _pinScanTimer.Start();
     }
 
-    private void PinScanTick(object? sender, EventArgs e) => _serial.ScanPins(true);
+    private int _pinScanSeconds;
+
+    /// <summary>Once a second while a pin list is open: ask for readings again. It ends the scan after a minute, or when the box is gone.</summary>
+    private void PinScanTick(object? sender, EventArgs e)
+    {
+        if (!PinsAvailable || ++_pinScanSeconds > 60) { EndPinScan(); return; }
+        _serial.ScanPins(true);
+    }
 
     /// <summary>The pin list closed: the live readings stop.</summary>
     public void EndPinScan()
