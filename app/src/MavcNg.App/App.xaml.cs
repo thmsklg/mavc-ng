@@ -220,12 +220,18 @@ public partial class App : System.Windows.Application
 
     private void CreateTray()
     {
+        WinForms.ToolStripManager.Renderer = new TrayMenuRenderer();
         var menu = new WinForms.ContextMenuStrip();
+        TrayMenuRenderer.Style(menu);
         menu.Items.Add("Show", null, (_, _) => Dispatcher.Invoke(() => _window?.ShowFromTray()));
         // Presets: one tick per preset. A ticked preset's hotkey is active; an unticked one is kept but silent.
         var presetsMenu = new WinForms.ToolStripMenuItem("Presets");
         presetsMenu.DropDownOpening += (_, _) => RebuildPresetsMenu(presetsMenu);
         menu.Items.Add(presetsMenu);
+        // Microphones: one tick per microphone that is being played through the speakers, to test it. A click toggles it.
+        var micsMenu = new WinForms.ToolStripMenuItem("Microphones");
+        micsMenu.DropDownOpening += (_, _) => RebuildMicrophonesMenu(micsMenu);
+        menu.Items.Add(micsMenu);
 
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => Dispatcher.Invoke(ExitApp));
@@ -243,6 +249,7 @@ public partial class App : System.Windows.Application
     /// <summary>Fills the tray Presets submenu from the presets currently in the window.</summary>
     private void RebuildPresetsMenu(WinForms.ToolStripMenuItem item)
     {
+        TrayMenuRenderer.Style(item.DropDown);
         item.DropDownItems.Clear();
         var presets = _window?.Presets ?? Array.Empty<ViewModels.PresetViewModel>();
         if (presets.Count == 0)
@@ -256,6 +263,27 @@ public partial class App : System.Windows.Application
             entry.CheckedChanged += (_, _) => Dispatcher.Invoke(() => _window?.SetPresetEnabled(preset, entry.Checked));
             item.DropDownItems.Add(entry);
         }
+    }
+
+    /// <summary>Fills the tray Microphones submenu with every connected microphone; a tick means it is playing.</summary>
+    private void RebuildMicrophonesMenu(WinForms.ToolStripMenuItem item)
+    {
+        TrayMenuRenderer.Style(item.DropDown);
+        item.DropDownItems.Clear();
+        var mics = _window?.MicrophoneList() ?? Array.Empty<MavcNg.Audio.MicInfo>();
+        if (mics.Count == 0)
+        {
+            item.DropDownItems.Add(new WinForms.ToolStripMenuItem("No microphone is connected") { Enabled = false });
+            return;
+        }
+        foreach (MavcNg.Audio.MicInfo mic in mics)
+        {
+            var entry = new WinForms.ToolStripMenuItem(mic.Name) { Checked = _window!.MicrophoneIsListening(mic.Id) };
+            entry.Click += (_, _) => Dispatcher.Invoke(() => _window?.ToggleMicrophone(mic.Id));
+            item.DropDownItems.Add(entry);
+        }
+        item.DropDownItems.Add(new WinForms.ToolStripSeparator());
+        item.DropDownItems.Add(new WinForms.ToolStripMenuItem("Use headphones to avoid feedback") { Enabled = false });
     }
 
     private void ExitApp()

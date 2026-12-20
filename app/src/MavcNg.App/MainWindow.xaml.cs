@@ -205,6 +205,13 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>For the tray menu: every connected microphone, whether it is playing, and a toggle.</summary>
+    public IReadOnlyList<MavcNg.Audio.MicInfo> MicrophoneList() => _viewModel.Microphones();
+
+    public bool MicrophoneIsListening(string id) => _viewModel.MicIsListening(id);
+
+    public void ToggleMicrophone(string id) => _viewModel.ToggleMicListening(id);
+
     /// <summary>The microphone list: every connected microphone with its live loudness. A click plays that one through the speakers.</summary>
     private void Microphones_Click(object sender, RoutedEventArgs e)
     {
