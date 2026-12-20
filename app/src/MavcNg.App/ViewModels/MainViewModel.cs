@@ -90,13 +90,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             _pinsKnown = true;
             Changed(nameof(PinRows), nameof(PinsAvailable), nameof(PinsHint));
         });
-        _monitor.Level += level => Post(() => MicMonitorLevel = (int)Math.Round(level * 100));
+        _monitor.LevelsChanged += () => Post(() => MicLevelsChanged?.Invoke());
         _monitor.StoppedByItself += why => Post(() =>
         {
-            _micMonitoring = false;
-            _micMonitorMessage = why;
-            MicMonitorLevel = 0;
-            Changed(nameof(MicMonitoring), nameof(MicMonitorStatus));
+            StatusText = why;
+            RefreshMicListening();
+            MicLevelsChanged?.Invoke();
         });
         _serial.PinReadingsReceived += readings => Post(() =>
         {
@@ -917,53 +916,36 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         set { App.SetAutostart(value); Changed(nameof(StartWithWindows)); }
     }
 
-    private bool _micMonitoring;
-    private string _micMonitorMessage = "";
-    private int _micMonitorLevel;
+    private bool _micListening;
 
-    /// <summary>Listen to the microphone through the speakers, to test it. Applies at once, is never saved, and ends by itself.</summary>
-    public bool MicMonitoring
+    /// <summary>The loudness of a microphone changed; the open microphone list redraws its readings.</summary>
+    public event Action? MicLevelsChanged;
+
+    /// <summary>True while any microphone is being played through the speakers. Lights the sidebar's microphone button.</summary>
+    public bool MicListening { get => _micListening; private set => SetField(ref _micListening, value, nameof(MicListening)); }
+
+    /// <summary>Every connected microphone.</summary>
+    public IReadOnlyList<MicInfo> Microphones() => _monitor.List();
+
+    public bool MicIsListening(string id) => _monitor.IsListening(id);
+
+    public int MicLevel(string id) => _monitor.LevelPercent(id);
+
+    /// <summary>The microphone list opened: read every microphone's loudness, so you can see which one reacts.</summary>
+    public void MicTestOpened() => _monitor.Watch(true);
+
+    /// <summary>The list closed: stop reading the ones that are not being listened to.</summary>
+    public void MicTestClosed() => _monitor.Watch(false);
+
+    /// <summary>Plays a microphone through the speakers, or stops it. It is never saved and ends by itself after a minute.</summary>
+    public void ToggleMicListening(string id)
     {
-        get => _micMonitoring;
-        set
-        {
-            if (value == _micMonitoring) return;
-            if (value)
-            {
-                string? problem = _monitor.Start();
-                _micMonitorMessage = problem ?? "";
-                _micMonitoring = problem is null;
-                // A failed start must also put the switch back: WPF ignores a change raised while it is still setting the value.
-                if (problem is not null) { Post(() => Changed(nameof(MicMonitoring), nameof(MicMonitorStatus))); return; }
-            }
-            else
-            {
-                _monitor.Stop();
-                _micMonitoring = false;
-                _micMonitorMessage = "";
-                _micMonitorLevel = 0;
-            }
-            Changed(nameof(MicMonitoring), nameof(MicMonitorStatus));
-        }
+        string? problem = _monitor.Listen(id, !_monitor.IsListening(id));
+        if (problem is not null) StatusText = problem;
+        RefreshMicListening();
     }
 
-    /// <summary>How loud the microphone is right now, in percent, while listening.</summary>
-    public int MicMonitorLevel
-    {
-        get => _micMonitorLevel;
-        private set
-        {
-            if (value == _micMonitorLevel) return;
-            _micMonitorLevel = value;
-            Changed(nameof(MicMonitorStatus));
-        }
-    }
-
-    /// <summary>One line under the switch: what it uses, how loud it is, or why it stopped.</summary>
-    public string MicMonitorStatus =>
-        _micMonitorMessage.Length > 0 ? _micMonitorMessage
-        : _micMonitoring ? $"Listening to {_mixer.DefaultMicrophoneName() ?? "your microphone"}. Level {_micMonitorLevel}%."
-        : "Plays your default microphone through your speakers. Use headphones to avoid feedback.";
+    private void RefreshMicListening() => MicListening = _monitor.AnyListening;
 
     public string ConnectionIndicator { get => _connIndicator; set { if (value == _connIndicator) return; _connIndicator = value; Changed(nameof(ConnectionIndicator)); MarkDirty(); } }
 

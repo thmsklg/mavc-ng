@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
@@ -5,114 +6,287 @@ using NAudio.Wave.SampleProviders;
 
 namespace MavcNg.Audio;
 
+/// <summary>One microphone Windows knows about.</summary>
+public sealed record MicInfo(string Id, string Name);
+
 /// <summary>
-/// Plays the default communications microphone through the default speakers or headphones, so you can hear what others
-/// hear without opening the Windows sound settings. It is a test, not something to leave on: it switches itself off
-/// after <see cref="MaxSeconds"/>, when the microphone goes away, and when the app closes.
+/// Microphone test. While <see cref="Watch"/> is on (the app's microphone list is open) every connected microphone is
+/// opened just to read its loudness, so you can speak and see which one reacts. <see cref="Listen"/> additionally plays a
+/// microphone through the default speakers or headphones. Listening is a test, not something to leave on: each
+/// microphone switches itself off after <see cref="MaxSeconds"/>, when it goes away, and when the app closes.
 /// </summary>
 public sealed class MicMonitor : IDisposable
 {
-    /// <summary>How long it may run before it stops by itself.</summary>
+    /// <summary>How long a microphone may be listened to before it stops by itself.</summary>
     public const int MaxSeconds = 60;
 
+    private sealed class Channel(MicInfo info)
+    {
+        public MicInfo Info { get; } = info;
+        public WasapiCapture? Capture;
+        public WasapiOut? Output;
+        public BufferedWaveProvider? Buffer;
+        public Timer? Timer;
+        public bool Watching;
+        public bool Listening;
+        public int Bits;
+        public volatile bool Closing;
+        public LevelMeter Meter { get; } = new();
+    }
+
     private readonly object _gate = new();
+    private readonly Dictionary<string, Channel> _channels = new();
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private long _lastRaised;
     private MMDeviceEnumerator? _enumerator;
-    private WasapiCapture? _capture;
-    private WasapiOut? _output;
-    private BufferedWaveProvider? _buffer;
-    private Timer? _timer;
-    private int _bits;
-    private int _levelTick;
 
-    /// <summary>Whether it is playing now.</summary>
-    public bool Running { get; private set; }
+    /// <summary>The loudness of any microphone changed (about ten times a second). Raised on a background thread.</summary>
+    public event Action? LevelsChanged;
 
-    /// <summary>The microphone's loudness as 0..1, about ten times a second while running. Raised on a background thread.</summary>
-    public event Action<float>? Level;
-
-    /// <summary>It stopped by itself; the text says why ("It switched off after a minute").</summary>
+    /// <summary>A microphone stopped listening by itself; the text says why.</summary>
     public event Action<string>? StoppedByItself;
 
-    /// <summary>Starts playing. Returns null when it works, otherwise a sentence saying why it could not.</summary>
-    public string? Start()
+    private MMDeviceEnumerator Enumerator => _enumerator ??= new MMDeviceEnumerator();
+
+    /// <summary>Every microphone that is connected and switched on in Windows.</summary>
+    public IReadOnlyList<MicInfo> List()
+    {
+        var list = new List<MicInfo>();
+        try
+        {
+            lock (_gate)
+            {
+                foreach (MMDevice mic in Enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
+                    using (mic) list.Add(new MicInfo(mic.ID, mic.FriendlyName));
+            }
+        }
+        catch (COMException)
+        {
+        }
+        return list;
+    }
+
+    /// <summary>Whether a microphone is being played through the speakers right now.</summary>
+    public bool IsListening(string id)
+    {
+        lock (_gate) return _channels.TryGetValue(id, out Channel? c) && c.Listening;
+    }
+
+    /// <summary>True when at least one microphone is being listened to.</summary>
+    public bool AnyListening
+    {
+        get { lock (_gate) return _channels.Values.Any(c => c.Listening); }
+    }
+
+    /// <summary>The loudness of a microphone in percent, or 0 when it is not being read.</summary>
+    public int LevelPercent(string id)
+    {
+        lock (_gate) return _channels.TryGetValue(id, out Channel? c) ? c.Meter.Percent(_clock.ElapsedMilliseconds) : 0;
+    }
+
+    /// <summary>Starts or stops reading the loudness of every connected microphone. Listening ones keep running.</summary>
+    public void Watch(bool on)
     {
         lock (_gate)
         {
-            if (Running) return null;
-            try
+            if (on)
             {
-                _enumerator = new MMDeviceEnumerator();
-                using MMDevice mic = _enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
-                using MMDevice speakers = _enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
-
-                _capture = new WasapiCapture(mic, useEventSync: false, audioBufferMillisecondsLength: 40);
-                WaveFormat format = _capture.WaveFormat;
-                _bits = format.BitsPerSample;
-                if (format.Channels is < 1 or > 2 || _bits is not (16 or 32))
+                foreach (MicInfo mic in ListUnlocked())
                 {
-                    Cleanup();
-                    return "This microphone's format is not supported for listening.";
+                    Channel c = Get(mic);
+                    c.Watching = true;
+                    if (c.Capture is null) Open(c);
                 }
+            }
+            else
+            {
+                foreach (Channel c in _channels.Values.ToList())
+                {
+                    c.Watching = false;
+                    Trim(c);
+                }
+            }
+        }
+    }
 
-                _buffer = new BufferedWaveProvider(format) { BufferDuration = TimeSpan.FromMilliseconds(400), DiscardOnBufferOverflow = true };
-                ISampleProvider samples = _buffer.ToSampleProvider();
-                if (format.Channels == 1) samples = new MonoToStereoSampleProvider(samples);
-                WaveFormat outFormat = speakers.AudioClient.MixFormat;
-                if (outFormat.SampleRate != samples.WaveFormat.SampleRate) samples = new WdlResamplingSampleProvider(samples, outFormat.SampleRate);
-
-                _output = new WasapiOut(speakers, AudioClientShareMode.Shared, useEventSync: false, latency: 60);
-                _output.Init(samples.ToWaveProvider());
-
-                _capture.DataAvailable += OnData;
-                _capture.RecordingStopped += OnRecordingStopped;
-                _capture.StartRecording();
-                _output.Play();
-                Running = true;
-                _timer = new Timer(_ => StopByItself("It switched itself off after a minute."), null, TimeSpan.FromSeconds(MaxSeconds), Timeout.InfiniteTimeSpan);
+    /// <summary>Starts or stops playing one microphone. Returns null when it works, otherwise a sentence saying why not.</summary>
+    public string? Listen(string id, bool on)
+    {
+        lock (_gate)
+        {
+            if (!_channels.TryGetValue(id, out Channel? c))
+            {
+                if (!on) return null;   // nothing to switch off
+                MicInfo? info = ListUnlocked().FirstOrDefault(m => m.Id == id);
+                if (info is null) return "That microphone is not connected any more.";
+                c = Get(info);
+            }
+            if (!on)
+            {
+                StopListening(c);
+                Trim(c);
                 return null;
             }
-            catch (COMException)
+            if (c.Listening) return null;
+            if (c.Capture is null && Open(c) is { } problem) return problem;
+            string? why = StartOutput(c);
+            if (why is not null)
             {
-                Cleanup();
-                return "There is no microphone or speaker to listen with.";
+                Trim(c);
+                return why;
             }
-            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or NotSupportedException)
-            {
-                Cleanup();
-                return "Could not start listening: " + ex.Message;
-            }
+            c.Listening = true;
+            c.Timer = new Timer(_ => Expire(c, $"{c.Info.Name} stopped listening after a minute."), null, TimeSpan.FromSeconds(MaxSeconds), Timeout.InfiniteTimeSpan);
+            return null;
         }
     }
 
-    /// <summary>Stops playing and gives the devices back. Safe to call at any time, also when it is not running.</summary>
-    public void Stop()
+    /// <summary>Stops listening to everything and gives the devices back.</summary>
+    public void StopAll()
     {
-        lock (_gate) Cleanup();
-    }
-
-    private void StopByItself(string why)
-    {
-        bool wasRunning;
         lock (_gate)
         {
-            wasRunning = Running;
-            Cleanup();
+            foreach (Channel c in _channels.Values.ToList())
+            {
+                c.Watching = false;
+                StopListening(c);
+                Close(c);
+            }
+            _channels.Clear();
         }
-        if (wasRunning) StoppedByItself?.Invoke(why);
     }
 
-    private void OnRecordingStopped(object? sender, StoppedEventArgs e)
+    private IEnumerable<MicInfo> ListUnlocked()
     {
-        // The microphone was unplugged or taken away: nothing more will arrive, so end the test.
-        if (Running) StopByItself("The microphone went away, so listening stopped.");
+        var list = new List<MicInfo>();
+        try
+        {
+            foreach (MMDevice mic in Enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
+                using (mic) list.Add(new MicInfo(mic.ID, mic.FriendlyName));
+        }
+        catch (COMException)
+        {
+        }
+        return list;
     }
 
-    private void OnData(object? sender, WaveInEventArgs e)
+    private Channel Get(MicInfo info)
     {
-        BufferedWaveProvider? buffer = _buffer;
-        if (buffer is null || !Running) return;
-        buffer.AddSamples(e.Buffer, 0, e.BytesRecorded);
-        if (++_levelTick % 3 == 0) Level?.Invoke(PeakOf(e.Buffer, e.BytesRecorded, _bits));
+        if (!_channels.TryGetValue(info.Id, out Channel? c)) _channels[info.Id] = c = new Channel(info);
+        return c;
+    }
+
+    /// <summary>Opens the microphone to read it. Returns null on success, otherwise why not.</summary>
+    private string? Open(Channel c)
+    {
+        try
+        {
+            using MMDevice device = Enumerator.GetDevice(c.Info.Id);
+            c.Capture = new WasapiCapture(device, useEventSync: false, audioBufferMillisecondsLength: 40);
+            WaveFormat format = c.Capture.WaveFormat;
+            c.Bits = format.BitsPerSample;
+            if (format.Channels is < 1 or > 2 || c.Bits is not (16 or 32))
+            {
+                Close(c);
+                return $"{c.Info.Name} has a format that cannot be listened to.";
+            }
+            c.Buffer = new BufferedWaveProvider(format) { BufferDuration = TimeSpan.FromMilliseconds(400), DiscardOnBufferOverflow = true };
+            c.Capture.DataAvailable += (_, e) => OnData(c, e);
+            // Not handled on the capture thread itself: closing a microphone waits for that thread while holding the lock.
+            c.Capture.RecordingStopped += (_, _) => { if (!c.Closing) ThreadPool.QueueUserWorkItem(_ => Expire(c, $"{c.Info.Name} went away.")); };
+            c.Capture.StartRecording();
+            return null;
+        }
+        catch (Exception ex) when (ex is COMException or InvalidOperationException or ArgumentException or NotSupportedException)
+        {
+            Close(c);
+            return $"Could not open {c.Info.Name}.";
+        }
+    }
+
+    private string? StartOutput(Channel c)
+    {
+        try
+        {
+            using MMDevice speakers = Enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+            ISampleProvider samples = c.Buffer!.ToSampleProvider();
+            if (c.Capture!.WaveFormat.Channels == 1) samples = new MonoToStereoSampleProvider(samples);
+            WaveFormat outFormat = speakers.AudioClient.MixFormat;
+            if (outFormat.SampleRate != samples.WaveFormat.SampleRate) samples = new WdlResamplingSampleProvider(samples, outFormat.SampleRate);
+            c.Output = new WasapiOut(speakers, AudioClientShareMode.Shared, useEventSync: false, latency: 60);
+            c.Output.Init(samples.ToWaveProvider());
+            c.Output.Play();
+            return null;
+        }
+        catch (Exception ex) when (ex is COMException or InvalidOperationException or ArgumentException or NotSupportedException)
+        {
+            c.Output?.Dispose();
+            c.Output = null;
+            return "There is no speaker or headphone to listen with.";
+        }
+    }
+
+    private void StopListening(Channel c)
+    {
+        c.Listening = false;
+        c.Timer?.Dispose();
+        c.Timer = null;
+        if (c.Output is not null)
+        {
+            try { c.Output.Stop(); } catch (Exception ex) when (ex is COMException or InvalidOperationException) { }
+            c.Output.Dispose();
+            c.Output = null;
+        }
+    }
+
+    /// <summary>Closes a microphone that is neither being watched nor listened to.</summary>
+    private void Trim(Channel c)
+    {
+        if (c.Watching || c.Listening) return;
+        Close(c);
+        _channels.Remove(c.Info.Id);
+    }
+
+    private static void Close(Channel c)
+    {
+        c.Closing = true;
+        if (c.Capture is not null)
+        {
+            try { c.Capture.StopRecording(); } catch (Exception ex) when (ex is COMException or InvalidOperationException) { }
+            c.Capture.Dispose();
+            c.Capture = null;
+        }
+        c.Buffer = null;
+        c.Meter.Clear();
+        c.Closing = false;
+    }
+
+    /// <summary>A microphone ended listening by itself (time up, or the device went away).</summary>
+    private void Expire(Channel c, string why)
+    {
+        bool wasListening;
+        lock (_gate)
+        {
+            if (c.Closing || (!c.Listening && !c.Watching)) return;
+            wasListening = c.Listening;
+            StopListening(c);
+            if (!c.Watching) { Close(c); _channels.Remove(c.Info.Id); }
+        }
+        if (wasListening) StoppedByItself?.Invoke(why);
+    }
+
+    private void OnData(Channel c, WaveInEventArgs e)
+    {
+        BufferedWaveProvider? buffer = c.Buffer;
+        if (buffer is null) return;
+        if (c.Listening) buffer.AddSamples(e.Buffer, 0, e.BytesRecorded);
+        long now = _clock.ElapsedMilliseconds;
+        c.Meter.Set(PeakOf(e.Buffer, e.BytesRecorded, c.Bits), now);
+        if (now - Interlocked.Read(ref _lastRaised) >= 100)
+        {
+            Interlocked.Exchange(ref _lastRaised, now);
+            LevelsChanged?.Invoke();
+        }
     }
 
     /// <summary>The loudest sample in the data as 0..1, for 16-bit whole numbers or 32-bit floats.</summary>
@@ -135,29 +309,10 @@ public sealed class MicMonitor : IDisposable
         return Math.Min(peak, 1f);
     }
 
-    private void Cleanup()
+    public void Dispose()
     {
-        Running = false;
-        _timer?.Dispose();
-        _timer = null;
-        if (_capture is not null)
-        {
-            _capture.DataAvailable -= OnData;
-            _capture.RecordingStopped -= OnRecordingStopped;
-            try { _capture.StopRecording(); } catch (Exception ex) when (ex is COMException or InvalidOperationException) { }
-            _capture.Dispose();
-            _capture = null;
-        }
-        if (_output is not null)
-        {
-            try { _output.Stop(); } catch (Exception ex) when (ex is COMException or InvalidOperationException) { }
-            _output.Dispose();
-            _output = null;
-        }
-        _buffer = null;
+        StopAll();
         _enumerator?.Dispose();
         _enumerator = null;
     }
-
-    public void Dispose() => Stop();
 }

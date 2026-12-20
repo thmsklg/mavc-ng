@@ -54,9 +54,22 @@ public class MicMonitorTests
     public void StoppingAMonitorThatNeverStartedIsHarmless()
     {
         using var monitor = new MicMonitor();
-        monitor.Stop();
-        monitor.Stop();
-        Assert.False(monitor.Running);
+        monitor.StopAll();
+        monitor.StopAll();
+        monitor.Watch(false);
+        Assert.False(monitor.AnyListening);
+        Assert.Equal(0, monitor.LevelPercent("no such microphone"));
+        Assert.False(monitor.IsListening("no such microphone"));
+    }
+
+    [Fact]
+    public void ListeningToAMicrophoneThatIsNotThereIsRefusedWithAReason()
+    {
+        using var monitor = new MicMonitor();
+        string? problem = monitor.Listen("not-a-real-device-id", on: true);
+        Assert.NotNull(problem);
+        Assert.False(monitor.AnyListening);
+        Assert.Null(monitor.Listen("not-a-real-device-id", on: false));   // switching off never fails
     }
 
     [Fact]
