@@ -29,6 +29,21 @@ Pins a knob can use (the ones the ESP32 reads as analog inputs):
 
 The boot pins 0, 2, 5, 12 and 15 are not offered: a knob wired to one of them can stop the board from starting.
 
+## Pin types and odd readings
+
+The ESP32 has two analogue converters, and a few facts about them explain most odd readings:
+
+- **ADC1 is the safe choice.** Prefer pins 32, 33, 34, 35, 36 and 39. ADC2 pins (25, 26, 27, 14, 13, 4) also work here, but they are
+  less proven on some boards, and they stop working altogether if Wi-Fi is ever added to the firmware.
+- **Input-only pins have no pull resistors.** Pins 34, 35, 36 and 39 cannot pull themselves up or down. A pin with nothing wired to it
+  floats and shows random values. That is why a box with fewer knobs than pins should only use the pins that really have a knob.
+- **A knob may not reach 100%.** The ESP32's converter is not linear, and it flattens near the top of its range. With the default
+  setting it reads about 0.1 V to 3.1 V correctly, so a knob wired between 0 V and 3.3 V can top out below 100%. A supply that is
+  not exactly 3.3 V, or a knob wired to something else, moves the range further.
+- **The fix is calibration**: the app's Calibrate page records each knob's real minimum and maximum, so 100% matches that knob.
+- **Finding out what a pin does:** open a pin list in Settings > Hardware > Knob pins (needs the current firmware). It shows the live
+  position of every pin; turn a knob to see which pin moves, and turn it to both ends to see the range it really covers.
+
 ## Wiring per potentiometer
 
 - Outer pin 1 → 3.3 V
