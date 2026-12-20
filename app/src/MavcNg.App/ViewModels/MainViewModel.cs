@@ -60,6 +60,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly Dispatcher _dispatcher;
     private readonly string _configPath;
     private readonly AudioMixer _mixer = new();
+    private readonly MicMonitor _monitor = new();
     private SerialService _serial = null!;
     private string _firmwareVersion = "";
 
@@ -88,6 +89,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             _boardPins = pins.ToArray();
             _pinsKnown = true;
             Changed(nameof(PinRows), nameof(PinsAvailable), nameof(PinsHint));
+        });
+        _monitor.Level += level => Post(() => MicMonitorLevel = (int)Math.Round(level * 100));
+        _monitor.StoppedByItself += why => Post(() =>
+        {
+            _micMonitoring = false;
+            _micMonitorMessage = why;
+            MicMonitorLevel = 0;
+            Changed(nameof(MicMonitoring), nameof(MicMonitorStatus));
         });
         _serial.PinReadingsReceived += readings => Post(() =>
         {
@@ -907,6 +916,54 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         get => App.IsAutostartEnabled();
         set { App.SetAutostart(value); Changed(nameof(StartWithWindows)); }
     }
+
+    private bool _micMonitoring;
+    private string _micMonitorMessage = "";
+    private int _micMonitorLevel;
+
+    /// <summary>Listen to the microphone through the speakers, to test it. Applies at once, is never saved, and ends by itself.</summary>
+    public bool MicMonitoring
+    {
+        get => _micMonitoring;
+        set
+        {
+            if (value == _micMonitoring) return;
+            if (value)
+            {
+                string? problem = _monitor.Start();
+                _micMonitorMessage = problem ?? "";
+                _micMonitoring = problem is null;
+                // A failed start must also put the switch back: WPF ignores a change raised while it is still setting the value.
+                if (problem is not null) { Post(() => Changed(nameof(MicMonitoring), nameof(MicMonitorStatus))); return; }
+            }
+            else
+            {
+                _monitor.Stop();
+                _micMonitoring = false;
+                _micMonitorMessage = "";
+                _micMonitorLevel = 0;
+            }
+            Changed(nameof(MicMonitoring), nameof(MicMonitorStatus));
+        }
+    }
+
+    /// <summary>How loud the microphone is right now, in percent, while listening.</summary>
+    public int MicMonitorLevel
+    {
+        get => _micMonitorLevel;
+        private set
+        {
+            if (value == _micMonitorLevel) return;
+            _micMonitorLevel = value;
+            Changed(nameof(MicMonitorStatus));
+        }
+    }
+
+    /// <summary>One line under the switch: what it uses, how loud it is, or why it stopped.</summary>
+    public string MicMonitorStatus =>
+        _micMonitorMessage.Length > 0 ? _micMonitorMessage
+        : _micMonitoring ? $"Listening to {_mixer.DefaultMicrophoneName() ?? "your microphone"}. Level {_micMonitorLevel}%."
+        : "Plays your default microphone through your speakers. Use headphones to avoid feedback.";
 
     public string ConnectionIndicator { get => _connIndicator; set { if (value == _connIndicator) return; _connIndicator = value; Changed(nameof(ConnectionIndicator)); MarkDirty(); } }
 
@@ -1933,6 +1990,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _cts.Cancel();
         _work.Writer.TryComplete();
         _serial.Dispose();
+        _monitor.Dispose();
         _mixer.Dispose();
         _cts.Dispose();
     }

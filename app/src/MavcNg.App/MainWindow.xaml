@@ -967,7 +967,11 @@
                                     </StackPanel>
                                 </StackPanel>
 
-                                                                <local:SectionHeader Title="LANGUAGE" />
+                                                                <local:SectionHeader Title="MICROPHONE" Info="Plays your default microphone through your speakers or headphones, so you can hear what others hear without opening the Windows sound settings. Use headphones, or the sound feeds back. It switches itself off after a minute, when the microphone goes away, and when MAVC-NG closes. It is never saved." />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Listen to my microphone" IsChecked="{Binding MicMonitoring}" HorizontalAlignment="Left" />
+                                <TextBlock Text="{Binding MicMonitorStatus}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
+
+                                <local:SectionHeader Title="LANGUAGE" />
                                 <TextBlock Text="English. More languages will be added later." Style="{StaticResource Hint}" />
                                 <local:SectionHeader Title="ABOUT" />
                                 <TextBlock Text="{Binding VersionText}" Style="{StaticResource Hint}" />
