@@ -159,9 +159,8 @@
                         ToolTip="Removes this knob's calibration, dead zones and curve. Asks first." />
                 <StackPanel>
                     <TextBlock Text="Feel" Style="{StaticResource SectionTitle}" />
-                    <TextBlock Style="{StaticResource Hint}" Text="Cheap pots differ. Use these to make this knob feel like the others." />
 
-                    <TextBlock Text="DEAD ZONE AT THE START" Style="{StaticResource SectionLabel}" Margin="0,10,0,6" />
+                    <local:SectionHeader Title="DEAD ZONE AT THE START" Info="Cheap pots differ. Use the three settings here to make this knob feel like the others." />
                     <local:ValueSlider x:Name="DeadStart" Minimum="0" Maximum="10" TickFrequency="1" Decimals="0" Unit="%" SliderWidth="160"
                                        ValueChanged="Settings_Changed" />
 
@@ -169,15 +168,13 @@
                                   HorizontalAlignment="Left" Checked="Link_Changed" Unchecked="Link_Changed"
                                   ToolTip="On: the end uses the start's dead zone. Off: set the end on its own." />
 
-                    <TextBlock Text="DEAD ZONE AT THE END" Style="{StaticResource SectionLabel}" Margin="0,14,0,6" />
+                    <local:SectionHeader Title="DEAD ZONE AT THE END" Info="Lets the knob reach 0% and 100% a little before its physical ends." />
                     <local:ValueSlider x:Name="DeadEnd" Minimum="0" Maximum="10" TickFrequency="1" Decimals="0" Unit="%" SliderWidth="160"
                                        ValueChanged="Settings_Changed" />
-                    <TextBlock Style="{StaticResource Hint}" Text="Lets the knob reach 0% and 100% a little before its physical ends." />
 
-                    <TextBlock Text="RESPONSE CURVE" Style="{StaticResource SectionLabel}" Margin="0,10,0,6" />
+                    <local:SectionHeader Title="RESPONSE CURVE" Info="Left: more sensitive at the start. Right: finer at the start. 1.00 is linear." />
                     <local:ValueSlider x:Name="Curve" Minimum="0.5" Maximum="2" TickFrequency="0.05" Decimals="2" SliderWidth="160"
                                        ValueChanged="Settings_Changed" />
-                    <TextBlock Style="{StaticResource Hint}" Text="Left: more sensitive at the start. Right: finer at the start. 1.00 is linear." />
                 </StackPanel>
             </DockPanel>
         </Border>

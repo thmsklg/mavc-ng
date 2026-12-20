@@ -861,25 +861,19 @@
                                                                  ToolTip="The name of this preset" />
                                                     </DockPanel>
 
-                                                    <local:SectionHeader Title="LEVEL" />
+                                                    <local:SectionHeader Title="LEVEL" Info="Its knobs are turned to this level, and its other targets are set to it." />
                                                     <local:ValueSlider Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="%"
                                                                        Value="{Binding Percent, Mode=TwoWay}" HorizontalAlignment="Left" />
-                                                    <TextBlock Style="{StaticResource Hint}"
-                                                               Text="Its knobs are turned to this level, and its other targets are set to it." />
-                                                    <local:SectionHeader Title="HOTKEY" />
+                                                    <local:SectionHeader Title="HOTKEY" Info="Press it once to switch the preset on, and again to put everything back where it was. Works while MAVC-NG is in the background. Use a combination no program needs, such as Ctrl+Alt+Shift+E." />
                                                     <TextBox Text="{Binding HotkeyText, Mode=OneWay}" IsReadOnly="True" Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource CapWidth}, ConverterParameter=260}" HorizontalAlignment="Left"
                                                              PreviewKeyDown="Hotkey_PreviewKeyDown" Cursor="Hand"
                                                              ToolTip="Click, then press the key combination. Escape clears it." />
-                                                    <TextBlock Style="{StaticResource Hint}"
-                                                               Text="Press it once to switch the preset on, and again to put everything back where it was. Works while MAVC-NG is in the background. Use a combination no program needs, such as Ctrl+Alt+Shift+E." />
 
-                                                    <local:SectionHeader Title="KNOBS AND TARGETS" />
+                                                    <local:SectionHeader Title="KNOBS AND TARGETS" Info="While the preset is on, the knob box's small wobble does not undo it. Turning one of its knobs by hand gives that knob back to the knob box." />
                                                     <local:TargetButton Content="+  Choose knobs or targets" Style="{StaticResource ButtonBase}" HorizontalAlignment="Left" Padding="12,0"
                                                                         ToolTip="A knob is turned as if by hand, so everything on it follows. A target on its own is set directly." />
                                                     <!-- The chosen knobs and targets are the content, so normal-size text, not a hint -->
                                                     <TextBlock Text="{Binding TargetsText}" TextWrapping="Wrap" Margin="0,8,0,6" />
-                                                    <TextBlock Style="{StaticResource Hint}"
-                                                               Text="While the preset is on, the knob box's small wobble does not undo it. Turning one of its knobs by hand gives that knob back to the knob box." />
 
                                                     <!-- Same as the hotkey: switches the preset on, or back off -->
                                                     <Button HorizontalAlignment="Left" Margin="0,12,0,0"
@@ -964,7 +958,17 @@
 
                                 <local:SectionHeader Title="UPDATES" Info="MAVC-NG can look for a new version on GitHub when it starts. It never installs anything without your click." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Check for updates when MAVC-NG starts" IsChecked="{Binding CheckForUpdates}" HorizontalAlignment="Left" />
-                                <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
+                                <TextBlock Text="{Binding UpdateStatus}" Margin="0,8,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding UpdateStatus}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                     <Button Content="Check now" Click="CheckUpdates_Click" IsEnabled="{Binding UpdateIdle}" ToolTip="Looks for a newer version on GitHub" />
                                     <StackPanel Orientation="Horizontal">
@@ -997,14 +1001,12 @@
                             <StackPanel x:Name="PageAppearance" Visibility="Collapsed">
                                 <TextBlock Text="Appearance" Style="{StaticResource PageTitle}" />
 
-                                <local:SectionHeader Title="THEME" />
-                                <TextBlock Text="Follow Windows, or always use the dark or the light theme." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="THEME" Info="Follow Windows, or always use the dark or the light theme." />
                                 <local:ChoiceButton ItemsSource="{Binding ModeOptions}" DisplayMemberPath="DisplayName" MaxWidth="320" HorizontalAlignment="Left"
                                                     Style="{StaticResource ButtonBase}" MinWidth="0"
                                                     SelectedItem="{Binding SelectedMode, Mode=TwoWay}" ToolTip="System, or always dark or light" />
 
-                                <local:SectionHeader Title="FONT" />
-                                <TextBlock Text="The font of all text. Symbol and icon fonts are not listed." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="FONT" Info="The font of all text. Symbol and icon fonts are not listed." />
                                 <Button Content="{Binding FontLabel}" MaxWidth="320" HorizontalAlignment="Left" Click="FontPicker_Click" ToolTip="Choose the font of all text" />
 
                                 <local:SectionHeader Title="WINDOW SIZE" Info="Makes everything in the window bigger or smaller. 100 is the normal size." />
@@ -1044,12 +1046,10 @@
                                 <local:SectionHeader Title="TIMING" Info="How long the overlay stays on screen after the last knob movement." />
                                 <local:ValueSlider Minimum="0.5" Maximum="5" TickFrequency="0.5" Decimals="1" Unit="s" Value="{Binding OverlayHideSeconds, Mode=TwoWay}" HorizontalAlignment="Left" />
                                 <local:GroupHeader Title="What it shows" />
-                                <local:SectionHeader Title="LAYOUT" />
-                                <TextBlock Text="How the overlay draws a knob." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="LAYOUT" Info="How the overlay draws a knob." />
                                 <local:ChoiceButton ItemsSource="{Binding OverlayStyles}" SelectedValue="{Binding OverlayStyle, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Show all knobs (the one you turn is highlighted)" IsChecked="{Binding OverlayShowAll}" Margin="0,8,0,0" HorizontalAlignment="Left" />
-                                <local:SectionHeader Title="SHOWS" />
-                                <TextBlock Text="Choose what the overlay draws." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="SHOWS" Info="Choose what the overlay draws." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Needle" IsChecked="{Binding OverlayNeedle}" Margin="0,0,0,0" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Percentage" IsChecked="{Binding OverlayNumber}" Margin="0,8,0,0" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Knob name (which knob moved)" IsChecked="{Binding OverlayName}" Margin="0,8,0,0" HorizontalAlignment="Left" />
@@ -1113,8 +1113,7 @@
                                     <local:ValueSlider Grid.Column="1" Minimum="1" Maximum="20" TickFrequency="1" Decimals="0" Unit="px" Value="{Binding OverlayHaloSize, Mode=TwoWay}" HorizontalAlignment="Left" />
                                 </Grid>
                                 </StackPanel>
-                                <local:SectionHeader Title="OVERLAY SIZE" />
-                                <TextBlock Text="How big the overlay is, in percent of its full size." Style="{StaticResource Hint}" />
+                                <local:SectionHeader Title="OVERLAY SIZE" Info="How big the overlay is, in percent of its full size." />
                                 <local:ValueSlider Minimum="50" Maximum="200" TickFrequency="1" Decimals="0" Unit="%" Value="{Binding OverlayScale, Mode=TwoWay}" HorizontalAlignment="Left" />
                                 <local:SectionHeader Title="POSITION" Info="Pick a quick spot, or move it anywhere with X and Y: 0 is the left or top edge, 100 the right or bottom edge. It shows while you adjust." />
                                 <local:ChoiceButton ItemsSource="{Binding OverlayPositions}" SelectedValue="{Binding OverlayPosition, Mode=TwoWay}" SelectedValuePath="Name"

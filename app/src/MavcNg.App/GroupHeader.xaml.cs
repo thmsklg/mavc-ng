@@ -6,7 +6,7 @@ namespace MavcNg.App;
 /// <summary>
 /// The title of a group of settings sections, with a line under it. Use it to cut a long settings page into a few
 /// chunks; the sections (<see cref="SectionHeader"/>) stay inside their group. Set <see cref="First"/> on the first
-/// group of a page, which needs no space above it.
+/// group of a page, which needs only a little space above it, under the page title.
 /// </summary>
 public partial class GroupHeader : UserControl
 {
@@ -14,7 +14,7 @@ public partial class GroupHeader : UserControl
         new PropertyMetadata("", (d, e) => ((GroupHeader)d).TitleText.Text = (string)e.NewValue));
 
     public static readonly DependencyProperty FirstProperty = DependencyProperty.Register(nameof(First), typeof(bool), typeof(GroupHeader),
-        new PropertyMetadata(false, (d, e) => ((GroupHeader)d).Frame.Margin = (bool)e.NewValue ? new Thickness(0) : new Thickness(0, 40, 0, 0)));
+        new PropertyMetadata(false, (d, e) => ((GroupHeader)d).Frame.Margin = (bool)e.NewValue ? new Thickness(0, 16, 0, 0) : new Thickness(0, 40, 0, 0)));
 
     public string Title { get => (string)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
 
