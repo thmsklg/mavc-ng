@@ -889,7 +889,7 @@ public partial class MainWindow : Window
     /// <summary>A few seconds after start (so the window is up first), look for a newer release if that is switched on.</summary>
     private void StartUpdateCheck()
     {
-        if (App.IsTestRun) return;
+        if (App.IsTestRun || App.IsDev) return;
         var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         timer.Tick += async (_, _) =>
         {

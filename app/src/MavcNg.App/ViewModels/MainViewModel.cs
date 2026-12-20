@@ -137,6 +137,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public async Task CheckForUpdatesAsync(bool quiet)
     {
         if (UpdateBusy) return;
+        if (App.IsDev)
+        {
+            // A build from the project folder is always "behind" the last release, and it must never replace itself.
+            UpdateAvailable = false;
+            UpdateStatus = "This is a development copy, so updates are off.";
+            return;
+        }
         UpdateBusy = true;
         if (!quiet) UpdateStatus = "Checking…";
         try
