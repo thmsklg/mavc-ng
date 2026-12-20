@@ -44,6 +44,10 @@ The app stores its settings in `Documents\MAVC-NG\config.json`. It is written at
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch rules and how to check a change.
 
+## Licence
+
+[MIT](LICENSE). MAVC-NG continues the original MAVC by DavidGitter, which is MIT too; both copyright lines are kept.
+
 ## Documentation
 
 - [docs/patterns.md](docs/patterns.md): how the app is built, its shared controls and rules. Start here before changing the app.
