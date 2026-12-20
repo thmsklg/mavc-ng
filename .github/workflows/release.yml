@@ -24,8 +24,11 @@ jobs:
           tag="${GITHUB_REF_NAME}"
           version="${tag#v}"
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "The tag must look like v2.1.0 (got $tag)"; exit 1
+            echo "The tag must look like v2026.1220.0, three numbers (got $tag)"; exit 1
           fi
+          for part in ${version//./ }; do
+            if [ "$part" -gt 65534 ]; then echo "Each number must be below 65535 (got $tag)"; exit 1; fi
+          done
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: Package
         shell: powershell
