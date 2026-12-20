@@ -56,6 +56,10 @@ public class UpdateTests
     {
         Assert.False(UpdateChecker.Newer(new Version(2, 0, 0), new Version(2, 0, 0, 0)));
         Assert.True(UpdateChecker.Newer(new Version(2, 0, 1), new Version(2, 0, 0, 0)));
+        // dated releases: year.MMDD.number, newer than 2.0.0 and ordered by date, then by number
+        Assert.True(UpdateChecker.Newer(new Version(2026, 1220, 0), new Version(2, 0, 0, 0)));
+        Assert.True(UpdateChecker.Newer(new Version(2026, 1220, 1), new Version(2026, 1220, 0, 0)));
+        Assert.True(UpdateChecker.Newer(new Version(2027, 105, 0), new Version(2026, 1220, 3, 0)));
     }
 
     [Fact]

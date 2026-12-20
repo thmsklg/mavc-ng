@@ -17,11 +17,11 @@ Releases are tags on `main`. A maintainer publishes one like this, after the pul
 ```
 git checkout main
 git pull
-git tag v2.1.0
-git push origin v2.1.0
+git tag v2026.1220.0
+git push origin v2026.1220.0
 ```
 
-The release workflow (`.github/workflows/release.yml`) then builds the zip with that version, publishes the GitHub release with generated notes, and attaches `MAVC-NG-win-x64.zip` and its `.sha256` file. Installed copies find it through **Settings > General > Updates**, which downloads it, checks the checksum, and swaps the files. The tag must be `v<major>.<minor>.<patch>`; it must be newer than the version in the app, or nobody is offered it. There are no long-lived `develop` or release branches.
+The release workflow (`.github/workflows/release.yml`) then builds the zip with that version, publishes the GitHub release with generated notes, and attaches `MAVC-NG-win-x64.zip` and its `.sha256` file. Installed copies find it through **Settings > General > Updates**, which downloads it, checks the checksum, and swaps the files. Releases are named by date: `v<year>.<month and day>.<number that day>`, so `v2026.1220.0` is the first release of 20 December 2026 and `v2026.1220.1` a second one the same day. A new date is a bigger step than the number after it, so a release with new features can simply wait for its own date. The tag must have exactly three numbers, each below 65535 (Windows limits a version part to that, so the date is written as year and MMDD, not as one long number), and it must be newer than the version in the app, or nobody is offered it. The first release was `v2.0.0`; every date-named one is newer than it. There are no long-lived `develop` or release branches.
 
 ## Running it locally
 
