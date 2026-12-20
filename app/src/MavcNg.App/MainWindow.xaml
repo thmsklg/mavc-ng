@@ -587,6 +587,20 @@
                             </Style>
                         </Button.Style>
                     </Button>
+                    <!-- Microphones: opens the list of every connected microphone with its live loudness; a click plays one
+                         through the speakers to test it. The icon lights up while one is playing. -->
+                    <Button Click="Microphones_Click" Content="&#xE720;" Tag="Microphones" AutomationProperties.Name="Microphones"
+                            ToolTip="Test your microphones: see which one hears you, and click one to listen to it. Use headphones.">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SideButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding MicListening}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource BrushAccent}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
                     <!-- Fit: once sizes the window to show everything; pressed again it goes as small as it can be -->
                     <Button Style="{StaticResource SideButton}" Content="&#xE9A6;" Tag="Fit window" Click="Fit_Click"
                             AutomationProperties.Name="Fit window" ToolTip="Fit the window to all knobs. Press again for the smallest size." />

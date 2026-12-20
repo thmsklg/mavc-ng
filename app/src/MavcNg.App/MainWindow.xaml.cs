@@ -32,6 +32,7 @@ public partial class MainWindow : Window
 
         _viewModel.PropertyChanged += OnViewModelChanged;
         _viewModel.PinReadingsChanged += Dropdown.UpdateLive;
+        _viewModel.MicLevelsChanged += Dropdown.UpdateLive;
         WrapSwitchLabels(SettingsView);
         PresetsGrid.SizeChanged += (_, _) => ArrangePage(PresetsGrid, PresetsNav, PresetsBody, PresetsMenu);
         SettingsView.SizeChanged += (_, _) => ArrangePage(SettingsView, SettingsNav, SettingsBody, SettingsMenu);
@@ -201,6 +202,41 @@ public partial class MainWindow : Window
             double sidebarNeeds = Sidebar.DesiredSize.Height + 12 + chromeH;
             Height = Math.Clamp(Height - spare, Math.Min(area.Height, Math.Max(MinHeight, sidebarNeeds)), area.Height);
             Width = Math.Min(area.Width, Width + moreW);
+        }
+    }
+
+    /// <summary>For the tray menu: every connected microphone, whether it is playing, and a toggle.</summary>
+    public IReadOnlyList<MavcNg.Audio.MicInfo> MicrophoneList() => _viewModel.Microphones();
+
+    public bool MicrophoneIsListening(string id) => _viewModel.MicIsListening(id);
+
+    public void ToggleMicrophone(string id) => _viewModel.ToggleMicListening(id);
+
+    /// <summary>The microphone list: every connected microphone with its live loudness. A click plays that one through the speakers.</summary>
+    private void Microphones_Click(object sender, RoutedEventArgs e)
+    {
+        if (Dropdown.ConsumeClosingPress()) return;   // the press that closed the list must not open it again
+        _viewModel.MicTestOpened();
+        Dropdown.Show((FrameworkElement)sender, BuildMicrophoneRows, onClosed: _viewModel.MicTestClosed);
+    }
+
+    private IEnumerable<DropdownRow> BuildMicrophoneRows()
+    {
+        var mics = _viewModel.Microphones();
+        if (mics.Count == 0)
+        {
+            yield return new DropdownRow("No microphone is connected", false, null, () => { }, KeepOpen: true);
+            yield break;
+        }
+        foreach (var mic in mics)
+        {
+            string id = mic.Id;
+            yield return new DropdownRow(mic.Name, _viewModel.MicIsListening(id), null,
+                () => { _viewModel.ToggleMicListening(id); Dropdown.Rebuild(); }, KeepOpen: true)
+            {
+                Detail = () => $"{_viewModel.MicLevel(id)}%",
+                Hot = () => _viewModel.MicLevel(id) >= 8,
+            };
         }
     }
 

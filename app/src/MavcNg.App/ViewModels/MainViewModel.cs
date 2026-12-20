@@ -60,6 +60,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly Dispatcher _dispatcher;
     private readonly string _configPath;
     private readonly AudioMixer _mixer = new();
+    private readonly MicMonitor _monitor = new();
     private SerialService _serial = null!;
     private string _firmwareVersion = "";
 
@@ -88,6 +89,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             _boardPins = pins.ToArray();
             _pinsKnown = true;
             Changed(nameof(PinRows), nameof(PinsAvailable), nameof(PinsHint));
+        });
+        _monitor.LevelsChanged += () => Post(() => MicLevelsChanged?.Invoke());
+        _monitor.StoppedByItself += why => Post(() =>
+        {
+            StatusText = why;
+            RefreshMicListening();
+            MicLevelsChanged?.Invoke();
         });
         _serial.PinReadingsReceived += readings => Post(() =>
         {
@@ -907,6 +915,37 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         get => App.IsAutostartEnabled();
         set { App.SetAutostart(value); Changed(nameof(StartWithWindows)); }
     }
+
+    private bool _micListening;
+
+    /// <summary>The loudness of a microphone changed; the open microphone list redraws its readings.</summary>
+    public event Action? MicLevelsChanged;
+
+    /// <summary>True while any microphone is being played through the speakers. Lights the sidebar's microphone button.</summary>
+    public bool MicListening { get => _micListening; private set => SetField(ref _micListening, value, nameof(MicListening)); }
+
+    /// <summary>Every connected microphone.</summary>
+    public IReadOnlyList<MicInfo> Microphones() => _monitor.List();
+
+    public bool MicIsListening(string id) => _monitor.IsListening(id);
+
+    public int MicLevel(string id) => _monitor.LevelPercent(id);
+
+    /// <summary>The microphone list opened: read every microphone's loudness, so you can see which one reacts.</summary>
+    public void MicTestOpened() => _monitor.Watch(true);
+
+    /// <summary>The list closed: stop reading the ones that are not being listened to.</summary>
+    public void MicTestClosed() => _monitor.Watch(false);
+
+    /// <summary>Plays a microphone through the speakers, or stops it. It is never saved and ends by itself after a minute.</summary>
+    public void ToggleMicListening(string id)
+    {
+        string? problem = _monitor.Listen(id, !_monitor.IsListening(id));
+        if (problem is not null) StatusText = problem;
+        RefreshMicListening();
+    }
+
+    private void RefreshMicListening() => MicListening = _monitor.AnyListening;
 
     public string ConnectionIndicator { get => _connIndicator; set { if (value == _connIndicator) return; _connIndicator = value; Changed(nameof(ConnectionIndicator)); MarkDirty(); } }
 
@@ -1933,6 +1972,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _cts.Cancel();
         _work.Writer.TryComplete();
         _serial.Dispose();
+        _monitor.Dispose();
         _mixer.Dispose();
         _cts.Dispose();
     }
