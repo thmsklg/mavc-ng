@@ -15,6 +15,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _viewModel = new MainViewModel(Dispatcher, configPath);
+        if (App.IsDev) Title = "MAVC-NG (dev)";
         DataContext = _viewModel;
         _calibration = new CalibrationView(_viewModel);
         CalibrationPage.Children.Add(_calibration);
