@@ -31,7 +31,7 @@ Run a development copy next to the installed MAVC-NG, so you always keep a worki
 powershell -ExecutionPolicy Bypass -File tools\Dev.ps1
 ```
 
-The dev copy has its own settings (`Documents\MAVC-NG-dev\config.json`), its own tray icon and a window title ending in "(dev)", and it never changes the Windows autostart entry. Add `-CopyConfig` once to start from a copy of your real settings. Your installed copy keeps running and keeps its settings.
+The dev copy has its own settings (`Documents\MAVC-NG\config-dev.json`, next to the real `config.json`), its own tray icon and a window title ending in "(dev)", and it never changes the Windows autostart entry. The first start copies your real settings into it (your real file is only read). Add `-CopyConfig` to replace the dev settings with a fresh copy later. Your installed copy keeps running and keeps its settings.
 
 The one shared thing is the knob box's COM port: only one copy can read it, and the one that opened it first wins. To test with the box, close the installed copy first (tray icon > Exit). Without a box, both can run together.
 
