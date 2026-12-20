@@ -975,8 +975,7 @@
                                             </Style.Triggers>
                                         </Style>
                                     </StackPanel.Style>
-                                    <TextBox Width="110" Text="{Binding CustomAccentHex, UpdateSourceTrigger=LostFocus, Mode=TwoWay}" Tag="#RRGGBB" ToolTip="A colour as #RRGGBB" />
-                                    <Button Content="Choose colour…" Margin="10,0,0,0" Click="CustomAccent_Click" ToolTip="Opens the Windows colour dialog" />
+                                    <local:ColorField Hex="{Binding CustomAccentHex, Mode=TwoWay}" />
                                 </StackPanel>
                                 <TextBlock Text="CONNECTION INDICATOR" Style="{StaticResource SectionLabel}" />
                                 <TextBlock Text="How the knob box's connection shows in the sidebar. Hover over it, or expand the sidebar, to read it." Style="{StaticResource Hint}" />
@@ -996,19 +995,77 @@
                                 <TextBlock Text="How long the overlay stays on screen after the last knob movement." Style="{StaticResource Hint}" />
                                 <local:ValueSlider Minimum="0.5" Maximum="5" TickFrequency="0.5" Decimals="1" Unit="s" Value="{Binding OverlayHideSeconds, Mode=TwoWay}" HorizontalAlignment="Left" />
 
-                                <TextBlock Text="LOOK" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="What the overlay looks like when a knob moves." Style="{StaticResource Hint}" />
+                                <TextBlock Text="LAYOUT" Style="{StaticResource SectionLabel}" />
+                                <TextBlock Text="How the overlay draws a knob." Style="{StaticResource Hint}" />
                                 <local:ChoiceButton ItemsSource="{Binding OverlayStyles}" SelectedValue="{Binding OverlayStyle, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Needle" IsChecked="{Binding OverlayNeedle}" Margin="0,8,0,0" HorizontalAlignment="Left" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Show all knobs (the one you turn is highlighted)" IsChecked="{Binding OverlayShowAll}" Margin="0,8,0,0" HorizontalAlignment="Left" />
+                                <TextBlock Text="SHOWS" Style="{StaticResource SectionLabel}" />
+                                <TextBlock Text="Choose what the overlay draws." Style="{StaticResource Hint}" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Needle" IsChecked="{Binding OverlayNeedle}" Margin="0,0,0,0" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Percentage" IsChecked="{Binding OverlayNumber}" Margin="0,8,0,0" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Knob name (which knob moved)" IsChecked="{Binding OverlayName}" Margin="0,8,0,0" HorizontalAlignment="Left" />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Show all knobs (the one you turn is highlighted)" IsChecked="{Binding OverlayShowAll}" Margin="0,8,0,0" HorizontalAlignment="Left" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Knob number" IsChecked="{Binding OverlayIndex}" Margin="0,8,0,0" HorizontalAlignment="Left" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="White position dot on the arc" IsChecked="{Binding OverlayIndicator}" Margin="0,8,0,0" HorizontalAlignment="Left" />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Dark background" IsChecked="{Binding OverlayBackground}" Margin="0,8,0,0" HorizontalAlignment="Left" />
-
-                                <TextBlock Text="BACKGROUND OPACITY" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="How solid the dark background of the overlay is. 100 is fully solid, 0 is invisible. Only used while Dark background is on." Style="{StaticResource Hint}" />
-                                <local:ValueSlider Minimum="0" Maximum="100" Decimals="0" Unit="%" Value="{Binding OverlayOpacityPercent, Mode=TwoWay}" HorizontalAlignment="Left" />
+                                <TextBlock Text="COLOURS" Style="{StaticResource SectionLabel}" />
+                                <TextBlock Text="The colour of the text and of the level. The level follows your accent colour until you pick one." Style="{StaticResource Hint}" />
+                                <Grid Margin="0,0,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="88" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Text" VerticalAlignment="Center" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
+                                    <local:ColorField Grid.Column="1" Hex="{Binding OverlayTextColor, Mode=TwoWay}" HorizontalAlignment="Left" />
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="88" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Level" VerticalAlignment="Center" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
+                                    <local:ColorField Grid.Column="1" Hex="{Binding OverlayBarColor, Mode=TwoWay}" EmptyText="Accent" EmptyButton="Use accent" HorizontalAlignment="Left" />
+                                </Grid>
+                                <TextBlock Text="BACKGROUND" Style="{StaticResource SectionLabel}" />
+                                <TextBlock Text="A solid card behind the overlay. 100% is fully solid, 0% is invisible." Style="{StaticResource Hint}" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Dark background" IsChecked="{Binding OverlayBackground}" Margin="0,0,0,0" HorizontalAlignment="Left" />
+                                <StackPanel IsEnabled="{Binding OverlayBackground}">
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="88" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Colour" VerticalAlignment="Center" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
+                                    <local:ColorField Grid.Column="1" Hex="{Binding OverlayBackgroundColor, Mode=TwoWay}" HorizontalAlignment="Left" />
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="88" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Opacity" VerticalAlignment="Center" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
+                                    <local:ValueSlider Grid.Column="1" Minimum="0" Maximum="100" Decimals="0" Unit="%" Value="{Binding OverlayOpacityPercent, Mode=TwoWay}" HorizontalAlignment="Left" />
+                                </Grid>
+                                </StackPanel>
+                                <TextBlock Text="HALO" Style="{StaticResource SectionLabel}" />
+                                <TextBlock Text="A soft glow around the text, or around the shapes too. It keeps the overlay readable when there is no background." Style="{StaticResource Hint}" />
+                                <local:ChoiceButton ItemsSource="{Binding OverlayHaloModes}" SelectedValue="{Binding OverlayHalo, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" ToolTip="Where the halo is drawn" />
+                                <StackPanel IsEnabled="{Binding OverlayHaloOn}">
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="88" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Colour" VerticalAlignment="Center" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
+                                    <local:ColorField Grid.Column="1" Hex="{Binding OverlayHaloColor, Mode=TwoWay}" HorizontalAlignment="Left" />
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="88" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Size" VerticalAlignment="Center" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
+                                    <local:ValueSlider Grid.Column="1" Minimum="1" Maximum="20" TickFrequency="1" Decimals="0" Unit="px" Value="{Binding OverlayHaloSize, Mode=TwoWay}" HorizontalAlignment="Left" />
+                                </Grid>
+                                </StackPanel>
 
                                 <TextBlock Text="OVERLAY SIZE" Style="{StaticResource SectionLabel}" />
                                 <TextBlock Text="How big the overlay is, in percent of its full size." Style="{StaticResource Hint}" />
@@ -1035,6 +1092,9 @@
                                     <local:ValueSlider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="" Value="{Binding OverlayY, Mode=TwoWay}"
                                                        ToolTip="Top to bottom" Margin="0,8,0,0" />
                                 </Grid>
+
+                                <Button Content="Reset the look…" HorizontalAlignment="Left" Margin="0,24,0,0" Background="Transparent" Foreground="{DynamicResource BrushMuted}" Click="ResetOverlayLook_Click"
+                                        ToolTip="Puts the parts, colours, background and halo back to how they were at the start. Size and position stay." />
                             </StackPanel>
 
                             <!-- Apps -->
@@ -1148,6 +1208,39 @@
                                 <TextBlock Text="Use this if the knob box numbers its knobs from the other side." Style="{StaticResource Hint}" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Number the knobs from the right"
                                               IsChecked="{Binding ReverseKnobOrder}" ToolTip="Knob 1 is on the right" HorizontalAlignment="Left" />
+
+                                <TextBlock Text="KNOB PINS" Style="{StaticResource SectionLabel}" />
+                                <TextBlock Text="The pin on the knob box that each knob's middle wire (the wiper) is connected to. Change this when you built the box with another pin layout. It is stored in the knob box and applies at once. A pin can only be used once: choosing one that another knob has swaps the two. Not sure which pin is the right one? Open a list and turn the knob: the pin it is wired to lights up and shows its position." Style="{StaticResource Hint}" />
+                                <TextBlock Text="{Binding PinsHint}" Margin="0,0,0,8">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PinsHint}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <ItemsControl ItemsSource="{Binding PinRows}" IsEnabled="{Binding PinsAvailable}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="88" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
+                                                <local:ChoiceButton Grid.Column="1" ItemsSource="{Binding DataContext.PinChoices, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                    SelectedValue="{Binding Pin, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label"
+                                                                    MaxWidth="240" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0"
+                                                                    Loaded="PinButton_Loaded" ToolTip="The pin this knob's wiper is connected to. Open the list and turn a knob: its pin lights up." />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Content="Standard pins" HorizontalAlignment="Left" Margin="0,4,0,0" Click="ResetPins_Click" IsEnabled="{Binding PinsAvailable}"
+                                        ToolTip="Puts the pins back to the standard knob box: GPIO 36, 39, 34, 35 and 32" />
                             </StackPanel>
                         </Grid>
                     </ScrollViewer>

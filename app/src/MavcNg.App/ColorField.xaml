@@ -1,0 +1,12 @@
+<UserControl x:Class="MavcNg.App.ColorField"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- A colour: its swatch, the hex text to type or paste, and the Windows colour dialog -->
+    <StackPanel Orientation="Horizontal">
+        <Border x:Name="Swatch" Width="32" Height="32" CornerRadius="{StaticResource RadiusControl}" Margin="0,0,8,0"
+                BorderBrush="{DynamicResource BrushLine}" BorderThickness="1" />
+        <TextBox x:Name="HexBox" Width="96" Tag="#RRGGBB" ToolTip="A colour as #RRGGBB" LostFocus="Hex_LostFocus" KeyDown="Hex_KeyDown" />
+        <Button Content="Choose…" Margin="8,0,0,0" Click="Choose_Click" ToolTip="Opens the Windows colour dialog" />
+        <Button x:Name="EmptyButtonControl" Margin="8,0,0,0" Click="Empty_Click" Visibility="Collapsed" />
+    </StackPanel>
+</UserControl>

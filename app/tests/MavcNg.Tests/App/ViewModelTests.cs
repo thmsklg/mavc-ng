@@ -215,6 +215,30 @@ public class ViewModelTests
     }
 
     [Fact]
+    public void OldConfigFilesKeepTheOverlayLookAndLeaveTheNumberToTheName()
+    {
+        AppConfig config = AppConfig.FromJson("""{ "overlayName": false, "overlayBackground": true }""");
+        Assert.Null(config.OverlayIndex);   // the view-model then follows OverlayName, as older versions drew it
+        Assert.Equal("#FFFFFF", config.OverlayTextColor);
+        Assert.Equal("#202020", config.OverlayBackgroundColor);
+        Assert.Equal("", config.OverlayBarColor);   // empty: the level follows the accent
+        Assert.Equal("text", config.OverlayHalo);
+        Assert.Equal(6, config.OverlayHaloSize);
+    }
+
+    [Fact]
+    public void OverlayColoursAndHaloAreSavedAndRead()
+    {
+        var config = new AppConfig { OverlayIndex = false, OverlayTextColor = "#AABBCC", OverlayBarColor = "#112233", OverlayHalo = "all", OverlayHaloSize = 12 };
+        AppConfig back = AppConfig.FromJson(config.ToJson());
+        Assert.False(back.OverlayIndex);
+        Assert.Equal("#AABBCC", back.OverlayTextColor);
+        Assert.Equal("#112233", back.OverlayBarColor);
+        Assert.Equal("all", back.OverlayHalo);
+        Assert.Equal(12, back.OverlayHaloSize);
+    }
+
+    [Fact]
     public void LeavingAKnobOutOfTheOverlayIsSaved()
     {
         var settings = new KnobSettings();

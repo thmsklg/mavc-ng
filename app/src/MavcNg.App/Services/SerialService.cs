@@ -35,6 +35,12 @@ public sealed class SerialService : IDisposable
     /// <summary>Raised on the reader thread with the protocol version the firmware reports ("V,1#" gives "1").</summary>
     public event Action<string>? VersionReceived;
 
+    /// <summary>Raised on the reader thread with the pin of each knob, in knob order, when the firmware reports its pin map ("W,36,39#").</summary>
+    public event Action<IReadOnlyList<int>>? PinsReceived;
+
+    /// <summary>Raised on the reader thread with the live position (percent) of every pin, while a scan is on ("R,36:54,39:0#").</summary>
+    public event Action<IReadOnlyDictionary<int, int>>? PinReadingsReceived;
+
     private readonly System.Text.StringBuilder _identity = new();
 
     private volatile SerialPort? _open;
@@ -51,6 +57,29 @@ public sealed class SerialService : IDisposable
         catch (Exception ex) when (ex is IOException or InvalidOperationException or TimeoutException)
         {
             // the board went away; the reader reconnects and asks again
+        }
+    }
+
+    /// <summary>Tells a connected board which pin each knob is on. The board stores it and answers with the map it uses.</summary>
+    public void SendPins(IReadOnlyList<int> pins)
+    {
+        try { _open?.Write(MavcNg.Core.Knobs.PinMap.Format(pins)); }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or TimeoutException)
+        {
+            // the board went away; the pins show again when it reconnects
+        }
+    }
+
+    /// <summary>
+    /// Starts or stops the live pin readings. The board stops them by itself a few seconds after the last request, so
+    /// a scan is asked for again every second while it is wanted.
+    /// </summary>
+    public void ScanPins(bool on)
+    {
+        try { _open?.Write(on ? "S,1#" : "S,0#"); }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or TimeoutException)
+        {
+            // the board went away
         }
     }
 
@@ -128,24 +157,36 @@ public sealed class SerialService : IDisposable
         }
     }
 
-    /// <summary>Picks the identity reply "V,&lt;version&gt;#" out of the stream. Knob frames never start with V.</summary>
+    /// <summary>
+    /// Picks the identity reply "V,&lt;version&gt;#", the pin map "W,&lt;pin&gt;,&lt;pin&gt;...#" and the live pin readings
+    /// "R,&lt;pin&gt;:&lt;percent&gt;,...#" out of the stream. Knob frames never start with V, W or R.
+    /// </summary>
     private void ReadIdentity(string chunk)
     {
         _identity.Append(chunk);
         string text = _identity.ToString();
-        int start = text.LastIndexOf("V,", StringComparison.Ordinal);
-        if (start >= 0)
+        int consumed = 0;   // what has been read; a frame that is still arriving stays in the buffer
+        foreach (string prefix in new[] { "V,", "W,", "R," })
         {
+            int start = text.LastIndexOf(prefix, StringComparison.Ordinal);
+            if (start < 0) continue;
             int end = text.IndexOf('#', start);
-            if (end > start)
+            if (end <= start) continue;
+            consumed = Math.Max(consumed, end + 1);
+            if (prefix == "V,")
             {
                 _identified = true;
                 VersionReceived?.Invoke(text[(start + 2)..end]);
-                _identity.Clear();
-                return;
             }
+            else if (prefix == "W,")
+            {
+                if (MavcNg.Core.Knobs.PinMap.TryParse(text[start..end], out int[] pins)) PinsReceived?.Invoke(pins);
+            }
+            else if (MavcNg.Core.Knobs.PinMap.TryParseReadings(text[start..end], out var readings))
+                PinReadingsReceived?.Invoke(readings);
         }
-        if (_identity.Length > 64) _identity.Remove(0, _identity.Length - 16);
+        if (consumed > 0) { _identity.Remove(0, consumed); return; }
+        if (_identity.Length > 160) _identity.Remove(0, _identity.Length - 80);
     }
 
     /// <summary>

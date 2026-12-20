@@ -106,10 +106,22 @@ public sealed class ChoiceButton : Button
 
 
 
+    /// <summary>Text at the right edge of an option's row, read again on every <see cref="Dropdown.UpdateLive"/>, such as a live value.</summary>
+    public Func<object, string>? Detail { get; set; }
+
+    /// <summary>Whether an option's detail is drawn in the accent colour.</summary>
+    public Func<object, bool>? DetailHot { get; set; }
+
+    /// <summary>Raised when the menu opens and when it closes again.</summary>
+    public event Action? MenuOpened;
+
+    public event Action? MenuClosed;
+
     private void ShowMenu()
     {
         if (ItemsSource is null) return;
-        Dropdown.Show(this, BuildRows);
+        Dropdown.Show(this, BuildRows, onClosed: () => MenuClosed?.Invoke());
+        MenuOpened?.Invoke();
     }
 
     private IEnumerable<DropdownRow> BuildRows()
@@ -120,7 +132,11 @@ public sealed class ChoiceButton : Button
         foreach (object option in ItemsSource)
         {
             object choice = option;
-            rows.Add(new DropdownRow(Label(choice), ReferenceEquals(choice, current), Swatch(choice), () => Choose(choice)));
+            rows.Add(new DropdownRow(Label(choice), ReferenceEquals(choice, current), Swatch(choice), () => Choose(choice))
+            {
+                Detail = Detail is null ? null : () => Detail(choice),
+                Hot = DetailHot is null ? null : () => DetailHot(choice),
+            });
         }
         return rows;
     }

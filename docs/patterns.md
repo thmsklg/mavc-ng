@@ -103,6 +103,15 @@ option. Use it instead of a ComboBox, so all menus look and behave the same.
 Options are usually `Choice(Name, Label)` records from the view model. An option with a `Swatch` brush shows a
 colour dot.
 
+**`ColorField`** (`ColorField.xaml`): one colour, as a 32 px swatch, a hex box (type or paste `#RRGGBB`) and a "Choose…"
+button for the Windows colour dialog. Text that is not a colour goes back to the last good one. Set `EmptyText` (for
+example "Accent") to allow "no colour, use the default": the swatch then shows the accent and a button (`EmptyButton`)
+goes back to it. Put each one in a settings row with a muted 88 px label on the left.
+
+```xml
+<local:ColorField Hex="{Binding OverlayBarColor, Mode=TwoWay}" EmptyText="Accent" EmptyButton="Use accent" />
+```
+
 **`Dropdown`** (`Dropdown.cs`): the one popup menu behind ChoiceButton, the target picker and the blacklist picker.
 Call `Dropdown.Show(owner, buildRows, searchable)`. `buildRows` returns `DropdownRow`s and is called again whenever
 the menu redraws, so a refresh shows up while it is open. Rows can be ticked (`Checked`), separators

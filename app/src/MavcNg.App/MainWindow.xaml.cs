@@ -30,6 +30,7 @@ public partial class MainWindow : Window
         };
 
         _viewModel.PropertyChanged += OnViewModelChanged;
+        _viewModel.PinReadingsChanged += Dropdown.UpdateLive;
         WrapSwitchLabels(SettingsView);
         PresetsGrid.SizeChanged += (_, _) => ArrangePage(PresetsGrid, PresetsNav, PresetsBody, PresetsMenu);
         SettingsView.SizeChanged += (_, _) => ArrangePage(SettingsView, SettingsNav, SettingsBody, SettingsMenu);
@@ -349,22 +350,45 @@ public partial class MainWindow : Window
         ShowOverlay(first, _viewModel.Knobs[first].Level, 1.0);
     }
 
+    /// <summary>The name drawn on the overlay: with the knob number ("#2 Discord"), or without it ("Discord", or "Knob").</summary>
+    private string OverlayTitle(KnobViewModel knob) =>
+        _viewModel.OverlayIndex ? knob.LongTitle : knob.Name.Length > 0 ? knob.Name : "Knob";
+
+    /// <summary>
+    /// A pin list shows the live position of every pin while it is open, so turning a knob lights up its pin.
+    /// The knob box sends the readings only while a list is open.
+    /// </summary>
+    private void PinButton_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ChoiceButton button || button.Detail is not null) return;
+        button.Detail = option => option is Choice { Name: var name } && int.TryParse(name, out int pin) ? _viewModel.PinReadingText(pin) : "";
+        button.DetailHot = option => option is Choice { Name: var name } && int.TryParse(name, out int pin) && _viewModel.PinReadingMoving(pin);
+        button.MenuOpened += _viewModel.BeginPinScan;
+        button.MenuClosed += _viewModel.EndPinScan;
+    }
+
+    private void ResetPins_Click(object sender, RoutedEventArgs e) => _viewModel.ResetPins();
+
+    private void ResetOverlayLook_Click(object sender, RoutedEventArgs e) => _viewModel.ResetOverlayLook();
+
     /// <summary>Shows the knob that moved, or every knob with that one highlighted, as set on the Overlay page.</summary>
     private void ShowOverlay(int knob, int level, double hideSeconds)
     {
         var look = new OverlayLook(_viewModel.OverlayStyle, _viewModel.OverlayNeedle, _viewModel.OverlayNumber, _viewModel.OverlayIndicator,
-            _viewModel.OverlayName, _viewModel.OverlayBackground, _viewModel.OverlayScale / 100.0, _viewModel.OverlayOpacity);
+            _viewModel.OverlayName, _viewModel.OverlayBackground, _viewModel.OverlayScale / 100.0, _viewModel.OverlayOpacity,
+            _viewModel.OverlayIndex, _viewModel.OverlayTextColor, _viewModel.OverlayBackgroundColor, _viewModel.OverlayBarColor,
+            _viewModel.OverlayHalo, _viewModel.OverlayHaloSize, _viewModel.OverlayHaloColor);
         var knobs = _viewModel.Knobs;
         // A knob switched off for the overlay is left out, and turning it shows nothing.
         if (knob < knobs.Count && !knobs[knob].ShowInOverlay) return;
         var shown = knobs.Select((k, i) => (Knob: k, Index: i)).Where(x => x.Knob.ShowInOverlay).ToList();
         if (_viewModel.OverlayShowAll && shown.Count > 1)
         {
-            var all = shown.Select(x => new OverlayKnob(x.Index + 1, x.Knob.LongTitle, x.Index == knob ? level : x.Knob.Level)).ToList();
+            var all = shown.Select(x => new OverlayKnob(x.Index + 1, OverlayTitle(x.Knob), x.Index == knob ? level : x.Knob.Level)).ToList();
             _overlay.ShowKnobs(all, shown.FindIndex(x => x.Index == knob), look, _viewModel.OverlayX, _viewModel.OverlayY, hideSeconds, _viewModel.OverlayClickable);
         }
         else
-            _overlay.ShowLevel(new OverlayKnob(knob + 1, knob < knobs.Count ? knobs[knob].LongTitle : null, level), look,
+            _overlay.ShowLevel(new OverlayKnob(knob + 1, knob < knobs.Count ? OverlayTitle(knobs[knob]) : null, level), look,
                 _viewModel.OverlayX, _viewModel.OverlayY, hideSeconds, _viewModel.OverlayClickable);
     }
 
@@ -835,19 +859,6 @@ public partial class MainWindow : Window
     }
 
     /// <summary>The Windows colour dialog for the custom accent. The colour applies at once and can be discarded like any setting.</summary>
-    private void CustomAccent_Click(object sender, RoutedEventArgs e)
-    {
-        string hex = _viewModel.CustomAccentHex;
-        using var dialog = new System.Windows.Forms.ColorDialog
-        {
-            FullOpen = true,
-            AnyColor = true,
-            Color = System.Drawing.ColorTranslator.FromHtml(hex),
-        };
-        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-            _viewModel.CustomAccentHex = $"#{dialog.Color.R:X2}{dialog.Color.G:X2}{dialog.Color.B:X2}";
-    }
-
     /// <summary>The font picker: every installed text font, searchable, with the default first.</summary>
     private void FontPicker_Click(object sender, RoutedEventArgs e)
     {

@@ -13,7 +13,8 @@ namespace MavcNg.App;
 public static class OverlayTest
 {
     /// <summary>One overlay to show. Place is a name for the file; X and Y (0..100) are where it goes.</summary>
-    private sealed record Case(string Style, bool Background, int Scale, string Place, double X, double Y, int Level, bool Needle, bool Number = true, bool Name = true, bool All = false);
+    private sealed record Case(string Style, bool Background, int Scale, string Place, double X, double Y, int Level, bool Needle, bool Number = true, bool Name = true, bool All = false,
+        bool Index = true, string Text = "#FFFFFF", string Bar = "", string Halo = "text", int HaloSize = 6, string HaloColor = "#000000", string BackColor = "#202020");
 
     public static void Run(System.Windows.Application app, string folder)
     {
@@ -38,6 +39,13 @@ public static class OverlayTest
         // All five knobs at once, with knob 3 highlighted, in each style.
         foreach (string style in new[] { "dial", "ring", "bar", "both" })
             cases.Add(new Case(style, true, 60, "All", 100, 100, 70, false, All: true));
+        // The colours, the halo and the knob number.
+        cases.Add(new Case("dial", false, 100, "HaloAll", 100, 100, 64, false, Halo: "all", HaloSize: 10));
+        cases.Add(new Case("dial", false, 100, "HaloOff", 100, 100, 64, false, Halo: "off"));
+        cases.Add(new Case("dial", false, 100, "NoIndex", 100, 100, 64, false, Index: false));
+        cases.Add(new Case("dial", true, 100, "Colours", 100, 100, 64, false, Text: "#FFE08A", Bar: "#E8590C", BackColor: "#1B2A4A"));
+        cases.Add(new Case("both", false, 100, "DarkOnLight", 100, 100, 64, false, Text: "#101010", Halo: "all", HaloColor: "#FFFFFF", HaloSize: 8));
+        cases.Add(new Case("bar", false, 100, "BarNoIndex", 100, 100, 64, false, Index: false, Halo: "all"));
         cases.Add(new Case("dial", true, 100, "Needle0", 100, 100, 0, true));
         cases.Add(new Case("dial", true, 100, "Needle100", 100, 100, 100, true));
 
@@ -69,7 +77,8 @@ public static class OverlayTest
             }
 
             Case c = cases[index];
-            var look = new OverlayLook(c.Style, c.Needle, c.Number, true, c.Name, c.Background, c.Scale / 100.0, 0.6);
+            var look = new OverlayLook(c.Style, c.Needle, c.Number, true, c.Name, c.Background, c.Scale / 100.0, 0.6,
+                c.Index, c.Text, c.BackColor, c.Bar, c.Halo, c.HaloSize, c.HaloColor);
             if (c.All)
                 overlay.ShowKnobs(Enumerable.Range(0, 5).Select(i => new OverlayKnob(i + 1, $"Knob {i + 1}", (i + 1) * 18)).ToList(), 2, look, c.X, c.Y, 30);
             else

@@ -199,6 +199,27 @@ public sealed class AppConfig
 
     public bool OverlayBackground { get; set; } = true;
 
+    /// <summary>Whether the knob number is drawn (in the dial, and before a name). Missing in older files: then it follows OverlayName, as before.</summary>
+    public bool? OverlayIndex { get; set; }
+
+    /// <summary>Overlay text colour as #RRGGBB.</summary>
+    public string OverlayTextColor { get; set; } = "#FFFFFF";
+
+    /// <summary>Colour of the overlay's background card as #RRGGBB (see OverlayBackground and OverlayOpacity).</summary>
+    public string OverlayBackgroundColor { get; set; } = "#202020";
+
+    /// <summary>Colour of the level arc or bar as #RRGGBB; empty follows the accent colour.</summary>
+    public string OverlayBarColor { get; set; } = "";
+
+    /// <summary>The halo behind the overlay: "text" (text only), "all" (text and shapes) or "off".</summary>
+    public string OverlayHalo { get; set; } = "text";
+
+    /// <summary>Blur size of the halo in pixels.</summary>
+    public int OverlayHaloSize { get; set; } = 6;
+
+    /// <summary>Halo colour as #RRGGBB.</summary>
+    public string OverlayHaloColor { get; set; } = "#000000";
+
 
     /// <summary>Overlay size in percent. Scales the whole overlay: dial, number, bar and text together.</summary>
     public int OverlayScale { get; set; } = 60;

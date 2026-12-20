@@ -68,7 +68,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         _serial?.Dispose();
         _firmwareVersion = "";
-        Changed(nameof(FirmwareText));
+        _boardPins = Array.Empty<int>();
+        _pinsKnown = false;
+        Changed(nameof(FirmwareText), nameof(PinRows), nameof(PinsAvailable), nameof(PinsHint));
         _serial = new SerialService(_config.SerialPort, _config.BaudRate);
         _serial.FrameReceived += frame => _work.Writer.TryWrite(new Work(frame.KnobIndex, frame.Value, FromHardware: true));
         _serial.StatusChanged += (status, connected) => Post(() =>
@@ -81,7 +83,98 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             _firmwareVersion = version;
             Changed(nameof(FirmwareText));
         });
+        _serial.PinsReceived += pins => Post(() =>
+        {
+            _boardPins = pins.ToArray();
+            _pinsKnown = true;
+            Changed(nameof(PinRows), nameof(PinsAvailable), nameof(PinsHint));
+        });
+        _serial.PinReadingsReceived += readings => Post(() =>
+        {
+            DateTime now = DateTime.UtcNow;
+            foreach ((int pin, int value) in readings)
+            {
+                // A pin that jumps is the one a knob is being turned on; a floating pin only wanders a little.
+                if (_pinReadings.TryGetValue(pin, out int before) && Math.Abs(value - before) >= 8) _pinMoved[pin] = now;
+                _pinReadings[pin] = value;
+            }
+            PinReadingsChanged?.Invoke();
+        });
         _serial.Start();
+    }
+
+    // ---------------------------------------------------------------- knob pins
+
+    private readonly Dictionary<int, int> _pinReadings = new();
+    private readonly Dictionary<int, DateTime> _pinMoved = new();
+    private DispatcherTimer? _pinScanTimer;
+
+    /// <summary>Raised when new live readings of the pins have arrived, so an open pin list can show them.</summary>
+    public event Action? PinReadingsChanged;
+
+    /// <summary>The live position of a pin as text ("54%"), or empty when there is none yet.</summary>
+    public string PinReadingText(int pin) => _pinReadings.TryGetValue(pin, out int value) ? $"{value}%" : "";
+
+    /// <summary>True for a moment after the reading of a pin jumped, which means a knob is being turned on it.</summary>
+    public bool PinReadingMoving(int pin) => _pinMoved.TryGetValue(pin, out DateTime at) && DateTime.UtcNow - at < TimeSpan.FromMilliseconds(1200);
+
+    /// <summary>The pin list opened: the knob box starts sending the live position of every pin. It is asked again every second.</summary>
+    public void BeginPinScan()
+    {
+        if (!PinsAvailable) return;
+        _pinReadings.Clear();
+        _pinMoved.Clear();
+        _serial.ScanPins(true);
+        _pinScanTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _pinScanTimer.Tick -= PinScanTick;
+        _pinScanTimer.Tick += PinScanTick;
+        _pinScanTimer.Start();
+    }
+
+    private void PinScanTick(object? sender, EventArgs e) => _serial.ScanPins(true);
+
+    /// <summary>The pin list closed: the live readings stop.</summary>
+    public void EndPinScan()
+    {
+        _pinScanTimer?.Stop();
+        _serial.ScanPins(false);
+    }
+
+    private int[] _boardPins = Array.Empty<int>();
+    private bool _pinsKnown;
+
+    /// <summary>The pins a knob can be wired to, for the pin lists.</summary>
+    public IReadOnlyList<Choice> PinChoices { get; } = PinMap.Allowed.Select(p => new Choice(p.ToString(), PinMap.Label(p))).ToList();
+
+    /// <summary>One row per knob with its pin. The list is built again whenever the pins or the number of knobs change.</summary>
+    public IReadOnlyList<PinRow> PinRows =>
+        Enumerable.Range(0, KnobCount).Select(i => new PinRow(i, i < _boardPins.Length ? _boardPins[i].ToString() : "", ChoosePin)).ToList();
+
+    /// <summary>True when the knob box is connected and its firmware can change pins (firmware from this version on).</summary>
+    public bool PinsAvailable => Connected && _pinsKnown;
+
+    public string PinsHint =>
+        !Connected ? "Connect the knob box to choose its pins."
+        : !_pinsKnown ? "This knob box has older firmware. Flash the firmware above to choose pins."
+        : "";
+
+    /// <summary>Gives a knob another pin. A pin another knob uses swaps over to it. The knob box stores the result.</summary>
+    private void ChoosePin(int knob, string value)
+    {
+        if (!PinsAvailable || !int.TryParse(value, out int pin) || knob >= KnobCount) return;
+        int[] map = PinMap.Choose(_boardPins, KnobCount, knob, pin);
+        _serial.SendPins(map);
+        _boardPins = map;
+        Post(() => Changed(nameof(PinRows)));   // after the choice has finished, so the other rows show a swap
+    }
+
+    /// <summary>Puts the pins back to the standard knob box's.</summary>
+    public void ResetPins()
+    {
+        if (!PinsAvailable) return;
+        _boardPins = PinMap.ForCount(KnobCount);
+        _serial.SendPins(_boardPins);
+        Changed(nameof(PinRows));
     }
 
     // ---------------------------------------------------------------- firmware and USB driver
@@ -227,7 +320,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             BuildKnobs();
             _serial.RequestPositions();   // new cards pick up their knob's position straight away
             RebuildTargets(Array.Empty<string>());
-            Changed(nameof(KnobCount), nameof(CanAddKnob));
+            Changed(nameof(KnobCount), nameof(CanAddKnob), nameof(PinRows));
             MarkDirty();
         }
     }
@@ -294,6 +387,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private int _uiScale = 100;
     private string _connIndicator = "dot";
     private bool _ovBackground = true;
+    private bool _ovIndex = true;
+    private string _ovTextColor = "#FFFFFF";
+    private string _ovBackColor = "#202020";
+    private string _ovBarColor = "";
+    private string _ovHalo = "text";
+    private int _ovHaloSize = 6;
+    private string _ovHaloColor = "#000000";
     private double _ovOpacity = 0.75;
     private string _settingsPage = "main";
     private ThemePalettes.Mode _mode = ThemePalettes.FollowSystem;
@@ -371,6 +471,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _uiScale = Math.Clamp(_config.UiScale, 75, 150);
         _connIndicator = _config.ConnectionIndicator;
         _ovOpacity = _config.OverlayOpacity;
+        ReadOverlayLook();
 
         Targets.Add(KnobTarget.None);
         Targets.Add(KnobTarget.Master);
@@ -500,7 +601,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public bool Connected
     {
         get => _connected;
-        private set => SetField(ref _connected, value, nameof(Connected), nameof(ConnectionText));
+        private set => SetField(ref _connected, value, nameof(Connected), nameof(ConnectionText), nameof(PinsAvailable), nameof(PinsHint));
     }
 
     public string ConnectionText => Connected ? "Connected" : "Not connected";
@@ -628,6 +729,77 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public bool OverlayClickable { get => _ovClickable; set { if (value == _ovClickable) return; _ovClickable = value; Changed(nameof(OverlayClickable)); MarkDirty(); } }
 
     public bool OverlayIndicator { get => _ovIndicator; set { if (value == _ovIndicator) return; _ovIndicator = value; Changed(nameof(OverlayIndicator)); MarkDirty(); } }
+
+    /// <summary>Shows the knob's number: in the dial, and before a name on the bar styles.</summary>
+    public bool OverlayIndex { get => _ovIndex; set { if (value == _ovIndex) return; _ovIndex = value; Changed(nameof(OverlayIndex)); MarkDirty(); } }
+
+    /// <summary>Overlay text colour as #RRGGBB. Text that is not a colour is ignored.</summary>
+    public string OverlayTextColor { get => _ovTextColor; set => SetOverlayColour(ref _ovTextColor, value, false, nameof(OverlayTextColor)); }
+
+    public string OverlayBackgroundColor { get => _ovBackColor; set => SetOverlayColour(ref _ovBackColor, value, false, nameof(OverlayBackgroundColor)); }
+
+    /// <summary>The level's colour as #RRGGBB; empty follows the accent colour.</summary>
+    public string OverlayBarColor { get => _ovBarColor; set => SetOverlayColour(ref _ovBarColor, value, true, nameof(OverlayBarColor)); }
+
+    public string OverlayHaloColor { get => _ovHaloColor; set => SetOverlayColour(ref _ovHaloColor, value, false, nameof(OverlayHaloColor)); }
+
+    public IReadOnlyList<Choice> OverlayHaloModes { get; } = new[]
+    {
+        new Choice("text", "Around the text"), new Choice("all", "Around text and shapes"), new Choice("off", "No halo"),
+    };
+
+    /// <summary>"text", "all" or "off".</summary>
+    public string OverlayHalo
+    {
+        get => _ovHalo;
+        set { if (value == _ovHalo || value is not ("text" or "all" or "off")) return; _ovHalo = value; Changed(nameof(OverlayHalo), nameof(OverlayHaloOn)); MarkDirty(); }
+    }
+
+    /// <summary>False when the halo is off, which greys out its colour and size.</summary>
+    public bool OverlayHaloOn => _ovHalo != "off";
+
+    public int OverlayHaloSize { get => _ovHaloSize; set { var v = Math.Clamp(value, 1, 20); if (v == _ovHaloSize) return; _ovHaloSize = v; Changed(nameof(OverlayHaloSize)); MarkDirty(); } }
+
+    private void SetOverlayColour(ref string field, string? value, bool allowEmpty, string name)
+    {
+        string? hex = allowEmpty && string.IsNullOrWhiteSpace(value) ? "" : ThemePalettes.NormalHex(value);
+        if (hex is null || hex == field) return;
+        field = hex;
+        Changed(name);
+        MarkDirty();
+    }
+
+    /// <summary>Reads the overlay's index, colours and halo from the config. Missing or bad values get the defaults.</summary>
+    private void ReadOverlayLook()
+    {
+        _ovIndex = _config.OverlayIndex ?? _config.OverlayName;
+        _ovTextColor = ThemePalettes.NormalHex(_config.OverlayTextColor) ?? "#FFFFFF";
+        _ovBackColor = ThemePalettes.NormalHex(_config.OverlayBackgroundColor) ?? "#202020";
+        _ovBarColor = string.IsNullOrWhiteSpace(_config.OverlayBarColor) ? "" : ThemePalettes.NormalHex(_config.OverlayBarColor) ?? "";
+        _ovHalo = _config.OverlayHalo is "text" or "all" or "off" ? _config.OverlayHalo : "text";
+        _ovHaloSize = Math.Clamp(_config.OverlayHaloSize, 1, 20);
+        _ovHaloColor = ThemePalettes.NormalHex(_config.OverlayHaloColor) ?? "#000000";
+    }
+
+    /// <summary>Puts the overlay's parts, colours, background and halo back to the defaults. Size, position and timing stay.</summary>
+    public void ResetOverlayLook()
+    {
+        OverlayStyle = "dial";
+        OverlayNeedle = false;
+        OverlayNumber = true;
+        OverlayName = true;
+        OverlayIndex = true;
+        OverlayIndicator = true;
+        OverlayShowAll = false;
+        OverlayBackground = true;
+        OverlayOpacity = 0.75;
+        OverlayTextColor = "#FFFFFF";
+        OverlayBackgroundColor = "#202020";
+        OverlayBarColor = "";
+        OverlayHalo = "text";
+        OverlayHaloSize = 6;
+        OverlayHaloColor = "#000000";
+    }
 
     public bool OverlayBackground { get => _ovBackground; set { if (value == _ovBackground) return; _ovBackground = value; Changed(nameof(OverlayBackground)); MarkDirty(); } }
 
@@ -787,7 +959,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         BuildKnobs();
         _serial.RequestPositions();
         RebuildTargets(Array.Empty<string>());
-        Changed(nameof(KnobCount), nameof(CanAddKnob));
+        Changed(nameof(KnobCount), nameof(CanAddKnob), nameof(PinRows));
         MarkDirty();
     }
 
@@ -1538,6 +1710,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.UiScale = _uiScale;
         _config.ConnectionIndicator = _connIndicator;
         _config.OverlayOpacity = _ovOpacity;
+        _config.OverlayIndex = _ovIndex;
+        _config.OverlayTextColor = _ovTextColor;
+        _config.OverlayBackgroundColor = _ovBackColor;
+        _config.OverlayBarColor = _ovBarColor;
+        _config.OverlayHalo = _ovHalo;
+        _config.OverlayHaloSize = _ovHaloSize;
+        _config.OverlayHaloColor = _ovHaloColor;
         _config.Theme = _mode.Name;
         _config.Accent = _accent.Name;
         _config.AccentCustom = _customHex;
@@ -1580,11 +1759,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _connIndicator = _config.ConnectionIndicator;
         _ovOpacity = _config.OverlayOpacity;
         Changed(nameof(OverlayOpacity));
+        ReadOverlayLook();
+        Changed(nameof(OverlayIndex), nameof(OverlayTextColor), nameof(OverlayBackgroundColor), nameof(OverlayBarColor), nameof(OverlayHalo), nameof(OverlayHaloOn), nameof(OverlayHaloSize), nameof(OverlayHaloColor));
         Changed(nameof(OverlayNeedle));
         Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(OverlayShowAll), nameof(RowsLayout), nameof(SidebarExpanded));
         Changed(nameof(OverlayBackground));
         Changed(nameof(CustomAccentHex), nameof(IsCustomAccent), nameof(AccentOptions), nameof(FontName), nameof(FontLabel));
-        Changed(nameof(KnobCount), nameof(CanAddKnob));
+        Changed(nameof(KnobCount), nameof(CanAddKnob), nameof(PinRows));
         _known.Clear();
         foreach (string known in _config.KnownApps) _known.Add(known);
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReverseKnobOrder)));

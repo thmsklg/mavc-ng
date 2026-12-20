@@ -17,6 +17,12 @@ namespace MavcNg.App;
 /// <summary>One line of a dropdown. A row with no Pick is a separator line, or a group label when it has text.</summary>
 public sealed record DropdownRow(string Text, bool Checked, Brush? Swatch, Action? Pick, bool KeepOpen = false)
 {
+    /// <summary>Text at the right edge of the row that is read again on every <see cref="Dropdown.UpdateLive"/>, such as a live value.</summary>
+    public Func<string>? Detail { get; init; }
+
+    /// <summary>Whether the detail is drawn in the accent colour (something is happening there).</summary>
+    public Func<bool>? Hot { get; init; }
+
     public static DropdownRow Separator { get; } = new(string.Empty, false, null, null);
 
     /// <summary>A small label above a group of rows, such as "Input".</summary>
@@ -60,9 +66,10 @@ public static class Dropdown
     /// Opens the dropdown under owner. build is called now and again whenever Rebuild runs.
     /// With searchable, a search box at the top filters the rows as you type; Enter picks the first match.
     /// </summary>
-    public static void Show(FrameworkElement owner, Func<IEnumerable<DropdownRow>> build, bool searchable = false)
+    public static void Show(FrameworkElement owner, Func<IEnumerable<DropdownRow>> build, bool searchable = false, Action? onClosed = null)
     {
         Close();
+        _onClosed = onClosed;
         _owner = owner;
         _build = build;
         _open = new Popup
@@ -102,6 +109,7 @@ public static class Dropdown
         // A popup inherits the font of the element it opens from; an icon button would turn every row into boxes.
         System.Windows.Documents.TextElement.SetFontFamily(_open.Child, (System.Windows.Media.FontFamily)System.Windows.Application.Current.Resources["FontText"]);
         FillRows();
+        UpdateLive();
         _open.IsOpen = true;
         if (_search is not null)
             _search.Dispatcher.BeginInvoke(() => _search?.Focus(), System.Windows.Threading.DispatcherPriority.Input);
@@ -130,6 +138,7 @@ public static class Dropdown
     {
         if (_rows is null) return;
         _rows.Children.Clear();
+        _live.Clear();
         foreach (DropdownRow row in VisibleRows())
             _rows.Children.Add(row.IsHeader ? Header(row.Text) : row.Pick is null ? Line() : Entry(row));
     }
@@ -155,12 +164,29 @@ public static class Dropdown
     /// <summary>Closes the open dropdown, if any.</summary>
     public static void Close()
     {
+        Action? closed = _onClosed;
+        _onClosed = null;
+        _live.Clear();
         if (_open is not null) _open.IsOpen = false;
         _open = null;
         _owner = null;
         _build = null;
         _search = null;
         _rows = null;
+        closed?.Invoke();
+    }
+
+    private static Action? _onClosed;
+    private static readonly List<(TextBlock Label, DropdownRow Row)> _live = new();
+
+    /// <summary>Reads the detail text of every row again, in place: no row is rebuilt, so a click is never lost.</summary>
+    public static void UpdateLive()
+    {
+        foreach ((TextBlock label, DropdownRow row) in _live)
+        {
+            label.Text = row.Detail?.Invoke() ?? "";
+            label.SetResourceReference(TextBlock.ForegroundProperty, row.Hot?.Invoke() == true ? "BrushAccentText" : "BrushMuted");
+        }
     }
 
     private static void OnPress(object sender, MouseButtonEventArgs e)
@@ -181,10 +207,23 @@ public static class Dropdown
 
     private static Button Entry(DropdownRow row)
     {
-        var line = new StackPanel { Orientation = Orientation.Horizontal };
-        line.Children.Add(new TextBlock { Text = row.Checked ? "\u2713" : "", Width = 18, VerticalAlignment = VerticalAlignment.Center });
+        var line = new DockPanel();
+        var tick = new TextBlock { Text = row.Checked ? "\u2713" : "", Width = 18, VerticalAlignment = VerticalAlignment.Center };
+        DockPanel.SetDock(tick, Dock.Left);
+        line.Children.Add(tick);
         if (row.Swatch is not null)
-            line.Children.Add(new Ellipse { Width = 12, Height = 12, Margin = new Thickness(0, 0, 8, 0), Fill = row.Swatch, VerticalAlignment = VerticalAlignment.Center });
+        {
+            var dot = new Ellipse { Width = 12, Height = 12, Margin = new Thickness(0, 0, 8, 0), Fill = row.Swatch, VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(dot, Dock.Left);
+            line.Children.Add(dot);
+        }
+        if (row.Detail is not null)
+        {
+            var detail = new TextBlock { MinWidth = 36, Margin = new Thickness(20, 0, 0, 0), TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(detail, Dock.Right);
+            line.Children.Add(detail);
+            _live.Add((detail, row));
+        }
         line.Children.Add(new TextBlock { Text = row.Text, VerticalAlignment = VerticalAlignment.Center });
 
         var button = new Button

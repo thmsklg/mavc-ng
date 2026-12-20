@@ -22,8 +22,16 @@ constexpr int MAX_KNOBS = 16;  // 'A'..'P'
 /// Identity query sent by the app ("?#") and the reply the firmware sends back.
 /// "V" is not a knob letter, so older tools ignore the reply.
 constexpr char QUERY_IDENTITY = '?';
-constexpr const char* IDENTITY_REPLY = "V,1#";
-constexpr int PROTOCOL_VERSION = 1;
+constexpr const char* IDENTITY_REPLY = "V,2#";
+constexpr int PROTOCOL_VERSION = 2;
+
+/// Version 2 adds the pin map: the reply to "?#" is followed by "W,36,39,34,35,32#", and the app can send the same
+/// kind of frame to set the pins (see pin_config.h). "W" is not a knob letter, so older tools ignore it.
+constexpr char PINS_FRAME = 'W';
+
+/// "S,1#" asks for a live reading of every pin ("R,36:54,39:0,...#", about ten a second, for three seconds); "S,0#" stops it.
+constexpr char SCAN_FRAME = 'S';
+constexpr char READINGS_FRAME = 'R';
 
 /// Writes one frame into buf (must hold at least 12 bytes). Returns length written.
 inline int encodeFrame(char* buf, int knobIndex, int value) {
