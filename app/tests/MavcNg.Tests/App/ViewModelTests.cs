@@ -127,6 +127,23 @@ public class ViewModelTests
     public void HotkeysThatWouldBlockTypingAreRefused(System.Windows.Input.Key key, System.Windows.Input.ModifierKeys modifiers, string? expected) =>
         Assert.Equal(expected, MavcNg.App.HotkeyHost.FromKey(key, modifiers));
 
+    // Every theme and accent needs an icon file; a missing one would stop the app when that theme is picked.
+    [Fact]
+    public void EveryThemeAndAccentHasAnIcon()
+    {
+        _ = System.IO.Packaging.PackUriHelper.UriSchemePack;   // makes "pack:" addresses known, as a running app does
+        string dir = AppContext.BaseDirectory;
+        while (!System.IO.Directory.Exists(System.IO.Path.Combine(dir, "src", "MavcNg.App", "Resources")))
+            dir = System.IO.Path.GetDirectoryName(dir.TrimEnd('\\', '/'))!;
+        foreach (var mode in MavcNg.App.Themes.ThemePalettes.Modes)
+            foreach (var accent in MavcNg.App.Themes.ThemePalettes.Accents)
+            {
+                var uri = MavcNg.App.Themes.ThemePalettes.IconUri(MavcNg.App.Themes.ThemePalettes.Resolve(mode), accent);
+                string file = System.IO.Path.Combine(dir, "src", "MavcNg.App", "Resources", System.IO.Path.GetFileName(uri.LocalPath));
+                Assert.True(System.IO.File.Exists(file), $"{mode.Name}/{accent.Name}: {file}");
+            }
+    }
+
     [Fact]
     public void RefusedHotkeySaysWhyUntilTheNextOne()
     {

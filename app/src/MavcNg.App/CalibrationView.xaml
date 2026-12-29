@@ -47,8 +47,8 @@
                                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushControlHover}" />
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushControlHover}" />
-                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent}" />
+                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushActive}" />
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushEdge}" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
