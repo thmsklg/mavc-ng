@@ -346,21 +346,6 @@ public class ViewModelTests
         }, MainViewModel.Newest(batch));
     }
 
-    // A knob's targets column is one 176 px slot per target, never more than fit side by side in the window,
-    // so adding a target changes only that knob's row.
-    [Theory]
-    [InlineData(0, 3, 176)]
-    [InlineData(1, 3, 176)]
-    [InlineData(2, 3, 352)]
-    [InlineData(5, 3, 528)]
-    [InlineData(3, 1, 176)]
-    [InlineData(2, 0, 176)]
-    public void TargetsColumnWidthIsPerKnob(int targets, int perLine, double expected)
-    {
-        object width = new TargetsWidth().Convert(new object[] { targets, perLine }, typeof(double), null!, CultureInfo.InvariantCulture);
-        Assert.Equal(expected, (double)width);
-    }
-
     [Fact]
     public void RunningAppsComeFirstInTheTargetList()
     {

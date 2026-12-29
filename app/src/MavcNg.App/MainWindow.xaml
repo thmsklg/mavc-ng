@@ -16,7 +16,6 @@
     <Window.Resources>
         <local:PresenceBrushConverter x:Key="PresenceBrush" />
         <helpers:FillOrMinimumWidth x:Key="FillOrMinimumWidth" />
-        <helpers:TargetsWidth x:Key="TargetsWidth" />
         <helpers:CapWidth x:Key="CapWidth" />
         <BooleanToVisibilityConverter x:Key="ShowIf" />
         <!-- Slim rounded scrollbars -->
@@ -230,7 +229,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <!-- In the rows layout, targets sit side by side and share each line evenly (see ColumnsForWidth) -->
+        <!-- In the rows layout, targets sit side by side and wrap when the line is full (see TargetsRoom) -->
         <Style x:Key="TargetItemInRow" TargetType="ListBoxItem" BasedOn="{StaticResource TargetItem}">
             <Setter Property="Margin" Value="0,2,6,2" />
             <!-- As wide as its name, so more fit on a line; a long name is cut at the slot width -->
@@ -438,19 +437,14 @@
                                  Foreground="{DynamicResource BrushText}" Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" Typography.NumeralAlignment="Tabular"
                                  CaretBrush="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="Click to type the volume, 0 to 100, then press Enter"
                                  KeyDown="Level_KeyDown" />
-                        <helpers:TailPanel Grid.Column="3" Margin="20,0,0,0" VerticalAlignment="Center">
+                        <helpers:TailPanel Grid.Column="3" Margin="20,0,0,0" VerticalAlignment="Center"
+                                           MaxWidth="{Binding TargetsRoom, RelativeSource={RelativeSource AncestorType=Window}}">
                                 <ListBox ItemsSource="{Binding Chosen}" Background="Transparent" BorderThickness="0" Padding="0"
                                          SelectionMode="Extended" AllowDrop="True" DragOver="Targets_DragOver" Drop="Targets_Drop"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
                                          PreviewMouseLeftButtonDown="Targets_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="Targets_PreviewMouseLeftButtonUp"
                                          PreviewMouseMove="Targets_PreviewMouseMove" GiveFeedback="Targets_GiveFeedback" PreviewKeyDown="Targets_PreviewKeyDown"
                                          ItemContainerStyle="{StaticResource TargetItemInRow}" ItemTemplate="{StaticResource TargetBubble}">
-                                    <ListBox.MaxWidth>
-                                        <MultiBinding Converter="{StaticResource TargetsWidth}">
-                                            <Binding Path="Chosen.Count" />
-                                            <Binding Path="SlotsPerLine" RelativeSource="{RelativeSource AncestorType=Window}" />
-                                        </MultiBinding>
-                                    </ListBox.MaxWidth>
                                     <ListBox.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <WrapPanel />
@@ -732,7 +726,7 @@
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsActive}" Value="True">
                                                 <Setter Property="Background" Value="{DynamicResource BrushActive}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource BrushMuted}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource BrushEdge}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
