@@ -38,6 +38,11 @@ void test_every_default_pin_is_allowed_and_different() {
     }
 }
 
+// The app takes the first pins of the list as the standard ones.
+void test_the_default_pins_come_first() {
+    for (int i = 0; i < pins::DEFAULT_COUNT; i++) TEST_ASSERT_EQUAL_INT(pins::DEFAULT_PINS[i], pins::ALLOWED_PINS[i]);
+}
+
 void test_a_list_is_written_as_a_frame() {
     char buf[64];
     int list[] = {36, 4, 25};
@@ -75,6 +80,7 @@ int main(int, char**) {
     RUN_TEST(test_one_pin_is_a_list);
     RUN_TEST(test_bad_lists_are_refused);
     RUN_TEST(test_every_default_pin_is_allowed_and_different);
+    RUN_TEST(test_the_default_pins_come_first);
     RUN_TEST(test_a_list_is_written_as_a_frame);
     RUN_TEST(test_a_small_buffer_is_refused);
     RUN_TEST(test_readings_are_written_for_every_pin);

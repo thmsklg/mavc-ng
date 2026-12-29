@@ -38,8 +38,8 @@ public sealed class SerialService : IDisposable
     /// <summary>Raised on the reader thread with the pin of each knob, in knob order, when the firmware reports its pin map ("W,36,39#").</summary>
     public event Action<IReadOnlyList<int>>? PinsReceived;
 
-    /// <summary>Raised on the reader thread with the live position (percent) of every pin, while a scan is on ("R,36:54,39:0#").</summary>
-    public event Action<IReadOnlyDictionary<int, int>>? PinReadingsReceived;
+    /// <summary>Raised on the reader thread with the live position (percent) of every pin a knob can use, while a scan is on ("R,36:54,39:0#").</summary>
+    public event Action<IReadOnlyList<(int Pin, int Percent)>>? PinReadingsReceived;
 
     private readonly System.Text.StringBuilder _identity = new();
 

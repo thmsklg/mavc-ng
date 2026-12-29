@@ -14,6 +14,8 @@ namespace pins {
 constexpr int MAX_KNOBS = 16;
 constexpr int DEFAULT_PINS[] = {36, 39, 34, 35, 32};
 constexpr int DEFAULT_COUNT = sizeof(DEFAULT_PINS) / sizeof(DEFAULT_PINS[0]);
+/// The only list of the pins a knob can use. The app has none of its own: it takes them from the live readings, in this
+/// order, and offers the first ones as the standard pins. So the default pins come first.
 constexpr int ALLOWED_PINS[] = {36, 39, 34, 35, 32, 33, 25, 26, 27, 14, 13, 4};
 
 inline bool isAllowed(int pin) {

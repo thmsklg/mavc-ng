@@ -36,6 +36,10 @@ the app ignores replies it does not know, so old and new tools can share the har
 clash with knob frames. A pin list is refused when it is empty, has a pin that is not allowed or one twice, or is longer than 16.
 The allowed pins and the wiring are in [hardware.md](hardware.md).
 
+The box alone decides which pins are allowed (`firmware/include/pin_config.h`). The app asks for one live reading after it
+connects and takes the pins from it: the list in Settings, and the first ones as the standard pins. A box with other pins
+needs no change in the app.
+
 Scan mode is safe by design. It only runs while `S,1#` keeps arriving: the box stops by itself three seconds after the last
 one, so a closed app, a pulled cable or a crashed program cannot leave it streaming. One scan never runs longer than a minute,
 however many requests arrive; after that it stays off until the requests have paused for a moment. The app asks only while a
