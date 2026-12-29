@@ -17,12 +17,12 @@ Push-Location $root
 try {
     if ($Fix) {
         Write-Host "Formatting..."
-        npx --yes prettier@3.3.3 --write "**/*.{md,json,yml,yaml,html}" | Out-Null
+        npx --yes prettier@3.10.3 --write "**/*.{md,json,yml,yaml,html}" | Out-Null
         dotnet format $sln whitespace | Out-Host
     }
 
     Write-Host "Checking Markdown, JSON and YAML formatting (Prettier)..."
-    npx --yes prettier@3.3.3 --check "**/*.{md,json,yml,yaml,html}" | Out-Host
+    npx --yes prettier@3.10.3 --check "**/*.{md,json,yml,yaml,html}" | Out-Host
     if ($LASTEXITCODE -ne 0) { $failed += "Prettier (run with -Fix)" }
 
     Write-Host "Checking C# formatting (dotnet format)..."
