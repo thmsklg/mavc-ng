@@ -2,8 +2,8 @@
 #include <unity.h>
 #include "pin_config.h"
 
-static const pins::Pins STANDARD_PINS = pins::usable(pins::STANDARD);
-static const pins::Pins POWERED_PINS = pins::usable(pins::GPIO_POWERED);
+static const pins::Pins STANDARD_PINS = pins::usable(pins::WIRINGS[0]);
+static const pins::Pins POWERED_PINS = pins::usable(pins::WIRINGS[1]);
 
 void setUp() {}
 void tearDown() {}
@@ -55,21 +55,30 @@ void test_a_power_pin_is_never_read() {
 }
 
 void test_every_powered_knob_has_its_own_power_pin() {
-    TEST_ASSERT_EQUAL_INT(pins::GPIO_POWERED.knobs.count, pins::GPIO_POWERED.power.count);
+    for (const pins::Wiring& w : pins::WIRINGS)
+        if (w.power.count > 0) TEST_ASSERT_EQUAL_INT(w.knobs.count, w.power.count);
 }
 
 void test_the_wiring_is_recognised() {
     // every supply pin is held low by its potentiometer
-    TEST_ASSERT_EQUAL_PTR(&pins::GPIO_POWERED, &pins::detect([](int) { return true; }));
+    TEST_ASSERT_EQUAL_INT(1, pins::detect([](int) { return true; }));
     // a bare board, or a box without knobs on those pins
-    TEST_ASSERT_EQUAL_PTR(&pins::STANDARD, &pins::detect([](int) { return false; }));
+    TEST_ASSERT_EQUAL_INT(0, pins::detect([](int) { return false; }));
     // a standard box with knobs on 14, 32 and 33, all turned to zero: nothing is on 18
-    TEST_ASSERT_EQUAL_PTR(&pins::STANDARD, &pins::detect([](int pin) { return pin != 18; }));
+    TEST_ASSERT_EQUAL_INT(0, pins::detect([](int pin) { return pin != 18; }));
+}
+
+void test_the_wirings_are_written_as_a_frame() {
+    char buf[160];
+    int length = pins::formatWirings(buf, sizeof(buf), 0, 1);
+    TEST_ASSERT_EQUAL_STRING("T,0,1,Standard (3.3 V pin),D1 mini (GPIO power)#", buf);
+    TEST_ASSERT_EQUAL_INT(static_cast<int>(strlen(buf)), length);
+    for (int size = 1; size <= length; size++) TEST_ASSERT_EQUAL_INT(0, pins::formatWirings(buf, size, 0, 1));
 }
 
 // The check above rests on this: one supply pin can never be a knob's own pin.
 void test_a_supply_pin_cannot_be_a_knob() {
-    TEST_ASSERT_TRUE(pins::GPIO_POWERED.power.has(18));
+    TEST_ASSERT_TRUE(pins::WIRINGS[1].power.has(18));
     TEST_ASSERT_FALSE(STANDARD_PINS.has(18));
 }
 
@@ -113,6 +122,7 @@ int main(int, char**) {
     RUN_TEST(test_a_power_pin_is_never_read);
     RUN_TEST(test_every_powered_knob_has_its_own_power_pin);
     RUN_TEST(test_the_wiring_is_recognised);
+    RUN_TEST(test_the_wirings_are_written_as_a_frame);
     RUN_TEST(test_a_supply_pin_cannot_be_a_knob);
     RUN_TEST(test_a_list_is_written_as_a_frame);
     RUN_TEST(test_a_small_buffer_is_refused);

@@ -1333,7 +1333,7 @@
                                 <WrapPanel Margin="0,8,0,0">
                                     <Button Content="Calibrate knobs…" Margin="0,4,8,0" Click="CalibrateFromSettings_Click" ToolTip="Makes the knobs reach exactly 0 and 100%. Open it, press Start, and turn each knob all the way down and up; it stops by itself." />
                                     <Button Content="Standard pins" Margin="0,4,0,0" Click="ResetPins_Click" IsEnabled="{Binding PinsAvailable}"
-                                            ToolTip="Puts the pins back to the standard knob box: GPIO 36, 39, 34, 35 and 32" />
+                                            ToolTip="Puts the pins back to the ones this knob box normally uses" />
                                 </WrapPanel>
                                 <local:SectionHeader Title="KNOB ORDER" Info="Use this if the knob box numbers its knobs from the other side." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Number the knobs from the right"
@@ -1346,6 +1346,35 @@
                                 <local:ChoiceButton ItemsSource="{Binding PortChoices}" SelectedValue="{Binding SerialPortChoice, Mode=TwoWay}" SelectedValuePath="Name"
                                                     DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" Margin="0,8,0,0"
                                                     ToolTip="The COM port of the knob box" />
+                                <local:SectionHeader Title="WIRING" Info="How the knobs in the box are wired. Standard: they get their power from the 3.3 V pin. D1 mini: each knob gets it from a pin of its own. It is stored in the knob box; a new choice also puts the pins back." />
+                                <local:ChoiceButton ItemsSource="{Binding WiringChoices}" SelectedValue="{Binding WiringChoice, Mode=TwoWay}" SelectedValuePath="Name"
+                                                    DisplayMemberPath="Label" IsEnabled="{Binding WiringAvailable}" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0"
+                                                    ToolTip="How the knobs in the box are wired" />
+                                <TextBlock Text="{Binding WiringHint}" Margin="0,8,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding WiringHint}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <!-- The choice does not match what the box seems to be: the same look as the connection notice -->
+                                <Border Margin="0,8,0,0" Padding="12,8" CornerRadius="{StaticResource RadiusControl}" HorizontalAlignment="Left"
+                                        Background="{DynamicResource BrushDangerTint}" BorderBrush="{DynamicResource BrushDangerLine}" BorderThickness="1">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding WiringWarning}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding WiringWarning}" TextWrapping="Wrap" />
+                                </Border>
                                 <local:SectionHeader Title="USB DRIVER" />
                                 <TextBlock Text="{Binding DriverText}" Style="{StaticResource Hint}" />
                                 <Button Content="{Binding DriverButtonText}" HorizontalAlignment="Left" Click="Driver_Click" IsEnabled="{Binding DeviceIdle}"

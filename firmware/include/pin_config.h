@@ -1,5 +1,6 @@
 #pragma once
 #include <stddef.h>
+#include <stdio.h>
 
 /**
  * Which GPIO pin each knob is wired to, and how the app sets it.
@@ -32,25 +33,45 @@ struct Pins {
 
 /// How a knob box is wired: the pin of each knob, and the pins that power the knobs, if any.
 struct Wiring {
+    const char* name;   // shown in the app; no commas
     Pins knobs;
     Pins power;
 };
 
-/// The knobs get their power from the 3.3 V pin.
-constexpr Wiring STANDARD = {{{36, 39, 34, 35, 32}, 5}, {{}, 0}};
+/// Every wiring there is, chosen in the app under Settings > Hardware. The app takes this list from the box, so a new one
+/// is only added here.
+constexpr Wiring WIRINGS[] = {
+    // The knobs get their power from the 3.3 V pin.
+    {"Standard (3.3 V pin)", {{36, 39, 34, 35, 32}, 5}, {{}, 0}},
+    // The four-knob box where each knob gets its 3.3 V from a GPIO pin of its own (see docs/hardware.md).
+    // Knob 1 to 4: top left, top right, bottom left, bottom right, seen from the front with the USB socket at the top.
+    {"D1 mini (GPIO power)", {{34, 35, 39, 36}, 4}, {{14, 32, 33, 18}, 4}},
+};
+constexpr int WIRING_COUNT = sizeof(WIRINGS) / sizeof(WIRINGS[0]);
 
-/// The four-knob box on an ESP32 D1 mini: each knob gets its 3.3 V from a GPIO pin of its own (see docs/hardware.md).
-/// Knob 1 to 4: top left, top right, bottom left, bottom right, seen from the front with the USB socket at the top.
-constexpr Wiring GPIO_POWERED = {{{34, 35, 39, 36}, 4}, {{14, 32, 33, 18}, 4}};
-
-/// Finds out how this box is wired. pulledLow(pin) tells whether something holds the pin low against the weak pull-up.
-/// A supply pin is: it is connected to ground through its potentiometer. On a standard box they never all are, because
-/// GPIO 18 cannot read a knob, so nothing is connected to it.
+/// Finds out which wiring this box seems to have. pulledLow(pin) tells whether something holds the pin low against the weak
+/// pull-up. A supply pin is: it is connected to ground through its potentiometer. On a standard box they never all are,
+/// because GPIO 18 cannot read a knob, so nothing is connected to it.
 template <typename PulledLow>
-const Wiring& detect(PulledLow pulledLow) {
-    for (int i = 0; i < GPIO_POWERED.power.count; i++)
-        if (!pulledLow(GPIO_POWERED.power.pin[i])) return STANDARD;
-    return GPIO_POWERED;
+int detect(PulledLow pulledLow) {
+    for (int w = 1; w < WIRING_COUNT; w++) {
+        bool all = true;
+        for (int i = 0; i < WIRINGS[w].power.count; i++) all = all && pulledLow(WIRINGS[w].power.pin[i]);
+        if (all) return w;
+    }
+    return 0;
+}
+
+/// Writes "T,0,1,Standard (3.3 V pin),D1 mini (GPIO power)#": the wiring in use, the one detected, and the name of each.
+/// Returns the length, or 0 when buf is too small.
+inline int formatWirings(char* buf, size_t capacity, int used, int detected) {
+    int n = snprintf(buf, capacity, "T,%d,%d", used, detected);
+    for (int i = 0; i < WIRING_COUNT && n < static_cast<int>(capacity); i++)
+        n += snprintf(buf + n, capacity - n, ",%s", WIRINGS[i].name);
+    if (n + 1 >= static_cast<int>(capacity)) return 0;
+    buf[n++] = '#';
+    buf[n] = '\0';
+    return n;
 }
 
 /// The pins a knob can use on this box. Its own knob pins come first, because the app offers the first ones as the standard

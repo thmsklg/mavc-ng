@@ -14,8 +14,9 @@
 #include "scan_window.h"
 #include "temporal_lock.h"
 
-// How this box is wired and which pins its knobs can use. Found out at the start (see pin_config.h).
-pins::Wiring box = pins::STANDARD;
+// How this box is wired: chosen in the app and kept in flash; until then the one it seems to have (see pin_config.h).
+int wiring = 0;
+int detectedWiring = 0;
 pins::Pins usablePins;
 
 // Which pin each knob is on. Chosen in the app, kept in flash, and the wiring's own until then.
@@ -49,8 +50,9 @@ void loadPins() {
     prefs.end();
     knobCount = pins::parse(text, knobPins, pins::MAX_KNOBS, usablePins);
     if (knobCount == 0) {
-        knobCount = box.knobs.count;
-        for (int i = 0; i < knobCount; i++) knobPins[i] = box.knobs.pin[i];
+        const pins::Pins& knobs = pins::WIRINGS[wiring].knobs;
+        knobCount = knobs.count;
+        for (int i = 0; i < knobCount; i++) knobPins[i] = knobs.pin[i];
     }
 }
 
@@ -100,22 +102,49 @@ bool pulledLow(int pin) {
     return low;
 }
 
-/// Switches on the pins that power the knobs, on a box that is wired that way.
-/// At the weakest drive strength: a 10 k potentiometer needs only 0.3 mA, and a wrongly soldered one then does less harm.
-void powerKnobs() {
-    for (int i = 0; i < box.power.count; i++) {
-        int pin = box.power.pin[i];
-        pinMode(pin, OUTPUT);
-        gpio_set_drive_capability(static_cast<gpio_num_t>(pin), GPIO_DRIVE_CAP_0);
-        digitalWrite(pin, HIGH);
+/// Takes a wiring into use: which pins the knobs can use, and switching on the pins that power them, if any.
+/// At the weakest drive strength: a 10 k potentiometer needs only 0.3 mA, and with the wrong wiring chosen it does no harm.
+void useWiring(int next) {
+    const pins::Pins& before = pins::WIRINGS[wiring].power;
+    for (int i = 0; i < before.count; i++) pinMode(before.pin[i], INPUT);
+    wiring = next;
+    usablePins = pins::usable(pins::WIRINGS[wiring]);
+    const pins::Pins& power = pins::WIRINGS[wiring].power;
+    for (int i = 0; i < power.count; i++) {
+        pinMode(power.pin[i], OUTPUT);
+        gpio_set_drive_capability(static_cast<gpio_num_t>(power.pin[i]), GPIO_DRIVE_CAP_0);
+        digitalWrite(power.pin[i], HIGH);
     }
-    if (box.power.count > 0) delay(10);   // the filters should not start with a knob that has no power yet
+    if (power.count > 0) delay(10);   // the filters should not start with a knob that has no power yet
+}
+
+/// Sends the wiring in use, the one detected and the name of each.
+void sendWirings() {
+    char frame[160];
+    if (pins::formatWirings(frame, sizeof(frame), wiring, detectedWiring) > 0) Serial.print(frame);
+}
+
+/// Applies the wiring chosen in the app and stores it. The knobs go to that wiring's own pins.
+void setWiring(int next) {
+    if (next >= 0 && next < pins::WIRING_COUNT) {
+        prefs.begin("mavc", false);
+        prefs.putInt("wiring", next);
+        if (next != wiring) prefs.remove("pins");
+        prefs.end();
+        useWiring(next);
+        loadPins();
+        resetKnobs();
+    }
+    sendWirings();
+    sendPins();
 }
 
 void setup() {
-    box = pins::detect(pulledLow);
-    usablePins = pins::usable(box);
-    powerKnobs();
+    detectedWiring = pins::detect(pulledLow);
+    prefs.begin("mavc", true);
+    int stored = prefs.getInt("wiring", -1);
+    prefs.end();
+    useWiring(stored >= 0 && stored < pins::WIRING_COUNT ? stored : detectedWiring);
     Serial.begin(SERIAL_BAUD);
     analogReadResolution(12);
     resetKnobs();
@@ -126,13 +155,14 @@ void loop() {
     static uint32_t lastSampleMs = 0;
     static uint32_t lastSendMs = 0;
 
-    // Commands from the app: "?" asks who we are (used for automatic port detection), "W,<pins>#" sets the pins.
+    // Commands from the app: "?" asks who we are (used for automatic port detection), "W,<pins>#" sets the pins, "T,<n>#" the wiring.
     static char command[80];
     static int commandLength = 0;
     while (Serial.available() > 0) {
         char c = static_cast<char>(Serial.read());
         if (c == protocol::QUERY_IDENTITY) {
             Serial.print(protocol::IDENTITY_REPLY);
+            sendWirings();
             sendPins();
             // A newly connected app has no values yet: send every knob's current position again.
             for (int i = 0; i < pins::MAX_KNOBS; i++) {
@@ -142,6 +172,7 @@ void loop() {
         } else if (c == protocol::FRAME_END) {
             command[commandLength] = '\0';
             if (commandLength > 2 && command[0] == protocol::PINS_FRAME && command[1] == protocol::SEPARATOR) setPins(command + 2);
+            else if (commandLength == 3 && command[0] == protocol::WIRING_FRAME && command[1] == protocol::SEPARATOR) setWiring(command[2] - '0');
             else if (commandLength == 3 && command[0] == protocol::SCAN_FRAME && command[1] == protocol::SEPARATOR)
             {
                 if (command[2] == '1') scan.request(millis());

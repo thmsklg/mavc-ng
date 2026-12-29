@@ -72,6 +72,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _boardPins = Array.Empty<int>();
         _usablePins = Array.Empty<int>();
         _pinsKnown = false;
+        _wiring = null;
+        WiringChanged();
         Changed(nameof(FirmwareText), nameof(PinChoices), nameof(PinRows), nameof(PinsAvailable), nameof(PinsHint));
         _serial = new SerialService(_config.SerialPort, _config.BaudRate);
         _serial.FrameReceived += frame => _work.Writer.TryWrite(new Work(frame.KnobIndex, frame.Value, FromHardware: true));
@@ -80,6 +82,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             StatusText = status;
             Connected = connected;
             ConnectionDetail = status;
+            WiringChanged();
+        });
+        _serial.WiringReceived += wiring => Post(() =>
+        {
+            _wiring = wiring;
+            WiringChanged();
         });
         _serial.VersionReceived += version => Post(() =>
         {
@@ -199,6 +207,40 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             UpdateBusy = false;
         }
     }
+
+    // ---------------------------------------------------------------- wiring
+
+    private BoardWiring? _wiring;
+
+    private void WiringChanged() =>
+        Changed(nameof(WiringChoices), nameof(WiringChoice), nameof(WiringAvailable), nameof(WiringHint), nameof(WiringWarning));
+
+    /// <summary>The ways a knob box can be wired. The knob box says which ones its firmware knows.</summary>
+    public IReadOnlyList<Choice> WiringChoices =>
+        _wiring is null ? Array.Empty<Choice>() : _wiring.Names.Select((name, i) => new Choice(i.ToString(), name)).ToList();
+
+    /// <summary>The wiring in use. The knob box stores a new choice and answers with it.</summary>
+    public string WiringChoice
+    {
+        get => _wiring?.Used.ToString() ?? "";
+        set
+        {
+            if (!WiringAvailable || value == WiringChoice || !int.TryParse(value, out int wiring)) return;
+            _serial.SendWiring(wiring);
+        }
+    }
+
+    public bool WiringAvailable => Connected && _wiring is not null;
+
+    public string WiringHint =>
+        !Connected ? "Connect the knob box to choose its wiring."
+        : _wiring is null ? "This knob box has older firmware. Flash the firmware below to choose its wiring."
+        : "";
+
+    /// <summary>Said when the chosen wiring is not the one the box seems to have; otherwise empty.</summary>
+    public string WiringWarning => WiringAvailable && _wiring!.Mismatch
+        ? $"This box looks like it is wired as {_wiring.Names[_wiring.Detected]}. With the wrong choice, its knobs may not work."
+        : "";
 
     // ---------------------------------------------------------------- knob pins
 

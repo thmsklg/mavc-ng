@@ -53,7 +53,7 @@ The ESP32 has two analogue converters, and a few facts about them explain most o
 ## ESP32 D1 mini, knobs powered by GPIO pins
 
 One four-knob box uses an ESP32 D1 mini and does not take the potentiometers' supply from the 3.3 V pin: each one gets it
-from a GPIO pin of its own. The normal firmware supports it. At the start it recognises the wiring and switches those pins on.
+from a GPIO pin of its own. Choose **D1 mini (GPIO power)** under Settings > Hardware > Wiring; the box then switches those pins on.
 
 Seen from the front, with the USB socket at the top:
 
@@ -66,7 +66,7 @@ Seen from the front, with the USB socket at the top:
 
 - Use exactly four knobs in the app. The supply pins are not offered for a knob.
 - Two knobs may turn the wrong way round. Switch on **Reverse** for them under Settings > Hardware.
-- All four knobs dead? The box was not recognised. It needs all four potentiometers connected, of about 10 kΩ each. Unplug
-  it and plug it in again.
+- A box nobody has chosen a wiring for (a new one, or one just flashed) starts with the wiring it seems to have. The app warns
+  when your choice does not match it. The check needs potentiometers of about 10 kΩ; your choice always wins.
 
 The wire format, including how the app sets the pins and reads the live pin positions, is in [protocol.md](protocol.md).
