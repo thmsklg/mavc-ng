@@ -1,3 +1,4 @@
+using HouseStyle.Controls;
 using System.Windows;
 using MavcNg.App.Themes;
 using Microsoft.Win32;
@@ -128,8 +129,7 @@ public partial class App : System.Windows.Application
             }
             catch (WaitHandleCannotBeOpenedException)
             {
-                System.Windows.MessageBox.Show("MAVC-NG is already running. Look for its icon in the tray.", "MAVC-NG",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                Dialog.Tell(null, "MAVC-NG is already running", "Look for its icon in the tray.");
             }
             Shutdown();
             return;
@@ -243,7 +243,7 @@ public partial class App : System.Windows.Application
         menu.Items.Add(micsMenu);
 
         menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add("Exit", null, (_, _) => Dispatcher.Invoke(ExitApp));
+        menu.Items.Add("Exit", null, (_, _) => Dispatcher.Invoke(AskAndExit));
 
         _tray = new WinForms.NotifyIcon
         {
@@ -293,6 +293,12 @@ public partial class App : System.Windows.Application
         }
         item.DropDownItems.Add(new WinForms.ToolStripSeparator());
         item.DropDownItems.Add(new WinForms.ToolStripMenuItem("Use headphones to avoid feedback") { Enabled = false });
+    }
+
+    /// <summary>The tray menu's Exit: unsaved changes come first, and Cancel keeps the app running.</summary>
+    private void AskAndExit()
+    {
+        if (_window?.SettleChanges() != false) ExitApp();
     }
 
     private void ExitApp()

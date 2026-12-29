@@ -181,6 +181,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             var progress = new Progress<int>(percent => UpdateStatus = $"Downloading… {percent}%");
             string files = await UpdateInstaller.DownloadAsync(_release, RunningVersion, progress, CancellationToken.None);
+            // Something may have been changed during the download, and quitting for the update does not ask.
+            if (Dirty) { UpdateStatus = "Save or discard your changes first, then install the update."; return; }
             UpdateStatus = "Installing and restarting…";
             UpdateInstaller.StartSwap(files);
             App.ExitForUpdate();
