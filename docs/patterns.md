@@ -41,6 +41,7 @@ could be tested.
 - Home answers first: what each knob controls, how loud it is, and whether the knob box works. A number sits where its slider
   ends, "+" sits behind the things it adds to, and what is seldom used (add a knob, delete a preset) is quiet or last.
 - Something that is normally off (a closed game) is grey. Red is only for what needs fixing.
+- A setting that does nothing right now is not shown (the halo's colour while there is no halo), rather than greyed out.
 - The same things are listed once: the Hardware page has one table with a row per knob, not one list per setting.
 
 ### Colours

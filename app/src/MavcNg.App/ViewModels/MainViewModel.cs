@@ -831,8 +831,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public string OverlayStyle
     {
         get => _overlayStyle;
-        set { if (value == _overlayStyle) return; _overlayStyle = value; Changed(nameof(OverlayStyle)); MarkDirty(); }
+        set { if (value == _overlayStyle) return; _overlayStyle = value; Changed(nameof(OverlayStyle), nameof(OverlayIsDial), nameof(OverlayHasName)); MarkDirty(); }
     }
+
+    /// <summary>The needle and the dot belong to the dial and the ring; the knob's name belongs to the bars.</summary>
+    public bool OverlayIsDial => _overlayStyle is "dial" or "ring";
+    public bool OverlayHasName => !OverlayIsDial;
 
     public double OverlayHideSeconds
     {
@@ -1924,7 +1928,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         foreach (string known in _config.KnownApps) _known.Add(known);
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReverseKnobOrder)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowOverlay)));
-        Changed(nameof(OverlayStyle));
+        Changed(nameof(OverlayStyle), nameof(OverlayIsDial), nameof(OverlayHasName));
         Changed(nameof(OverlayX), nameof(OverlayY), nameof(OverlayPosition));
         Changed(nameof(OverlayHideSeconds));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedMode)));

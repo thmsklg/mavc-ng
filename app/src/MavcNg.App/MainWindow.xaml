@@ -18,6 +18,7 @@
         <helpers:FillOrMinimumWidth x:Key="FillOrMinimumWidth" />
         <helpers:TargetsWidth x:Key="TargetsWidth" />
         <helpers:CapWidth x:Key="CapWidth" />
+        <BooleanToVisibilityConverter x:Key="ShowIf" />
         <!-- Slim rounded scrollbars -->
         <Style TargetType="ScrollBar">
             <Setter Property="Width" Value="6" />
@@ -998,9 +999,6 @@
                                 <local:SectionHeader Title="STARTUP" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Start MAVC-NG when Windows starts" IsChecked="{Binding StartWithWindows}" HorizontalAlignment="Left" />
 
-                                <local:SectionHeader Title="LANGUAGE" />
-                                <TextBlock Text="English. More languages will be added later." Style="{StaticResource Hint}" />
-
                                 <local:SectionHeader Title="UPDATES" Info="MAVC-NG can look for a new version on GitHub when it starts. It never installs anything without your click." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Check for updates when MAVC-NG starts" IsChecked="{Binding CheckForUpdates}" HorizontalAlignment="Left" />
                                 <TextBlock Text="{Binding UpdateStatus}" Margin="0,8,0,0">
@@ -1051,16 +1049,11 @@
                                                     Style="{StaticResource ButtonBase}" MinWidth="0"
                                                     SelectedItem="{Binding SelectedMode, Mode=TwoWay}" ToolTip="System, or always dark or light" />
 
-                                <local:SectionHeader Title="FONT" Info="The font of all text. Symbol and icon fonts are not listed." />
-                                <Button Content="{Binding FontLabel}" MaxWidth="320" HorizontalAlignment="Left" Click="FontPicker_Click" ToolTip="Choose the font of all text" />
-
-                                <local:SectionHeader Title="WINDOW SIZE" Info="Makes everything in the window bigger or smaller. 100 is the normal size." />
-                                <local:ValueSlider Minimum="75" Maximum="150" TickFrequency="5" Decimals="0" Unit="%" Value="{Binding UiScale, Mode=TwoWay}" HorizontalAlignment="Left" />
-                                <local:SectionHeader Title="ACCENT" Info="The one colour used for numbers, sliders, switches and highlights. Windows uses your Windows accent colour for all of them; the others use their own colour for all of them." />
+                                <local:SectionHeader Title="ACCENT" Info="The colour of sliders, switches, the main button and the icon. Windows takes the accent colour you chose in Windows." />
                                 <local:ChoiceButton ItemsSource="{Binding AccentOptions}" DisplayMemberPath="DisplayName" MaxWidth="320" HorizontalAlignment="Left"
                                                     Style="{StaticResource ButtonBase}" MinWidth="0"
                                                     SelectedItem="{Binding SelectedAccent, Mode=TwoWay}"
-                                                    ToolTip="Colour of the volume numbers and the icon" />
+                                                    ToolTip="Colour of the sliders, switches and the icon" />
                                 <!-- Custom: pick any colour; type or paste #RRGGBB, or open the Windows colour dialog -->
                                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                     <StackPanel.Style>
@@ -1075,6 +1068,13 @@
                                     </StackPanel.Style>
                                     <local:ColorField Hex="{Binding CustomAccentHex, Mode=TwoWay}" />
                                 </StackPanel>
+
+                                <local:SectionHeader Title="FONT" Info="The font of all text. Symbol and icon fonts are not listed." />
+                                <Button Content="{Binding FontLabel}" MaxWidth="320" HorizontalAlignment="Left" Click="FontPicker_Click" ToolTip="Choose the font of all text" />
+
+                                <local:SectionHeader Title="SCALE" Info="Makes everything in the window bigger or smaller. 100 is the normal size." />
+                                <local:ValueSlider Minimum="75" Maximum="150" TickFrequency="5" Decimals="0" Unit="%" Value="{Binding UiScale, Mode=TwoWay}" HorizontalAlignment="Left" />
+
                                 <local:SectionHeader Title="CONNECTION INDICATOR" Info="How the knob box's connection shows in the sidebar. Hover over it, or expand the sidebar, to read it." />
                                 <local:ChoiceButton ItemsSource="{Binding ConnectionIndicators}" SelectedValue="{Binding ConnectionIndicator, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label"                                                    MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
                             </StackPanel>
@@ -1086,6 +1086,8 @@
                                 <local:GroupHeader Title="When it shows" First="True" />
                                 <local:SectionHeader Title="SHOWING" Info="Turn the overlay on or off. Clickable lets a click on it open MAVC-NG." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Show the overlay when a knob moves" IsChecked="{Binding ShowOverlay}" HorizontalAlignment="Left" />
+                                <!-- Nothing below does anything while the overlay is off, so it is not shown then -->
+                                <StackPanel Visibility="{Binding ShowOverlay, Converter={StaticResource ShowIf}}">
                                 <ToggleButton Style="{StaticResource Switch}" Content="Clickable (a click opens the window)" IsChecked="{Binding OverlayClickable}"
                                               ToolTip="Off: clicks go through the overlay to what is underneath. On: a click opens MAVC-NG." Margin="0,8,0,0" HorizontalAlignment="Left" />
                                 <local:SectionHeader Title="TIMING" Info="How long the overlay stays on screen after the last knob movement." />
@@ -1117,12 +1119,15 @@
                                 <local:SectionHeader Title="LAYOUT" Info="How the overlay draws a knob." />
                                 <local:ChoiceButton ItemsSource="{Binding OverlayStyles}" SelectedValue="{Binding OverlayStyle, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Show all knobs (the one you turn is highlighted)" IsChecked="{Binding OverlayShowAll}" Margin="0,8,0,0" HorizontalAlignment="Left" />
-                                <local:SectionHeader Title="SHOWS" Info="Choose what the overlay draws." />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Needle" IsChecked="{Binding OverlayNeedle}" Margin="0,0,0,0" HorizontalAlignment="Left" />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Percentage" IsChecked="{Binding OverlayNumber}" Margin="0,8,0,0" HorizontalAlignment="Left" />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Knob name (which knob moved)" IsChecked="{Binding OverlayName}" Margin="0,8,0,0" HorizontalAlignment="Left" />
+                                <local:SectionHeader Title="SHOWS" Info="Choose what the overlay draws. What is offered depends on the layout." />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Percentage" IsChecked="{Binding OverlayNumber}" HorizontalAlignment="Left" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Knob name" IsChecked="{Binding OverlayName}" Margin="0,8,0,0" HorizontalAlignment="Left"
+                                              Visibility="{Binding OverlayHasName, Converter={StaticResource ShowIf}}" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Knob number" IsChecked="{Binding OverlayIndex}" Margin="0,8,0,0" HorizontalAlignment="Left" />
-                                <ToggleButton Style="{StaticResource Switch}" Content="White position dot on the arc" IsChecked="{Binding OverlayIndicator}" Margin="0,8,0,0" HorizontalAlignment="Left" />
+                                <StackPanel Visibility="{Binding OverlayIsDial, Converter={StaticResource ShowIf}}">
+                                    <ToggleButton Style="{StaticResource Switch}" Content="Needle" IsChecked="{Binding OverlayNeedle}" Margin="0,8,0,0" HorizontalAlignment="Left" />
+                                    <ToggleButton Style="{StaticResource Switch}" Content="White position dot on the arc" IsChecked="{Binding OverlayIndicator}" Margin="0,8,0,0" HorizontalAlignment="Left" />
+                                </StackPanel>
                                 <local:GroupHeader Title="How it looks" />
                                 <local:SectionHeader Title="COLOURS" Info="The colour of the text and of the level. The level follows your accent colour until you pick one." />
                                 <Grid Margin="0,0,0,0">
@@ -1143,7 +1148,7 @@
                                 </Grid>
                                 <local:SectionHeader Title="BACKGROUND" Info="A solid card behind the overlay. 100% is fully solid, 0% is invisible." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Dark background" IsChecked="{Binding OverlayBackground}" Margin="0,0,0,0" HorizontalAlignment="Left" />
-                                <StackPanel IsEnabled="{Binding OverlayBackground}">
+                                <StackPanel Visibility="{Binding OverlayBackground, Converter={StaticResource ShowIf}}">
                                 <Grid Margin="0,8,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="88" />
@@ -1163,7 +1168,7 @@
                                 </StackPanel>
                                 <local:SectionHeader Title="HALO" Info="A soft glow around the text, or around the shapes too. It keeps the overlay readable when there is no background." />
                                 <local:ChoiceButton ItemsSource="{Binding OverlayHaloModes}" SelectedValue="{Binding OverlayHalo, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" ToolTip="Where the halo is drawn" />
-                                <StackPanel IsEnabled="{Binding OverlayHaloOn}">
+                                <StackPanel Visibility="{Binding OverlayHaloOn, Converter={StaticResource ShowIf}}">
                                 <Grid Margin="0,8,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="88" />
@@ -1183,34 +1188,42 @@
                                 </StackPanel>
                                 <Button Content="Reset the look…" HorizontalAlignment="Left" Margin="0,24,0,0" Background="Transparent" Foreground="{DynamicResource BrushMuted}" Click="ResetOverlayLook_Click"
                                         ToolTip="Puts the parts, colours, background and halo back to how they were at the start. Size and position stay." />
+                                </StackPanel>
                             </StackPanel>
 
                             <!-- Apps -->
                             <StackPanel x:Name="PageApps" Visibility="Collapsed">
                                 <TextBlock Text="Apps" Style="{StaticResource PageTitle}" />
 
-                                <local:SectionHeader Title="OTHER APPS BLACKLIST" Info="The Other apps function never changes an app on this list. Those apps still appear in every target list, so you can still pick them on purpose." />
-                                <ItemsControl ItemsSource="{Binding HiddenNames}">
+                                <local:SectionHeader Title="LEFT ALONE BY “OTHER APPS”" Info="A knob set to Other apps turns every app that has no knob of its own, except these. You can still give each of them a knob." />
+                                <ItemsControl ItemsSource="{Binding HiddenNames}" Focusable="False">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <DockPanel Margin="0,0,0,8" Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource CapWidth}, ConverterParameter=420}" HorizontalAlignment="Left">
-                                                <Button DockPanel.Dock="Right" Content="Remove" Margin="10,0,0,0"
-                                                        Command="{Binding DataContext.UnhideAppCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                        CommandParameter="{Binding}" ToolTip="Take this app off the blacklist" />
-                                                <Border Padding="12,8" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource BrushControl}"
-                                                        BorderBrush="{DynamicResource BrushLine}" BorderThickness="1">
-                                                    <TextBlock Text="{Binding}" VerticalAlignment="Center" />
-                                                </Border>
-                                            </DockPanel>
+                                            <Border Height="32" Margin="0,0,8,8" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource BrushControl}"
+                                                    BorderBrush="{DynamicResource BrushLine}" BorderThickness="1">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding}" Margin="12,0,4,1" VerticalAlignment="Center" MaxWidth="220" TextTrimming="CharacterEllipsis" />
+                                                    <Button Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10" Width="24" Height="24" MinWidth="0" MinHeight="0" Padding="0" Margin="0,0,4,0"
+                                                            Background="Transparent" BorderThickness="0" Foreground="{DynamicResource BrushMuted}"
+                                                            Command="{Binding DataContext.UnhideAppCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                            CommandParameter="{Binding}" ToolTip="Take this app off the list, so Other apps turns it again"
+                                                            AutomationProperties.Name="{Binding StringFormat='Remove {0}'}" />
+                                                </StackPanel>
+                                            </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <!-- Pick from the known apps, like a knob's targets; typing a name that is not listed can add it too -->
-                                <Button Content="+  Add an app" Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource CapWidth}, ConverterParameter=420}" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Padding="12,0"
+                                <Button Content="+  Add an app" HorizontalAlignment="Left" Padding="12,0"
                                         Background="Transparent" Foreground="{DynamicResource BrushMuted}" BorderThickness="1"
                                         Click="AddBlacklist_Click" ToolTip="Choose an app that Other apps should leave alone" />
 
-                                <local:SectionHeader Title="ADD AN APP TO THE TARGET LISTS" Info="Type its process name, for example Discord. Use this for apps that have not played sound yet." />
+                                <local:SectionHeader Title="ADD A MISSING APP" Info="Apps appear by themselves once they have played sound. To give an app a knob before that, add its process name here, for example Discord." />
                                 <DockPanel Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource CapWidth}, ConverterParameter=420}" HorizontalAlignment="Left">
                                     <Button DockPanel.Dock="Right" Content="Add" Margin="10,0,0,0" Click="AddApp_Click" />
                                     <TextBox x:Name="NewAppBox" Tag="Process name, for example Discord" ToolTip="For example Discord, or Discord.exe" />

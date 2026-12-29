@@ -679,8 +679,8 @@ public partial class MainWindow : Window
         }
         var live = new System.Windows.Controls.TextBlock { Foreground = (System.Windows.Media.Brush)FindResource("BrushMuted"), Margin = new Thickness(0, 0, 0, 10) };
         live.SetBinding(System.Windows.Controls.TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(KnobViewModel.HardwareText)) { Source = knob, StringFormat = "Knob box now: {0}" });
-        var calibrate = new System.Windows.Controls.Button { Content = "Calibrate this knob", Margin = new Thickness(0, 0, 8, 0) };
-        var remove = new System.Windows.Controls.Button { Content = "Remove knob", Style = (Style)FindResource("DangerButton"), IsEnabled = _viewModel.Knobs.Count > 1 };
+        var calibrate = new System.Windows.Controls.Button { Content = "Calibrate this knob", HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
+        var remove = new System.Windows.Controls.Button { Content = "Remove knob", Style = (Style)FindResource("DangerButton"), IsEnabled = _viewModel.Knobs.Count > 1, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
         System.Windows.Controls.Primitives.Popup popup = null!;
 
         var panel = new System.Windows.Controls.StackPanel();
@@ -720,7 +720,10 @@ public partial class MainWindow : Window
         panel.Children.Add(Switch("Keep it at this level", nameof(KnobViewModel.HoldLevel),
             "Every 2 seconds its targets are checked and set back to this level if a program changed them. For a microphone that apps keep turning down."));
         panel.Children.Add(live);
-        panel.Children.Add(new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { calibrate, remove } });
+        panel.Children.Add(calibrate);
+        // Apart from the rest, so it is not clicked by mistake.
+        panel.Children.Add(new System.Windows.Controls.Border { Height = 1, Background = (System.Windows.Media.Brush)FindResource("BrushLine"), Margin = new Thickness(0, 12, 0, 12) });
+        panel.Children.Add(remove);
 
         popup = new System.Windows.Controls.Primitives.Popup
         {
@@ -919,11 +922,15 @@ public partial class MainWindow : Window
         {
             var hidden = new HashSet<string>(_viewModel.HiddenNames, StringComparer.OrdinalIgnoreCase);
             var apps = _viewModel.Targets.Where(t => t.Kind == MavcNg.Core.Knobs.TargetKind.Application && !hidden.Contains(t.Name))
-                .Select(t => t.Name).ToList();
-            var rows = new List<DropdownRow> { DropdownRow.Header("Apps") };
-            rows.AddRange(apps.Select(name => new DropdownRow(name, false, null, () => _viewModel.AddHidden(name))));
+                .ToList();
+            var rows = new List<DropdownRow>();
+            foreach (var (label, group) in TargetButton.Grouped(apps))
+            {
+                rows.Add(DropdownRow.Header(label));
+                rows.AddRange(group.Select(t => new DropdownRow(t.Name, false, null, () => _viewModel.AddHidden(t.Name))));
+            }
             string typed = Dropdown.SearchText;
-            if (typed.Length > 0 && !apps.Contains(typed, StringComparer.OrdinalIgnoreCase) && !hidden.Contains(typed))
+            if (typed.Length > 0 && !apps.Any(t => t.Name.Equals(typed, StringComparison.OrdinalIgnoreCase)) && !hidden.Contains(typed))
             {
                 rows.Add(DropdownRow.Separator);
                 rows.Add(new DropdownRow($"Add “{typed}”", false, null, () => _viewModel.AddHidden(typed)));

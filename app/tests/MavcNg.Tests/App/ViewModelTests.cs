@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using MavcNg.App;
 using MavcNg.App.Helpers;
 using MavcNg.App.ViewModels;
 using MavcNg.Core.Config;
@@ -358,5 +359,19 @@ public class ViewModelTests
     {
         object width = new TargetsWidth().Convert(new object[] { targets, perLine }, typeof(double), null!, CultureInfo.InvariantCulture);
         Assert.Equal(expected, (double)width);
+    }
+
+    [Fact]
+    public void RunningAppsComeFirstInTheTargetList()
+    {
+        var before = AppPresence.Running;
+        try
+        {
+            AppPresence.Running = new(StringComparer.OrdinalIgnoreCase) { "Discord" };
+            var groups = TargetButton.Grouped(new[] { KnobTarget.ForApplication("Aaa"), KnobTarget.ForApplication("Discord"), KnobTarget.Master });
+            Assert.Equal(new[] { "Running apps", "Output", "Apps not running" }, groups.Select(g => g.Label));
+            Assert.Equal(KnobTarget.ForApplication("Discord"), Assert.Single(groups[0].Targets));
+        }
+        finally { AppPresence.Running = before; }
     }
 }

@@ -103,12 +103,12 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
         DrawPreview();
     }
 
-    /// <summary>While linked, the end box follows the start and cannot be changed on its own.</summary>
+    /// <summary>While linked, one dead zone sets both ends, so only one is shown.</summary>
     private void ShowLink()
     {
         bool linked = LinkToggle.IsChecked == true;
-        DeadEnd.IsEnabled = !linked;
-        DeadEnd.Opacity = linked ? 0.5 : 1.0;
+        DeadEndPanel.Visibility = linked ? Visibility.Collapsed : Visibility.Visible;
+        DeadStartHeader.Title = linked ? "DEAD ZONE" : "DEAD ZONE AT THE START";
         if (linked) DeadEnd.Value = DeadStart.Value;
     }
 
