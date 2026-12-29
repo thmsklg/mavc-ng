@@ -1015,6 +1015,7 @@ public partial class MainWindow : Window
             else _viewModel.RevertCommand.Execute(null);
         }
 
+        if (!App.IsExiting) App.ExitIfDev();
         if (App.IsExiting) return;
         e.Cancel = true;
         Hide();

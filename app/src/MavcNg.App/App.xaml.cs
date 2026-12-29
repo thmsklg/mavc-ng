@@ -61,6 +61,15 @@ public partial class App : System.Windows.Application
     /// <summary>Quits the program for good, as the tray menu's Exit does. The updater uses it before it swaps the files.</summary>
     public static void ExitForUpdate() => (Current as App)?.ExitApp();
 
+    /// <summary>
+    /// Closing the window of a development copy quits it, so the terminal that started it is free again.
+    /// The normal app goes to the tray instead.
+    /// </summary>
+    public static void ExitIfDev()
+    {
+        if (IsDev) (Current as App)?.ExitApp();
+    }
+
     /// <summary>The chosen mode (follow Windows, dark or light) and accent.</summary>
     public static ThemePalettes.Mode CurrentMode { get; private set; } = ThemePalettes.FollowSystem;
 
