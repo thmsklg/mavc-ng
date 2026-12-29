@@ -38,6 +38,10 @@ could be tested.
 - Sidebar icons: each sits centred in a 32 px square, 8 px apart. Every icon uses the same square, so they line up.
 - Settings pages: a grey section heading with an info icon for the explanation (`SectionHeader`), then the control.
 - What is chosen or on is a lighter grey (`BrushActive`), never green. Green is for the main button, switches, sliders and focus.
+- Home answers first: what each knob controls, how loud it is, and whether the knob box works. A number sits where its slider
+  ends, "+" sits behind the things it adds to, and what is seldom used (add a knob, delete a preset) is quiet or last.
+- Something that is normally off (a closed game) is grey. Red is only for what needs fixing.
+- The same things are listed once: the Hardware page has one table with a row per knob, not one list per setting.
 
 ### Colours
 

@@ -167,7 +167,7 @@
             </Button>
         </DataTemplate>
 
-        <!-- A target bubble: a status edge on the left (green: running, red: not), the label next to it,
+        <!-- A target bubble: a status edge on the left (accent: running, grey: not), the label next to it,
              and a remove button that appears on hover. Shared by both card layouts. -->
         <DataTemplate x:Key="TargetBubble">
             <Border x:Name="Row" CornerRadius="{StaticResource RadiusControl}" Height="32" SnapsToDevicePixels="True" Background="Transparent" BorderBrush="{DynamicResource BrushLine}" BorderThickness="1">
@@ -180,7 +180,20 @@
                             </MultiBinding>
                         </Border.Background>
                     </Border>
-                    <TextBlock Text="{Binding}" Margin="14,0,26,1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding}" Margin="14,0,26,1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                        <TextBlock.Foreground>
+                            <MultiBinding Converter="{StaticResource PresenceBrush}" ConverterParameter="text">
+                                <Binding />
+                                <Binding Path="DataContext.OnlineTick" RelativeSource="{RelativeSource AncestorType=ListBox}" />
+                            </MultiBinding>
+                        </TextBlock.Foreground>
+                        <TextBlock.ToolTip>
+                            <MultiBinding Converter="{StaticResource PresenceBrush}" ConverterParameter="tip">
+                                <Binding />
+                                <Binding Path="DataContext.OnlineTick" RelativeSource="{RelativeSource AncestorType=ListBox}" />
+                            </MultiBinding>
+                        </TextBlock.ToolTip>
+                    </TextBlock>
                     <Button x:Name="RemoveBtn" Visibility="Hidden" HorizontalAlignment="Right" Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10"
                             Width="22" Height="22" MinWidth="0" MinHeight="0" Padding="0" Margin="0,0,4,0"
                             Background="Transparent" BorderThickness="0" Foreground="{DynamicResource BrushMuted}"
@@ -219,8 +232,8 @@
         <!-- In the rows layout, targets sit side by side and share each line evenly (see ColumnsForWidth) -->
         <Style x:Key="TargetItemInRow" TargetType="ListBoxItem" BasedOn="{StaticResource TargetItem}">
             <Setter Property="Margin" Value="0,2,6,2" />
-            <!-- Every target gets the same slot width, so rows with one, two or three targets line up -->
-            <Setter Property="Width" Value="170" />
+            <!-- As wide as its name, so more fit on a line; a long name is cut at the slot width -->
+            <Setter Property="MaxWidth" Value="170" />
             <Setter Property="HorizontalAlignment" Value="Left" />
         </Style>
 
@@ -306,7 +319,6 @@
                                                              Foreground="{DynamicResource BrushText}" Background="Transparent" BorderThickness="0" Padding="0"
                                                              CaretBrush="{DynamicResource BrushAccent}" HorizontalAlignment="Left" ToolTip="Click to type the volume, 0 to 100, then press Enter"
                                                              KeyDown="Level_KeyDown" />
-                                                    <TextBlock Text="VOLUME" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}" Margin="0,2,0,6" />
                                                     <Slider MinWidth="0" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" ToolTip="Drag to set the volume" />
 
                                                     <!-- Targets: up to four rows visible, scrolls beyond that -->
@@ -328,8 +340,8 @@
 
         <!-- Layout rule for every knob slider: MinWidth="0". Windows' own slider style asks for at least 104 px, more than
              the slider column of the narrow rows; the column decides (see CompactCardWidth, StackedCardWidth). -->
-        <!-- Knob card, compact rows (a very narrow window): only the number, the slider and a three-dot menu.
-             The menu holds everything else: name, targets, Add target and the knob's settings. -->
+        <!-- Knob card, compact rows (a very narrow window): only the name, the slider and a three-dot menu.
+             The menu holds everything else: targets, Add target and the knob's settings. -->
         <DataTemplate x:Key="KnobCardCompact">
             <Grid Margin="6,2">
                 <Border Padding="12,6" CornerRadius="12" Background="{DynamicResource BrushRaised}" ToolTip="{Binding LongTitle}"
@@ -344,8 +356,8 @@
                             <ColumnDefinition Width="0.01*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding IndexText}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}"
-                                   VerticalAlignment="Center" Margin="0,0,12,0" Cursor="SizeAll" Background="Transparent"
+                        <TextBlock Text="{Binding Title}" Width="60" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" Cursor="SizeAll" Background="Transparent"
                                    MouseMove="KnobHandle_MouseMove" />
                         <Slider MinWidth="0" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center"
                                 Margin="0,0,12,0" ToolTip="Drag to set the volume" />
@@ -356,8 +368,8 @@
             </Grid>
         </DataTemplate>
 
-        <!-- Knob card, stacked rows (a window a little too narrow for one line): name, percentage, slider, Add target and gear
-             stay on the first line, the targets wrap on a second line below. Nothing is hidden. -->
+        <!-- Knob card, stacked rows (a window too narrow for one line). First line: what it is, how loud, and the number right
+             where the slider ends. Second line, under the slider: what it controls, with "+" right behind it. -->
         <DataTemplate x:Key="KnobCardStacked">
             <Grid Margin="6,2">
                 <Border Padding="12,6" CornerRadius="12" Background="{DynamicResource BrushRaised}"
@@ -370,40 +382,34 @@
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" MinWidth="84" SharedSizeGroup="Name" />
-                            <ColumnDefinition Width="*" MaxWidth="200" MinWidth="60" />
-                            <ColumnDefinition Width="0.01*" />
-                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" MinWidth="60" />
+                            <ColumnDefinition Width="48" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <!-- Name and percentage on the left across both lines; slider, Add target and gear above the targets -->
-                        <StackPanel Grid.RowSpan="2" VerticalAlignment="Center" Margin="0,0,12,0">
-                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KnobHeaderPlain}" Focusable="False" HorizontalAlignment="Stretch" />
-                            <TextBox Text="{Binding LevelEdit, UpdateSourceTrigger=LostFocus}" FontSize="22" FontWeight="Light" Margin="-2,0,0,0"
-                                     Foreground="{DynamicResource BrushText}" Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0"
-                                     CaretBrush="{DynamicResource BrushAccent}" HorizontalAlignment="Left" ToolTip="Click to type the volume, 0 to 100, then press Enter"
-                                     KeyDown="Level_KeyDown" />
-                        </StackPanel>
-                        <Slider MinWidth="0" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center"
-                                Margin="0,0,12,0" ToolTip="Drag to set the volume" />
-                        <local:TargetButton Grid.Column="3" Content="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="13" Style="{StaticResource ButtonBase}" Margin="6,0,0,0" Padding="0" Height="32"
-                                            VerticalAlignment="Center" HorizontalContentAlignment="Center" MinWidth="0" MinHeight="0" Width="32"
-                                            Background="Transparent" BorderBrush="{DynamicResource BrushLine}" BorderThickness="1"
-                                            Foreground="{DynamicResource BrushMuted}" ToolTip="Add an app, device or function to this knob. You can add several." />
-                        <Button Grid.Column="4" VerticalAlignment="Center" Style="{StaticResource IconButton}" Content="&#xE713;" FontSize="16" Width="32" Height="32" Margin="6,0,0,0"
+                        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KnobHeaderPlain}" Focusable="False" VerticalAlignment="Center" Margin="0,0,16,0" />
+                        <Slider MinWidth="0" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center" ToolTip="Drag to set the volume" />
+                        <TextBox Grid.Column="2" Text="{Binding LevelEdit, UpdateSourceTrigger=LostFocus}" FontSize="15" FontWeight="SemiBold"
+                                 Foreground="{DynamicResource BrushText}" Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" Typography.NumeralAlignment="Tabular"
+                                 CaretBrush="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="Click to type the volume, 0 to 100, then press Enter"
+                                 KeyDown="Level_KeyDown" />
+                        <Button Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource IconButton}" Content="&#xE713;" FontSize="16" Width="32" Height="32" Margin="6,0,0,0"
                                 Click="KnobSettings_Click" ToolTip="Settings for this knob" AutomationProperties.Name="Knob settings" />
-                        <!-- The targets on their own line, as many side by side as fit -->
-                        <ListBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" Margin="0,0,0,-3" ItemsSource="{Binding Chosen}" Background="Transparent" BorderThickness="0"
-                                 SelectionMode="Extended" AllowDrop="True" DragOver="Targets_DragOver" Drop="Targets_Drop"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                                 PreviewMouseLeftButtonDown="Targets_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="Targets_PreviewMouseLeftButtonUp"
-                                 PreviewMouseMove="Targets_PreviewMouseMove" GiveFeedback="Targets_GiveFeedback" PreviewKeyDown="Targets_PreviewKeyDown"
-                                 ItemContainerStyle="{StaticResource TargetItemInRow}" ItemTemplate="{StaticResource TargetBubble}">
-                            <ListBox.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel />
-                                </ItemsPanelTemplate>
-                            </ListBox.ItemsPanel>
-                        </ListBox>
+                        <helpers:TailPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3">
+                                <ListBox ItemsSource="{Binding Chosen}" Background="Transparent" BorderThickness="0" Padding="0"
+                                         SelectionMode="Extended" AllowDrop="True" DragOver="Targets_DragOver" Drop="Targets_Drop"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                         PreviewMouseLeftButtonDown="Targets_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="Targets_PreviewMouseLeftButtonUp"
+                                         PreviewMouseMove="Targets_PreviewMouseMove" GiveFeedback="Targets_GiveFeedback" PreviewKeyDown="Targets_PreviewKeyDown"
+                                         ItemContainerStyle="{StaticResource TargetItemInRow}" ItemTemplate="{StaticResource TargetBubble}">
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                </ListBox>
+                                <local:TargetButton Content="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="12" Style="{StaticResource IconButton}" Margin="0,2,0,2"
+                                                    ToolTip="Add an app, device or function to this knob. You can add several." AutomationProperties.Name="Add target" />
+                        </helpers:TailPanel>
                     </Grid>
                 </Border>
             </Grid>
@@ -411,66 +417,54 @@
 
         <!-- Knob card, rows layout: one wide card per knob, stacked -->
         <DataTemplate x:Key="KnobCardRow">
-                                                <Grid Margin="6">
-                                                    <Border Padding="18,14" CornerRadius="12" Background="{DynamicResource BrushRaised}"
-                                                            AllowDrop="True" DragOver="Card_DragOver" Drop="Card_Drop" PreviewDragOver="Card_PreviewDragOver" PreviewDrop="Card_PreviewDrop"
-                                                            BorderThickness="1" BorderBrush="{DynamicResource BrushLine}">
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <!-- As wide as the widest name of any row (with a minimum) -->
-                                                                <ColumnDefinition Width="Auto" MinWidth="100" SharedSizeGroup="Name" />
-                                                                <!-- The slider always has the same width -->
-                                                                <ColumnDefinition Width="200" />
-                                                                <!-- This knob's own targets: one slot per target, so adding one moves only this row's Add target -->
-                                                                <ColumnDefinition Width="Auto" />
-                                                                <!-- Add target, right behind the targets -->
-                                                                <ColumnDefinition Width="Auto" />
-                                                                <!-- The knob's settings gear at the right edge; the free space grows between it and Add target -->
-                                                                <ColumnDefinition Width="*" MinWidth="44" />
-                                                            </Grid.ColumnDefinitions>
-                                                            <!-- Name and percentage -->
-                                                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KnobHeaderPlain}" Focusable="False" HorizontalAlignment="Stretch" />
-                                                                <TextBox Text="{Binding LevelEdit, UpdateSourceTrigger=LostFocus}" FontSize="26" FontWeight="Light" Margin="-2,0,0,0"
-                                                                         Foreground="{DynamicResource BrushText}" Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0"
-                                                                         CaretBrush="{DynamicResource BrushAccent}" HorizontalAlignment="Left" ToolTip="Click to type the volume, 0 to 100, then press Enter"
-                                                                         KeyDown="Level_KeyDown" />
-                                                            </StackPanel>
-                                                            <!-- Volume -->
-                                                            <Slider MinWidth="0" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center"
-                                                                    Margin="0,0,18,0" ToolTip="Drag to set the volume" />
-                                                            <!-- Add target: a 36 px square with a plus, right behind the targets -->
-                                                            <local:TargetButton Grid.Column="3" HorizontalAlignment="Left" Content="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="13" Style="{StaticResource ButtonBase}" Margin="6,0,0,0" Padding="0" Height="32"
-                                                                                    VerticalAlignment="Center" HorizontalContentAlignment="Center" MinWidth="0" MinHeight="0" Width="32"
-                                                                                    Background="Transparent" BorderBrush="{DynamicResource BrushLine}" BorderThickness="1"
-                                                                                    Foreground="{DynamicResource BrushMuted}" ToolTip="Add an app, device or function to this knob. You can add several." />
-                                                            <!-- The targets: one to a line, or two side by side -->
-                                                                <ListBox Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Left" ItemsSource="{Binding Chosen}" Background="Transparent" BorderThickness="0"
-                                                                         SelectionMode="Extended" AllowDrop="True" DragOver="Targets_DragOver" Drop="Targets_Drop"
-                                                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                                                                         PreviewMouseLeftButtonDown="Targets_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="Targets_PreviewMouseLeftButtonUp"
-                                                                         PreviewMouseMove="Targets_PreviewMouseMove" GiveFeedback="Targets_GiveFeedback" PreviewKeyDown="Targets_PreviewKeyDown"
-                                                                         ItemContainerStyle="{StaticResource TargetItemInRow}" ItemTemplate="{StaticResource TargetBubble}">
-                                                                    <ListBox.Width>
-                                                                        <MultiBinding Converter="{StaticResource TargetsWidth}">
-                                                                            <Binding Path="Chosen.Count" />
-                                                                            <Binding Path="SlotsPerLine" RelativeSource="{RelativeSource AncestorType=Window}" />
-                                                                        </MultiBinding>
-                                                                    </ListBox.Width>
-                                                                    <ListBox.ItemsPanel>
-                                                                        <ItemsPanelTemplate>
-                                                                            <!-- Targets side by side as far as the column is wide, then on the next line -->
-                                                                            <WrapPanel VerticalAlignment="Top" />
-                                                                        </ItemsPanelTemplate>
-                                                                    </ListBox.ItemsPanel>
-                                                                </ListBox>
-                                                            <!-- This knob's own settings: knob box on or off, direction, live position, calibration -->
-                                                            <Button Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource IconButton}" Content="&#xE713;" FontSize="16" Width="32" Height="32"
-                                                                    Click="KnobSettings_Click" ToolTip="Settings for this knob" AutomationProperties.Name="Knob settings" />
-                                                        </Grid>
-                                                    </Border>
-                                                </Grid>
-                                            </DataTemplate>
+            <Grid Margin="6">
+                <Border Padding="18,10" CornerRadius="12" Background="{DynamicResource BrushRaised}"
+                        AllowDrop="True" DragOver="Card_DragOver" Drop="Card_Drop" PreviewDragOver="Card_PreviewDragOver" PreviewDrop="Card_PreviewDrop"
+                        BorderThickness="1" BorderBrush="{DynamicResource BrushLine}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <!-- The name and the targets are as wide as the widest of any row, so the sliders between them line up
+                                 and take all the room that is left -->
+                            <ColumnDefinition Width="Auto" MinWidth="100" SharedSizeGroup="Name" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="48" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Targets" />
+                            <ColumnDefinition Width="44" />
+                        </Grid.ColumnDefinitions>
+                        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KnobHeaderPlain}" Focusable="False" VerticalAlignment="Center" Margin="0,0,16,0" />
+                        <Slider MinWidth="0" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center" ToolTip="Drag to set the volume" />
+                        <TextBox Grid.Column="2" Text="{Binding LevelEdit, UpdateSourceTrigger=LostFocus}" FontSize="15" FontWeight="SemiBold"
+                                 Foreground="{DynamicResource BrushText}" Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" Typography.NumeralAlignment="Tabular"
+                                 CaretBrush="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="Click to type the volume, 0 to 100, then press Enter"
+                                 KeyDown="Level_KeyDown" />
+                        <helpers:TailPanel Grid.Column="3" Margin="20,0,0,0" VerticalAlignment="Center">
+                                <ListBox ItemsSource="{Binding Chosen}" Background="Transparent" BorderThickness="0" Padding="0"
+                                         SelectionMode="Extended" AllowDrop="True" DragOver="Targets_DragOver" Drop="Targets_Drop"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                         PreviewMouseLeftButtonDown="Targets_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="Targets_PreviewMouseLeftButtonUp"
+                                         PreviewMouseMove="Targets_PreviewMouseMove" GiveFeedback="Targets_GiveFeedback" PreviewKeyDown="Targets_PreviewKeyDown"
+                                         ItemContainerStyle="{StaticResource TargetItemInRow}" ItemTemplate="{StaticResource TargetBubble}">
+                                    <ListBox.MaxWidth>
+                                        <MultiBinding Converter="{StaticResource TargetsWidth}">
+                                            <Binding Path="Chosen.Count" />
+                                            <Binding Path="SlotsPerLine" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                        </MultiBinding>
+                                    </ListBox.MaxWidth>
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                </ListBox>
+                                <local:TargetButton Content="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="12" Style="{StaticResource IconButton}" Margin="0,2,0,2"
+                                                    ToolTip="Add an app, device or function to this knob. You can add several." AutomationProperties.Name="Add target" />
+                        </helpers:TailPanel>
+                        <Button Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource IconButton}" Content="&#xE713;" FontSize="16" Width="32" Height="32"
+                                Click="KnobSettings_Click" ToolTip="Settings for this knob" AutomationProperties.Name="Knob settings" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </DataTemplate>
         <!-- Save: the main action, so a calm accent fill (the dim accent, not the full one); it keeps the sidebar button layout (icon, then name when expanded) -->
         <Style x:Key="SideActionPrimary" TargetType="Button" BasedOn="{StaticResource SideButton}">
             <Setter Property="Background" Value="{DynamicResource BrushAccentDim}" />
@@ -625,7 +619,7 @@
                                 </Ellipse.Style>
                             </Ellipse>
 
-                            <Canvas x:Name="UsbIcon" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Canvas x:Name="UsbIcon" Width="24" Height="24" Margin="0,0,0,6" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <!-- Centred in its square like the other icons; clipped 4 px below its top, where the plug comes in from -->
                                 <Canvas.Clip>
                                     <RectangleGeometry Rect="0,4,24,20" />
@@ -674,7 +668,7 @@
                         </Grid>
                     </Border>
                     <!-- Expanded: the connection state in words next to the icon -->
-                    <TextBlock Text="{Binding ConnectionText}" FontSize="13" Margin="4,0,8,0" VerticalAlignment="Center"
+                    <TextBlock Text="{Binding ConnectionText}" FontSize="13" Margin="3,0,8,0" VerticalAlignment="Center"
                                Foreground="{DynamicResource BrushMuted}" TextTrimming="CharacterEllipsis">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -695,7 +689,62 @@
             </Grid.RowDefinitions>
             <!-- Cards: the knobs. Columns (side by side) or rows (stacked), switched from the sidebar. -->
             <Grid x:Name="CardsView" Grid.Row="0" Margin="6">
-                <ItemsControl ItemsSource="{Binding Knobs}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <!-- The knob box is not working: say so where the levels are, with the reason and the way to fix it.
+                     Shown after a few seconds without a connection, so it never flashes up at the start (see ConnectionNotice in code). -->
+                <Border x:Name="ConnectionNotice" Visibility="Collapsed" Margin="6,6,6,2" Padding="12,4,4,4" CornerRadius="{StaticResource RadiusControl}"
+                        Background="{DynamicResource BrushDangerTint}" BorderBrush="{DynamicResource BrushDangerLine}" BorderThickness="1">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Fix it" Margin="12,0,0,0" Padding="12,0" Click="ConnectionFix_Click" ToolTip="Opens Settings, Hardware: the port, the driver and the firmware" />
+                        <TextBlock Text="{Binding ConnectionProblem}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </DockPanel>
+                </Border>
+                <!-- Presets: one click on, one click back. Not shown while there are none. -->
+                <ItemsControl x:Name="PresetBar" Grid.Row="1" ItemsSource="{Binding Presets}" Margin="6,6,0,0" Focusable="False">
+                    <ItemsControl.Style>
+                        <Style TargetType="ItemsControl">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Presets.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ItemsControl.Style>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Margin="0,0,8,4" Command="{Binding DataContext.TestPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
+                                    ToolTip="{Binding SwitchTip}" AutomationProperties.Name="{Binding Name, StringFormat='Preset {0}'}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+                                        <Setter Property="Background" Value="Transparent" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource BrushLine}" />
+                                        <Setter Property="Padding" Value="12,0" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource BrushActive}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource BrushMuted}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Name}" MaxWidth="200" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Percent, StringFormat={}{0}%}" Margin="8,0,0,0" Foreground="{DynamicResource BrushMuted}" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl Grid.Row="2" ItemsSource="{Binding Knobs}">
                     <ItemsControl.ItemContainerStyle>
                         <Style TargetType="ContentPresenter">
                             <Setter Property="VerticalAlignment" Value="Stretch" />
@@ -757,10 +806,9 @@
                                                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                                         <ItemsPresenter />
                                                     </ScrollViewer>
-                                                    <!-- "+ Add knob" across the full width, under the cards; it stays in view while the cards scroll -->
-                                                    <!-- The cards have a 6 px margin, so the bar gets the same side margin to line up with them -->
-                                                    <Button Grid.Row="1" Style="{StaticResource AddKnobButton}" Height="32" Margin="6"
-                                                            Content="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="13" Padding="0" HorizontalContentAlignment="Center" />
+                                                    <!-- Seldom needed, so a quiet line under the cards; it stays in view while they scroll -->
+                                                    <Button Grid.Row="1" Style="{StaticResource AddKnobButton}" Height="32" Margin="6,2,6,2" Padding="12,0" HorizontalAlignment="Left"
+                                                            BorderBrush="Transparent" Content="+  Add knob" />
                                                 </Grid>
                                             </ControlTemplate>
                                         </Setter.Value>
@@ -853,9 +901,24 @@
                                             <Border Padding="0,0,20,0" Background="Transparent" BorderThickness="0">
                                                 <StackPanel>
                                                     <DockPanel>
-                                                        <Button DockPanel.Dock="Right" Content="Delete" Style="{StaticResource DangerButton}" Margin="10,0,0,0"
-                                                                Command="{Binding DataContext.RemovePresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                CommandParameter="{Binding}" />
+                                                        <!-- Same as the hotkey: switches the preset on, or back off -->
+                                                        <Button DockPanel.Dock="Right" Margin="10,0,0,0"
+                                                                Command="{Binding DataContext.TestPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                CommandParameter="{Binding}">
+                                                            <Button.Style>
+                                                                <!-- Lit while the preset is on (house style: the lighter grey) -->
+                                                                <Style TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+                                                                    <Setter Property="Content" Value="Switch on" />
+                                                                    <Setter Property="Padding" Value="12,0" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                            <Setter Property="Content" Value="On: switch off" />
+                                                                            <Setter Property="Background" Value="{DynamicResource BrushActive}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Button.Style>
+                                                        </Button>
                                                         <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource CapWidth}, ConverterParameter='260,100'}" HorizontalAlignment="Left"
                                                                  ToolTip="The name of this preset" />
                                                     </DockPanel>
@@ -874,24 +937,9 @@
                                                     <!-- The chosen knobs and targets are the content, so normal-size text, not a hint -->
                                                     <TextBlock Text="{Binding TargetsText}" TextWrapping="Wrap" Margin="0,8,0,6" />
 
-                                                    <!-- Same as the hotkey: switches the preset on, or back off -->
-                                                    <Button HorizontalAlignment="Left" Margin="0,12,0,0"
-                                                            Command="{Binding DataContext.TestPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                            CommandParameter="{Binding}">
-                                                        <Button.Style>
-                                                            <!-- Lit while the preset is on (house style: the lighter grey) -->
-                                                            <Style TargetType="Button" BasedOn="{StaticResource ButtonBase}">
-                                                                <Setter Property="Content" Value="Switch on" />
-                                                                <Setter Property="Padding" Value="12,0" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                                        <Setter Property="Content" Value="On: switch off" />
-                                                                        <Setter Property="Background" Value="{DynamicResource BrushActive}" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Button.Style>
-                                                    </Button>
+                                                    <Button Content="Delete this preset" Style="{StaticResource DangerButton}" Margin="0,32,0,0" HorizontalAlignment="Left"
+                                                            Command="{Binding DataContext.RemovePresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}" />
                                                 </StackPanel>
                                             </Border>
                                         </DataTemplate>
@@ -1042,6 +1090,29 @@
                                               ToolTip="Off: clicks go through the overlay to what is underneath. On: a click opens MAVC-NG." Margin="0,8,0,0" HorizontalAlignment="Left" />
                                 <local:SectionHeader Title="TIMING" Info="How long the overlay stays on screen after the last knob movement." />
                                 <local:ValueSlider Minimum="0.5" Maximum="5" TickFrequency="0.5" Decimals="1" Unit="s" Value="{Binding OverlayHideSeconds, Mode=TwoWay}" HorizontalAlignment="Left" />
+                                <local:GroupHeader Title="Where it shows" />
+                                <local:SectionHeader Title="POSITION" Info="Pick a quick spot, or move it anywhere with X and Y: 0 is the left or top edge, 100 the right or bottom edge. It shows while you adjust." />
+                                <local:ChoiceButton ItemsSource="{Binding OverlayPositions}" SelectedValue="{Binding OverlayPosition, Mode=TwoWay}" SelectedValuePath="Name"
+                                                    DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
+                                <Grid HorizontalAlignment="Left" Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="Left · right" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
+                                    <local:ValueSlider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="" Value="{Binding OverlayX, Mode=TwoWay}"
+                                                       ToolTip="Left to right" />
+                                    <TextBlock Grid.Row="1" Text="Top · bottom" VerticalAlignment="Center" Margin="0,8,12,0" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
+                                    <local:ValueSlider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="" Value="{Binding OverlayY, Mode=TwoWay}"
+                                                       ToolTip="Top to bottom" Margin="0,8,0,0" />
+                                </Grid>
+
+                                <local:SectionHeader Title="OVERLAY SIZE" Info="How big the overlay is, in percent of its full size." />
+                                <local:ValueSlider Minimum="50" Maximum="200" TickFrequency="1" Decimals="0" Unit="%" Value="{Binding OverlayScale, Mode=TwoWay}" HorizontalAlignment="Left" />
                                 <local:GroupHeader Title="What it shows" />
                                 <local:SectionHeader Title="LAYOUT" Info="How the overlay draws a knob." />
                                 <local:ChoiceButton ItemsSource="{Binding OverlayStyles}" SelectedValue="{Binding OverlayStyle, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
@@ -1110,28 +1181,6 @@
                                     <local:ValueSlider Grid.Column="1" Minimum="1" Maximum="20" TickFrequency="1" Decimals="0" Unit="px" Value="{Binding OverlayHaloSize, Mode=TwoWay}" HorizontalAlignment="Left" />
                                 </Grid>
                                 </StackPanel>
-                                <local:SectionHeader Title="OVERLAY SIZE" Info="How big the overlay is, in percent of its full size." />
-                                <local:ValueSlider Minimum="50" Maximum="200" TickFrequency="1" Decimals="0" Unit="%" Value="{Binding OverlayScale, Mode=TwoWay}" HorizontalAlignment="Left" />
-                                <local:SectionHeader Title="POSITION" Info="Pick a quick spot, or move it anywhere with X and Y: 0 is the left or top edge, 100 the right or bottom edge. It shows while you adjust." />
-                                <local:ChoiceButton ItemsSource="{Binding OverlayPositions}" SelectedValue="{Binding OverlayPosition, Mode=TwoWay}" SelectedValuePath="Name"
-                                                    DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
-                                <Grid HorizontalAlignment="Left" Margin="0,8,0,0">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <TextBlock Text="Left · right" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
-                                    <local:ValueSlider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="" Value="{Binding OverlayX, Mode=TwoWay}"
-                                                       ToolTip="Left to right" />
-                                    <TextBlock Grid.Row="1" Text="Top · bottom" VerticalAlignment="Center" Margin="0,8,12,0" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
-                                    <local:ValueSlider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="" Value="{Binding OverlayY, Mode=TwoWay}"
-                                                       ToolTip="Top to bottom" Margin="0,8,0,0" />
-                                </Grid>
-
                                 <Button Content="Reset the look…" HorizontalAlignment="Left" Margin="0,24,0,0" Background="Transparent" Foreground="{DynamicResource BrushMuted}" Click="ResetOverlayLook_Click"
                                         ToolTip="Puts the parts, colours, background and halo back to how they were at the start. Size and position stay." />
                             </StackPanel>
@@ -1169,38 +1218,101 @@
                             </StackPanel>
 
                             <!-- Hardware -->
-                            <StackPanel x:Name="PageHardware" Visibility="Collapsed">
+                            <StackPanel x:Name="PageHardware" Visibility="Collapsed" SizeChanged="PageHardware_SizeChanged">
                                 <TextBlock Text="Hardware" Style="{StaticResource PageTitle}" />
 
                                 <local:GroupHeader Title="Knobs" First="True" />
-                                <local:SectionHeader Title="CALIBRATION" Info="Makes the knobs reach exactly 0 and 100%. Open it, press Start, and turn each knob all the way down and up; it stops by itself." />
-                                <Button Content="Calibrate knobs…" HorizontalAlignment="Left" Click="CalibrateFromSettings_Click" />
-                                <local:SectionHeader Title="LIVE POSITIONS" Info="Where each knob is right now, and the volume it sends to Windows." />
-                                <ItemsControl ItemsSource="{Binding Knobs}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <!-- "#1 Browser   50% → 50%": which knob, where it is, and the volume it sends -->
-                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                                                <TextBlock Text="{Binding LongTitle}" Width="140" Foreground="{DynamicResource BrushMuted}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding HardwareText}" />
-                                            </StackPanel>
+                                <!-- One table: each knob once, with where it is, its direction and its pin -->
+                                <Grid Margin="0,16,0,8">
+                                    <Grid.Style>
+                                        <Style TargetType="Grid">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding KnobTableNarrow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Grid.Style>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" MinWidth="70" MaxWidth="180" />
+                                        <ColumnDefinition Width="112" />
+                                        <ColumnDefinition Width="92" />
+                                        <ColumnDefinition Width="160" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="KNOB" Style="{StaticResource SectionLabel}" Margin="0" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                        <TextBlock Text="POSITION" Style="{StaticResource SectionLabel}" Margin="0" VerticalAlignment="Center" />
+                                        <local:InfoButton Margin="6,0,0,0" VerticalAlignment="Center" Text="Where each knob is right now, and the volume it sends to Windows." />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                        <TextBlock Text="REVERSE" Style="{StaticResource SectionLabel}" Margin="0" VerticalAlignment="Center" />
+                                        <local:InfoButton Margin="6,0,0,0" VerticalAlignment="Center" Text="Turn a knob's direction around, for example when it was mounted the other way round." />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal">
+                                        <TextBlock Text="PIN" Style="{StaticResource SectionLabel}" Margin="0" VerticalAlignment="Center" />
+                                        <local:InfoButton Margin="6,0,0,0" VerticalAlignment="Center" Text="The pin on the knob box that each knob's middle wire (the wiper) is connected to. Change this when you built the box with another pin layout. It is stored in the knob box and applies at once. A pin can only be used once: choosing one that another knob has swaps the two. Not sure which pin is the right one? Open a list and turn the knob: a dot shows the pin it is wired to, with its position. The live readings need the current firmware: flash it once." />
+                                    </StackPanel>
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding PinRows}">
+                                    <ItemsControl.Resources>
+                                        <DataTemplate x:Key="KnobTableRow">
+                                            <Border BorderBrush="{DynamicResource BrushLine}" BorderThickness="0,1,0,0" Padding="0,4">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" MinWidth="70" MaxWidth="180" />
+                                                        <ColumnDefinition Width="112" />
+                                                        <ColumnDefinition Width="92" />
+                                                        <ColumnDefinition Width="160" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Knob.LongTitle}" VerticalAlignment="Center" Margin="0,0,12,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Knob.LongTitle}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Knob.HardwareText}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                                    <ToggleButton Grid.Column="2" Style="{StaticResource Switch}" IsChecked="{Binding Knob.Reverse}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                                  ToolTip="Turns this knob's direction around: up becomes down" AutomationProperties.Name="{Binding Knob.LongTitle, StringFormat='Reverse {0}'}" />
+                                                    <local:ChoiceButton Grid.Column="3" ItemsSource="{Binding DataContext.PinChoices, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                        IsEnabled="{Binding DataContext.PinsAvailable, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                        SelectedValue="{Binding Pin, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label"
+                                                                        HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0"
+                                                                        Loaded="PinButton_Loaded" ToolTip="The pin this knob's wiper is connected to. Open the list and turn a knob: its pin lights up." />
+                                                </Grid>
+                                            </Border>
                                         </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <local:SectionHeader Title="REVERSE DIRECTION" Info="Turn a knob's direction around, for example when it was mounted the other way round." />
-                                <ItemsControl ItemsSource="{Binding Knobs}" Margin="0,-8,0,0">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <ToggleButton Style="{StaticResource Switch}" Content="{Binding LongTitle}" IsChecked="{Binding Reverse}"
-                                                          ToolTip="Turns this knob's direction around: up becomes down" Margin="0,8,0,0" HorizontalAlignment="Left" />
+                                        <!-- A narrow window: the same four things on two lines, with the switch named because there is no heading -->
+                                        <DataTemplate x:Key="KnobTableRowNarrow">
+                                            <Border BorderBrush="{DynamicResource BrushLine}" BorderThickness="0,1,0,0" Padding="0,8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="32" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
+                                                    <TextBlock Text="{Binding Knob.LongTitle}" VerticalAlignment="Center" Margin="0,0,12,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Knob.LongTitle}" />
+                                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" Content="Reverse" IsChecked="{Binding Knob.Reverse}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                                  ToolTip="Turns this knob's direction around: up becomes down" AutomationProperties.Name="{Binding Knob.LongTitle, StringFormat='Reverse {0}'}" />
+                                                    <local:ChoiceButton Grid.Row="1" ItemsSource="{Binding DataContext.PinChoices, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                        IsEnabled="{Binding DataContext.PinsAvailable, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                        SelectedValue="{Binding Pin, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label"
+                                                                        HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0"
+                                                                        Loaded="PinButton_Loaded" ToolTip="The pin this knob's wiper is connected to. Open the list and turn a knob: its pin lights up." />
+                                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Knob.HardwareText}" HorizontalAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                                </Grid>
+                                            </Border>
                                         </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
+                                    </ItemsControl.Resources>
+                                    <ItemsControl.Style>
+                                        <Style TargetType="ItemsControl">
+                                            <Setter Property="ItemTemplate" Value="{DynamicResource KnobTableRow}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding KnobTableNarrow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                                    <Setter Property="ItemTemplate" Value="{DynamicResource KnobTableRowNarrow}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ItemsControl.Style>
                                 </ItemsControl>
-                                <local:SectionHeader Title="KNOB ORDER" Info="Use this if the knob box numbers its knobs from the other side." />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Number the knobs from the right"
-                                              IsChecked="{Binding ReverseKnobOrder}" ToolTip="Knob 1 is on the right" HorizontalAlignment="Left" />
-                                <local:SectionHeader Title="KNOB PINS" Info="The pin on the knob box that each knob's middle wire (the wiper) is connected to. Change this when you built the box with another pin layout. It is stored in the knob box and applies at once. A pin can only be used once: choosing one that another knob has swaps the two. Not sure which pin is the right one? Open a list and turn the knob: a dot shows the pin it is wired to, with its position. The live readings need the current firmware: flash it once." />
-                                <TextBlock Text="{Binding PinsHint}" Margin="0,0,0,8">
+                                <TextBlock Text="{Binding PinsHint}" Margin="0,8,0,0">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
                                             <Style.Triggers>
@@ -1211,29 +1323,18 @@
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
-                                <ItemsControl ItemsSource="{Binding PinRows}" IsEnabled="{Binding PinsAvailable}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid Margin="0,0,0,8">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="88" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
-                                                <local:ChoiceButton Grid.Column="1" ItemsSource="{Binding DataContext.PinChoices, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                    SelectedValue="{Binding Pin, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label"
-                                                                    MaxWidth="240" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0"
-                                                                    Loaded="PinButton_Loaded" ToolTip="The pin this knob's wiper is connected to. Open the list and turn a knob: its pin lights up." />
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <Button Content="Standard pins" HorizontalAlignment="Left" Margin="0,4,0,0" Click="ResetPins_Click" IsEnabled="{Binding PinsAvailable}"
-                                        ToolTip="Puts the pins back to the standard knob box: GPIO 36, 39, 34, 35 and 32" />
-                                <local:GroupHeader Title="Knob box" />
+                                <WrapPanel Margin="0,8,0,0">
+                                    <Button Content="Calibrate knobs…" Margin="0,4,8,0" Click="CalibrateFromSettings_Click" ToolTip="Makes the knobs reach exactly 0 and 100%. Open it, press Start, and turn each knob all the way down and up; it stops by itself." />
+                                    <Button Content="Standard pins" Margin="0,4,0,0" Click="ResetPins_Click" IsEnabled="{Binding PinsAvailable}"
+                                            ToolTip="Puts the pins back to the standard knob box: GPIO 36, 39, 34, 35 and 32" />
+                                </WrapPanel>
+                                <local:SectionHeader Title="KNOB ORDER" Info="Use this if the knob box numbers its knobs from the other side." />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Number the knobs from the right"
+                                              IsChecked="{Binding ReverseKnobOrder}" ToolTip="Knob 1 is on the right" HorizontalAlignment="Left" />
+                                <local:GroupHeader x:Name="ConnectionSection" Title="Knob box" />
                                 <local:SectionHeader Title="CONNECTION" Info="The knob box connects over USB. Automatic finds it on any COM port; choose a port only if that fails." />
                                 <TextBlock Text="{Binding ConnectionText}" FontWeight="SemiBold" FontSize="14" />
-                                <TextBlock Text="{Binding StatusText}" Style="{StaticResource Hint}" Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding ConnectionDetail}" Style="{StaticResource Hint}" Margin="0,4,0,0" />
                                 <TextBlock Text="{Binding FirmwareText}" Style="{StaticResource Hint}" Margin="0" />
                                 <local:ChoiceButton ItemsSource="{Binding PortChoices}" SelectedValue="{Binding SerialPortChoice, Mode=TwoWay}" SelectedValuePath="Name"
                                                     DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" Margin="0,8,0,0"

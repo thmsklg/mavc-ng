@@ -127,6 +127,42 @@ public class ViewModelTests
     public void HotkeysThatWouldBlockTypingAreRefused(System.Windows.Input.Key key, System.Windows.Input.ModifierKeys modifiers, string? expected) =>
         Assert.Equal(expected, MavcNg.App.HotkeyHost.FromKey(key, modifiers));
 
+    // The settings keep the key's own name; the screen shows what is printed on the keyboard.
+    [Theory]
+    [InlineData("Ctrl+Alt+B", "Ctrl+Alt+B")]
+    [InlineData("Ctrl+D1", "Ctrl+1")]
+    [InlineData("Alt+NumPad5", "Alt+Num 5")]
+    [InlineData("Ctrl+Next", "Ctrl+Page Down")]
+    [InlineData("F9", "F9")]
+    [InlineData("", "")]
+    public void HotkeysReadLikeTheKeyboard(string stored, string shown) =>
+        Assert.Equal(shown, MavcNg.App.HotkeyHost.Readable(stored));
+
+    // Which character it is depends on the keyboard layout, so only the internal name is ruled out.
+    [Fact]
+    public void SymbolKeysShowTheirCharacter() =>
+        Assert.DoesNotContain("Oem", MavcNg.App.HotkeyHost.Readable("Alt+Oem5"));
+
+    // With the knobs numbered from the right, the first knob on screen is the last input of the knob box.
+    [Theory]
+    [InlineData(0, false, 0)]
+    [InlineData(5, false, 5)]
+    [InlineData(0, true, 5)]
+    [InlineData(5, true, 0)]
+    public void PinRowsFollowTheKnobOrder(int knob, bool reversed, int input) =>
+        Assert.Equal(input, PinRow.InputOf(knob, 6, reversed));
+
+    [Fact]
+    public void ChoosingAPinReportsTheInputNotTheNumberShown()
+    {
+        (int Input, string Pin)? chosen = null;
+        var row = new PinRow(Knob(0), 5, "36", (i, p) => chosen = (i, p));
+        row.Pin = "36";
+        Assert.Null(chosen);
+        row.Pin = "39";
+        Assert.Equal((5, "39"), chosen);
+    }
+
     // Every theme and accent needs an icon file; a missing one would stop the app when that theme is picked.
     [Fact]
     public void EveryThemeAndAccentHasAnIcon()
@@ -143,6 +179,10 @@ public class ViewModelTests
                 Assert.True(System.IO.File.Exists(file), $"{mode.Name}/{accent.Name}: {file}");
             }
     }
+
+    [Fact]
+    public void ABusyPortIsExplainedInPlainWords() =>
+        Assert.Equal("another program is using it", MavcNg.App.Services.SerialService.WhyNot(new UnauthorizedAccessException("Access to the path 'COM3' is denied.")));
 
     [Fact]
     public void RefusedHotkeySaysWhyUntilTheNextOne()

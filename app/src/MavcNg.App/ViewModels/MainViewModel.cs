@@ -78,6 +78,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             StatusText = status;
             Connected = connected;
+            ConnectionDetail = status;
         });
         _serial.VersionReceived += version => Post(() =>
         {
@@ -249,16 +250,20 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>The pins a knob can be wired to, for the pin lists.</summary>
     public IReadOnlyList<Choice> PinChoices { get; } = PinMap.Allowed.Select(p => new Choice(p.ToString(), PinMap.Label(p))).ToList();
 
-    /// <summary>One row per knob with its pin. The list is built again whenever the pins or the number of knobs change.</summary>
+    /// <summary>One row per knob, in the order shown, with its pin. The list is built again whenever the pins the knob order or the number of knobs change.</summary>
     public IReadOnlyList<PinRow> PinRows =>
-        Enumerable.Range(0, KnobCount).Select(i => new PinRow(i, i < _boardPins.Length ? _boardPins[i].ToString() : "", ChoosePin)).ToList();
+        Enumerable.Range(0, Math.Min(KnobCount, Knobs.Count)).Select(i =>
+        {
+            int input = PinRow.InputOf(i, Knobs.Count, _reverseKnobOrder);
+            return new PinRow(Knobs[i], input, input < _boardPins.Length ? _boardPins[input].ToString() : "", ChoosePin);
+        }).ToList();
 
     /// <summary>True when the knob box is connected and its firmware can change pins (firmware from this version on).</summary>
     public bool PinsAvailable => Connected && _pinsKnown;
 
     public string PinsHint =>
         !Connected ? "Connect the knob box to choose its pins."
-        : !_pinsKnown ? "This knob box has older firmware. Flash the firmware above to choose pins."
+        : !_pinsKnown ? "This knob box has older firmware. Flash the firmware below to choose pins."
         : "";
 
     /// <summary>Gives a knob another pin. A pin another knob uses swaps over to it. The knob box stores the result.</summary>
@@ -702,6 +707,18 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         private set => SetField(ref _statusText, value, nameof(StatusText));
     }
 
+    private string _connectionDetail = "";
+
+    /// <summary>What the connection is doing, such as the port it waits for. Unlike StatusText, nothing else writes here.</summary>
+    public string ConnectionDetail
+    {
+        get => _connectionDetail;
+        private set => SetField(ref _connectionDetail, value, nameof(ConnectionDetail), nameof(ConnectionProblem));
+    }
+
+    /// <summary>The notice on Home while the knob box is away.</summary>
+    public string ConnectionProblem => $"The knob box is not connected. {_connectionDetail}";
+
     public bool Connected
     {
         get => _connected;
@@ -729,7 +746,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             if (value == _reverseKnobOrder) return;
             _reverseKnobOrder = value;
             ReverseKnobOrderRuntime = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReverseKnobOrder)));
+            Changed(nameof(ReverseKnobOrder), nameof(PinRows));
             MarkDirty();
         }
     }

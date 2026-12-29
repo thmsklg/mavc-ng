@@ -42,11 +42,18 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
     /// <summary>Below this width the three panels are stacked and the page scrolls; it never makes the window bigger.</summary>
     private const double NarrowBelow = 760;
     private bool? _narrow;
+    private int _knobColumns;
 
     /// <summary>Wide: knobs, steps and feel side by side. Narrow: the same three stacked, with the buttons last.</summary>
     private void Arrange()
     {
         bool narrow = ActualWidth > 0 && ActualWidth < NarrowBelow;
+        int columns = !narrow ? 1 : ActualWidth < 440 ? 2 : 3;
+        if (_knobColumns != columns)
+        {
+            _knobColumns = columns;
+            KnobList.ItemsPanel = (ItemsPanelTemplate)Resources[$"KnobColumns{columns}"];
+        }
         if (_narrow == narrow) return;
         _narrow = narrow;
         Scroller.VerticalScrollBarVisibility = narrow ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
@@ -54,6 +61,8 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
         Layout.ColumnDefinitions[1].Width = narrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
         Layout.ColumnDefinitions[2].Width = narrow ? new GridLength(0) : new GridLength(320);
         Layout.RowDefinitions[0].Height = narrow ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+        Layout.Margin = new Thickness(0, 0, narrow ? 12 : 0, 0);   // keeps the panels clear of the scrollbar
+        ResetButton.Margin = new Thickness(0, narrow ? 20 : 0, 0, 0);
         Place(KnobsCard, 0, 0, 12);
         Place(StepsCard, 1, 1, 12);
         Place(FeelCard, 2, 2, 0);
@@ -234,13 +243,13 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
         StepText.Text = recording
             ? "Turn the knob all the way down and all the way up. It stops by itself once it has seen both ends."
             : "Press Start, then turn the knob all the way down and all the way up. That's all: it stops by itself. " +
-              "The feel settings on the right are optional.";
+              "The Feel settings are optional.";
         SweepButton.Content = recording ? "Stop" : "Start";
 
         RawFill.Width = RawTrack.ActualWidth * Math.Clamp(_knob.Raw, 0, 100) / 100.0;
-        RawText.Text = $"Hardware position: {_knob.Raw}%";
+        RawText.Text = $"{_knob.Raw}%";
         OutFill.Width = OutTrack.ActualWidth * Math.Clamp(_knob.Level, 0, 100) / 100.0;
-        OutText.Text = $"Output: {_knob.Level}%";
+        OutText.Text = $"{_knob.Level}%";
 
         var sweep = _knob.SweepRange;
         RangeText.Text = sweep is { } r
@@ -250,15 +259,30 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
                 : _knob.IsCalibrated ? $"Measured range: {_knob.Calibration.Min}% to {_knob.Calibration.Max}%" : "Not calibrated yet";
     }
 
+    private void Preview_SizeChanged(object sender, SizeChangedEventArgs e) => DrawPreview();
+
     /// <summary>Draws the response curve: the default straight line for comparison, and the curve this knob will follow.</summary>
     private void DrawPreview()
     {
         if (_knob is null) return;
 
-        // The canvas always has a fixed 300 x 180 drawing area; the Viewbox scales it to fit.
-        const double w = 300;
-        const double h = 180;
+        // Drawn at the canvas's own size, so lines keep their thickness however big the chart is.
+        double w = PreviewCanvas.ActualWidth;
+        double h = PreviewCanvas.ActualHeight;
+        if (w < 1 || h < 1) return;
         PreviewCanvas.Children.Clear();
+
+        // A quiet grid at 25, 50 and 75%, to read the curve against.
+        for (int i = 1; i < 4; i++)
+        {
+            double x = Math.Round(w * i / 4) + 0.5, y = Math.Round(h * i / 4) + 0.5;
+            foreach (var grid in new[] { new Line { X1 = x, Y1 = 0, X2 = x, Y2 = h }, new Line { X1 = 0, Y1 = y, X2 = w, Y2 = y } })
+            {
+                grid.StrokeThickness = 1;
+                grid.SetResourceReference(Shape.StrokeProperty, "BrushLine");
+                PreviewCanvas.Children.Add(grid);
+            }
+        }
 
         var diagonal = new Line
         {
@@ -276,7 +300,7 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
         var line = new Polyline
         {
             Stroke = (Brush)Application.Current.Resources["BrushAccent"],
-            StrokeThickness = 3,
+            StrokeThickness = 2,
             StrokeLineJoin = PenLineJoin.Round,
         };
         foreach (var (x, y) in Draft().PreviewPoints(41))

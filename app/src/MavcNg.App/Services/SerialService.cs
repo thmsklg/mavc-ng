@@ -83,6 +83,14 @@ public sealed class SerialService : IDisposable
         }
     }
 
+    /// <summary>Why a port could not be opened, in words that say what to do, instead of the Windows error text.</summary>
+    public static string WhyNot(Exception ex) => ex switch
+    {
+        UnauthorizedAccessException => "another program is using it",
+        FileNotFoundException => "it is not plugged in",
+        _ => ex.Message.TrimEnd('.'),
+    };
+
     private void Run()
     {
         while (!_cts.IsCancellationRequested)
@@ -108,7 +116,7 @@ public sealed class SerialService : IDisposable
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
             {
-                StatusChanged?.Invoke($"Waiting for {port ?? "the knob box"} ({ex.Message})", false);
+                StatusChanged?.Invoke($"Waiting for {port ?? "the knob box"} ({WhyNot(ex)})", false);
             }
 
             _cts.Token.WaitHandle.WaitOne(RetryDelay);

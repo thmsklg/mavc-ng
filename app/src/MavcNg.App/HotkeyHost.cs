@@ -109,6 +109,40 @@ public sealed class HotkeyHost : IDisposable
     }
 
     /// <summary>
+    /// A gesture as the person reads it on their keyboard: "Alt+Oem5" becomes "Alt+^" on a German layout, "Ctrl+D1"
+    /// becomes "Ctrl+1". Only for showing; the settings keep the key's own name.
+    /// </summary>
+    public static string Readable(string gesture)
+    {
+        int cut = gesture.LastIndexOf('+');
+        string name = gesture[(cut + 1)..];
+        return Enum.TryParse(name, out Key key) ? gesture[..(cut + 1)] + KeyLabel(key) : gesture;
+    }
+
+    private static string KeyLabel(Key key)
+    {
+        switch (key)
+        {
+            case Key.Enter: return "Enter";
+            case Key.Back: return "Backspace";
+            case Key.PageUp: return "Page Up";
+            case Key.PageDown: return "Page Down";
+            case Key.CapsLock: return "Caps Lock";
+            case Key.PrintScreen: return "Print Screen";
+            case >= Key.D0 and <= Key.D9: return ((char)('0' + (key - Key.D0))).ToString();
+            case >= Key.NumPad0 and <= Key.NumPad9: return $"Num {key - Key.NumPad0}";
+            case >= Key.Oem1 and <= Key.Oem102:
+                // The character printed on that key in the current layout. The top bit marks a dead key, such as ^.
+                char c = (char)(MapVirtualKey((uint)KeyInterop.VirtualKeyFromKey(key), 2) & 0x7FFF);
+                return c > ' ' ? char.ToUpper(c).ToString() : key.ToString();
+            default: return key.ToString();
+        }
+    }
+
+    [DllImport("user32.dll", EntryPoint = "MapVirtualKeyW")]
+    private static extern uint MapVirtualKey(uint code, uint mapType);
+
+    /// <summary>
     /// True for a combination that would block normal typing in every other program, because a global hotkey takes its
     /// keys away from them: a letter, digit, symbol or Space with only Shift or nothing, such as Shift+Q (every capital Q).
     /// Those need Ctrl, Alt or Win as well. Function keys and the like may be used alone.
