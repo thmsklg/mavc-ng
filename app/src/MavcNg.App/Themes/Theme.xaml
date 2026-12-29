@@ -7,6 +7,7 @@
        Slider (default)  horizontal; grey track, dim accent fill, accent thumb (never the Windows accent)
        TextBox (default) placeholder in Tag, accent border while focused, caret in text colour
        SectionLabel, Hint, PageTitle, CardTitle    text styles
+       BigNumber         a figure to read at a glance: display font, 40, light, tabular digits
        CardStyle         a Border for cards
      Brushes below are defaults; ThemePalettes.Apply replaces them at runtime, so always use DynamicResource. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -19,6 +20,8 @@
     <SolidColorBrush x:Key="BrushControlHover" Color="#363636" />
     <SolidColorBrush x:Key="BrushLine" Color="#383838" />
     <SolidColorBrush x:Key="BrushEdge" Color="#3F3F3F" />
+    <SolidColorBrush x:Key="BrushActive" Color="#3D3D3D" />
+    <SolidColorBrush x:Key="BrushActiveHover" Color="#474747" />
     <SolidColorBrush x:Key="BrushText" Color="#EAEAEA" />
     <SolidColorBrush x:Key="BrushMuted" Color="#969696" />
     <SolidColorBrush x:Key="BrushAccent" Color="#7EBC0A" />
@@ -51,7 +54,19 @@
          Text colour comes from the Window's Foreground by inheritance. -->
 
     <!-- Every ordinary button: Mosaic's density and flat fill, MAVC-NG's defined edge, no shadow -->
+    <!-- The 2 px accent ring. Windows shows it only while moving with the keyboard, never after a mouse click. -->
+    <Style x:Key="FocusRing">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle RadiusX="6" RadiusY="6" Stroke="{DynamicResource BrushAccent}" StrokeThickness="2" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="ButtonBase" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Background" Value="{DynamicResource BrushControl}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BrushEdge}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -73,9 +88,6 @@
                             <Setter TargetName="Bd" Property="RenderTransform">
                                 <Setter.Value><TranslateTransform Y="1" /></Setter.Value>
                             </Setter>
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
@@ -290,6 +302,13 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource BrushMuted}" />
         <Setter Property="Margin" Value="0,24,0,8" />
+    </Style>
+    <!-- A figure to read at a glance (a count, a temperature, a countdown). Tabular digits keep it from jittering as it changes. -->
+    <Style x:Key="BigNumber" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource FontDisplay}" />
+        <Setter Property="FontSize" Value="40" />
+        <Setter Property="FontWeight" Value="Light" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>
     <Style x:Key="Hint" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12" />

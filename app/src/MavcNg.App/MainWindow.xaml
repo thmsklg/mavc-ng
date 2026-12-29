@@ -124,12 +124,11 @@
                             <DataTrigger Binding="{Binding DataContext.SidebarExpanded, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
                                 <Setter TargetName="Label" Property="Visibility" Value="Visible" />
                             </DataTrigger>
-                            <!-- The view being shown (house style): raised fill, 1 px accent-line edge, icon in the accent, name in the text colour -->
+                            <!-- The view being shown (house style): the lighter grey fill, a grey edge, icon and name in the text colour -->
                             <Trigger Property="local:NavState.IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushRaised}" />
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccentLine}" />
-                                <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource BrushText}" />
-                                <Setter Property="Foreground" Value="{DynamicResource BrushAccent}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushActive}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushEdge}" />
+                                <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -197,7 +196,7 @@
             </DataTemplate.Triggers>
         </DataTemplate>
 
-        <!-- A target in the list: selected targets get the strong accent fill -->
+        <!-- A target in the list: selected targets get the lighter grey fill -->
         <Style x:Key="TargetItem" TargetType="ListBoxItem">
             <Setter Property="Focusable" Value="True" />
             <Setter Property="Padding" Value="0" />
@@ -210,7 +209,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Sel" Property="Background" Value="{DynamicResource BrushTint}" />
+                                <Setter TargetName="Sel" Property="Background" Value="{DynamicResource BrushActive}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -304,7 +303,7 @@
 
                                                     <!-- Looks like plain text. A click puts a cursor in it; type a number and press Enter. -->
                                                     <TextBox Text="{Binding LevelEdit, UpdateSourceTrigger=LostFocus}" FontSize="40" FontWeight="Light" Margin="-3,6,0,0"
-                                                             Foreground="{DynamicResource BrushAccent}" Background="Transparent" BorderThickness="0" Padding="0"
+                                                             Foreground="{DynamicResource BrushText}" Background="Transparent" BorderThickness="0" Padding="0"
                                                              CaretBrush="{DynamicResource BrushAccent}" HorizontalAlignment="Left" ToolTip="Click to type the volume, 0 to 100, then press Enter"
                                                              KeyDown="Level_KeyDown" />
                                                     <TextBlock Text="VOLUME" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}" Margin="0,2,0,6" />
@@ -380,7 +379,7 @@
                         <StackPanel Grid.RowSpan="2" VerticalAlignment="Center" Margin="0,0,12,0">
                             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KnobHeaderPlain}" Focusable="False" HorizontalAlignment="Stretch" />
                             <TextBox Text="{Binding LevelEdit, UpdateSourceTrigger=LostFocus}" FontSize="22" FontWeight="Light" Margin="-2,0,0,0"
-                                     Foreground="{DynamicResource BrushAccent}" Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0"
+                                     Foreground="{DynamicResource BrushText}" Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0"
                                      CaretBrush="{DynamicResource BrushAccent}" HorizontalAlignment="Left" ToolTip="Click to type the volume, 0 to 100, then press Enter"
                                      KeyDown="Level_KeyDown" />
                         </StackPanel>
@@ -433,7 +432,7 @@
                                                             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                                                                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KnobHeaderPlain}" Focusable="False" HorizontalAlignment="Stretch" />
                                                                 <TextBox Text="{Binding LevelEdit, UpdateSourceTrigger=LostFocus}" FontSize="26" FontWeight="Light" Margin="-2,0,0,0"
-                                                                         Foreground="{DynamicResource BrushAccent}" Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0"
+                                                                         Foreground="{DynamicResource BrushText}" Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0"
                                                                          CaretBrush="{DynamicResource BrushAccent}" HorizontalAlignment="Left" ToolTip="Click to type the volume, 0 to 100, then press Enter"
                                                                          KeyDown="Level_KeyDown" />
                                                             </StackPanel>
@@ -886,16 +885,14 @@
                                                             Command="{Binding DataContext.TestPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                             CommandParameter="{Binding}">
                                                         <Button.Style>
-                                                            <!-- Lit while the preset is on (house style: tint fill, accent edge, accent text) -->
+                                                            <!-- Lit while the preset is on (house style: the lighter grey) -->
                                                             <Style TargetType="Button" BasedOn="{StaticResource ButtonBase}">
                                                                 <Setter Property="Content" Value="Switch on" />
                                                                 <Setter Property="Padding" Value="12,0" />
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding IsActive}" Value="True">
                                                                         <Setter Property="Content" Value="On: switch off" />
-                                                                        <Setter Property="Background" Value="{DynamicResource BrushTint}" />
-                                                                        <Setter Property="BorderBrush" Value="{DynamicResource BrushAccentLine}" />
-                                                                        <Setter Property="Foreground" Value="{DynamicResource BrushAccentText}" />
+                                                                        <Setter Property="Background" Value="{DynamicResource BrushActive}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
