@@ -38,8 +38,11 @@ public sealed class SerialService : IDisposable
     /// <summary>Raised on the reader thread with the pin of each knob, in knob order, when the firmware reports its pin map ("W,36,39#").</summary>
     public event Action<IReadOnlyList<int>>? PinsReceived;
 
-    /// <summary>Raised on the reader thread with the live position (percent) of every pin, while a scan is on ("R,36:54,39:0#").</summary>
-    public event Action<IReadOnlyDictionary<int, int>>? PinReadingsReceived;
+    /// <summary>Raised on the reader thread with the live position (percent) of every pin a knob can use, while a scan is on ("R,36:54,39:0#").</summary>
+    public event Action<IReadOnlyList<(int Pin, int Percent)>>? PinReadingsReceived;
+
+    /// <summary>Raised on the reader thread when the firmware reports how the box is wired ("T,0,1,Standard,D1 mini#").</summary>
+    public event Action<MavcNg.Core.Knobs.BoardWiring>? WiringReceived;
 
     private readonly System.Text.StringBuilder _identity = new();
 
@@ -67,6 +70,16 @@ public sealed class SerialService : IDisposable
         catch (Exception ex) when (ex is IOException or InvalidOperationException or TimeoutException)
         {
             // the board went away; the pins show again when it reconnects
+        }
+    }
+
+    /// <summary>Tells a connected board how its knobs are wired. The board stores it and answers with the wiring and the pins it uses.</summary>
+    public void SendWiring(int wiring)
+    {
+        try { _open?.Write(MavcNg.Core.Knobs.BoardWiring.Format(wiring)); }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or TimeoutException)
+        {
+            // the board went away; the wiring shows again when it reconnects
         }
     }
 
@@ -166,15 +179,15 @@ public sealed class SerialService : IDisposable
     }
 
     /// <summary>
-    /// Picks the identity reply "V,&lt;version&gt;#", the pin map "W,&lt;pin&gt;,&lt;pin&gt;...#" and the live pin readings
-    /// "R,&lt;pin&gt;:&lt;percent&gt;,...#" out of the stream. Knob frames never start with V, W or R.
+    /// Picks the identity reply "V,&lt;version&gt;#", the wiring "T,...#", the pin map "W,&lt;pin&gt;,&lt;pin&gt;...#" and the live pin readings
+    /// "R,&lt;pin&gt;:&lt;percent&gt;,...#" out of the stream. Knob frames never start with V, T, W or R.
     /// </summary>
     private void ReadIdentity(string chunk)
     {
         _identity.Append(chunk);
         string text = _identity.ToString();
         int consumed = 0;   // what has been read; a frame that is still arriving stays in the buffer
-        foreach (string prefix in new[] { "V,", "W,", "R," })
+        foreach (string prefix in new[] { "V,", "T,", "W,", "R," })
         {
             int start = text.LastIndexOf(prefix, StringComparison.Ordinal);
             if (start < 0) continue;
@@ -185,6 +198,10 @@ public sealed class SerialService : IDisposable
             {
                 _identified = true;
                 VersionReceived?.Invoke(text[(start + 2)..end]);
+            }
+            else if (prefix == "T,")
+            {
+                if (MavcNg.Core.Knobs.BoardWiring.TryParse(text[start..end], out var wiring)) WiringReceived?.Invoke(wiring);
             }
             else if (prefix == "W,")
             {
