@@ -23,8 +23,8 @@ public sealed class MicMonitor : IDisposable
     private sealed class Channel(MicInfo info)
     {
         public MicInfo Info { get; } = info;
-        public WasapiCapture? Capture;
-        public WasapiOut? Output;
+        public WasapiRecorder? Capture;
+        public WasapiPlayer? Output;
         public BufferedWaveProvider? Buffer;
         public Timer? Timer;
         public bool Watching;
@@ -182,16 +182,16 @@ public sealed class MicMonitor : IDisposable
         try
         {
             using MMDevice device = Enumerator.GetDevice(c.Info.Id);
-            c.Capture = new WasapiCapture(device, useEventSync: false, audioBufferMillisecondsLength: 40);
-            WaveFormat format = c.Capture.WaveFormat;
+            c.Capture = new WasapiRecorderBuilder().WithDevice(device).WithPollingSync().WithBufferLength(40).Build();
+            WaveFormat format = c.Capture.WaveFormat.AsStandardWaveFormat();
             c.Bits = format.BitsPerSample;
             if (format.Channels is < 1 or > 2 || c.Bits is not (16 or 32))
             {
                 Close(c);
                 return $"{c.Info.Name} has a format that cannot be listened to.";
             }
-            c.Buffer = new BufferedWaveProvider(format) { BufferDuration = TimeSpan.FromMilliseconds(400), DiscardOnBufferOverflow = true };
-            c.Capture.DataAvailable += (_, e) => OnData(c, e);
+            c.Buffer = new BufferedWaveProvider(format, TimeSpan.FromMilliseconds(400)) { DiscardOnBufferOverflow = true };
+            c.Capture.DataAvailable += (data, _, _, _) => OnData(c, data);
             // Not handled on the capture thread itself: closing a microphone waits for that thread while holding the lock.
             c.Capture.RecordingStopped += (_, _) => { if (!c.Closing) ThreadPool.QueueUserWorkItem(_ => Expire(c, $"{c.Info.Name} went away.")); };
             c.Capture.StartRecording();
@@ -210,10 +210,11 @@ public sealed class MicMonitor : IDisposable
         {
             using MMDevice speakers = Enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
             ISampleProvider samples = c.Buffer!.ToSampleProvider();
-            if (c.Capture!.WaveFormat.Channels == 1) samples = new MonoToStereoSampleProvider(samples);
-            WaveFormat outFormat = speakers.AudioClient.MixFormat;
-            if (outFormat.SampleRate != samples.WaveFormat.SampleRate) samples = new WdlResamplingSampleProvider(samples, outFormat.SampleRate);
-            c.Output = new WasapiOut(speakers, AudioClientShareMode.Shared, useEventSync: false, latency: 60);
+            if (samples.WaveFormat.Channels == 1) samples = new MonoToStereoSampleProvider(samples);
+            int rate;
+            using (AudioClient client = speakers.CreateAudioClient()) rate = client.MixFormat.SampleRate;
+            if (rate != samples.WaveFormat.SampleRate) samples = new WdlResamplingSampleProvider(samples, rate);
+            c.Output = new WasapiPlayerBuilder().WithDevice(speakers).WithPollingSync().WithLatency(60).Build();
             c.Output.Init(samples.ToWaveProvider());
             c.Output.Play();
             return null;
@@ -275,13 +276,13 @@ public sealed class MicMonitor : IDisposable
         if (wasListening) StoppedByItself?.Invoke(why);
     }
 
-    private void OnData(Channel c, WaveInEventArgs e)
+    private void OnData(Channel c, ReadOnlySpan<byte> data)
     {
         BufferedWaveProvider? buffer = c.Buffer;
         if (buffer is null) return;
-        if (c.Listening) buffer.AddSamples(e.Buffer, 0, e.BytesRecorded);
+        if (c.Listening) buffer.AddSamples(data);
         long now = _clock.ElapsedMilliseconds;
-        c.Meter.Set(PeakOf(e.Buffer, e.BytesRecorded, c.Bits), now);
+        c.Meter.Set(PeakOf(data, c.Bits), now);
         if (now - Interlocked.Read(ref _lastRaised) >= 100)
         {
             Interlocked.Exchange(ref _lastRaised, now);
@@ -290,21 +291,17 @@ public sealed class MicMonitor : IDisposable
     }
 
     /// <summary>The loudest sample in the data as 0..1, for 16-bit whole numbers or 32-bit floats.</summary>
-    public static float PeakOf(byte[] data, int count, int bitsPerSample)
+    public static float PeakOf(ReadOnlySpan<byte> data, int bitsPerSample)
     {
         float peak = 0;
         if (bitsPerSample == 16)
         {
-            for (int i = 0; i + 1 < count; i += 2)
-                peak = Math.Max(peak, Math.Abs((int)BitConverter.ToInt16(data, i)) / 32768f);
+            foreach (short v in MemoryMarshal.Cast<byte, short>(data)) peak = Math.Max(peak, Math.Abs((int)v) / 32768f);
         }
         else if (bitsPerSample == 32)
         {
-            for (int i = 0; i + 3 < count; i += 4)
-            {
-                float v = Math.Abs(BitConverter.ToSingle(data, i));
-                if (!float.IsNaN(v)) peak = Math.Max(peak, v);
-            }
+            foreach (float v in MemoryMarshal.Cast<byte, float>(data))
+                if (!float.IsNaN(v)) peak = Math.Max(peak, Math.Abs(v));
         }
         return Math.Min(peak, 1f);
     }
