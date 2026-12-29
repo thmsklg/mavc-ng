@@ -38,6 +38,11 @@ could be tested.
 - Sidebar icons: each sits centred in a 32 px square, 8 px apart. Every icon uses the same square, so they line up.
 - Settings pages: a grey section heading with an info icon for the explanation (`SectionHeader`), then the control.
 - What is chosen or on is a lighter grey (`BrushActive`), never green. Green is for the main button, switches, sliders and focus.
+- Home answers first: what each knob controls, how loud it is, and whether the knob box works. A number sits where its slider
+  ends, "+" sits behind the things it adds to, and what is seldom used (add a knob, delete a preset) is quiet or last.
+- Something that is normally off (a closed game) is grey. Red is only for what needs fixing.
+- A setting that does nothing right now is not shown (the halo's colour while there is no halo), rather than greyed out.
+- The same things are listed once: the Hardware page has one table with a row per knob, not one list per setting.
 
 ### Colours
 
@@ -111,6 +116,16 @@ goes back to it. Put each one in a settings row with a muted 88 px label on the 
 
 ```xml
 <local:ColorField Hex="{Binding OverlayBarColor, Mode=TwoWay}" EmptyText="Accent" EmptyButton="Use accent" />
+```
+
+**`GroupHeader`** and **`SectionHeader`**: how a long settings page is cut up. A `GroupHeader` is a card-title line with a
+1 px rule under it ("Knobs", "Knob box"): a page has two to four. Inside a group, each `SectionHeader` is the grey capitals
+heading of one setting, with an info icon (`Info="…"`) for any explanation longer than a line. Set `First="True"` on the first
+group, which needs no space above it.
+
+```xml
+<local:GroupHeader Title="Knobs" First="True" />
+<local:SectionHeader Title="REVERSE DIRECTION" Info="Turn a knob's direction around." />
 ```
 
 **`Dropdown`** (`Dropdown.cs`): the one popup menu behind ChoiceButton, the target picker and the blacklist picker.

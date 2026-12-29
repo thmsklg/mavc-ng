@@ -28,13 +28,22 @@ public sealed class TargetButton : Button
     public static void ShowFor(FrameworkElement owner, ITargetHolder holder) =>
         Dropdown.Show(owner, () => BuildRows(holder), searchable: true);
 
+    // What is running comes first: that is what a knob is nearly always given. The long list of closed apps comes last.
     private static readonly (string Label, Func<KnobTarget, bool> Belongs)[] Groups =
     {
+        ("Running apps", t => t.Kind is TargetKind.Application && AppPresence.IsRunning(t)),
         ("Functions", t => t.Kind is TargetKind.Focused or TargetKind.OtherApps),
-        ("Input", t => t.Kind is TargetKind.Microphone or TargetKind.AllMicrophones),
         ("Output", t => t.Kind is TargetKind.Master),
-        ("Apps", t => t.Kind is TargetKind.Application),
+        ("Input", t => t.Kind is TargetKind.Microphone or TargetKind.AllMicrophones),
+        ("Apps not running", t => t.Kind is TargetKind.Application && !AppPresence.IsRunning(t)),
     };
+
+    /// <summary>The choices under their labels, in the order of the list; labels without a choice are left out.</summary>
+    public static IReadOnlyList<(string Label, IReadOnlyList<KnobTarget> Targets)> Grouped(IEnumerable<KnobTarget> options)
+    {
+        var all = options.ToList();
+        return Groups.Select(g => (g.Label, (IReadOnlyList<KnobTarget>)all.Where(g.Belongs).ToList())).Where(g => g.Item2.Count > 0).ToList();
+    }
 
     private static IEnumerable<DropdownRow> BuildRows(ITargetHolder knob)
     {
@@ -51,11 +60,8 @@ public sealed class TargetButton : Button
                 rows.Add(new DropdownRow(picker.KnobChoices[i].LongTitle, picker.HasKnob(i), null, () => picker.ToggleKnob(index)));
             }
         }
-        // Grouped under small labels: functions, input, output, then the apps.
-        foreach ((string label, Func<KnobTarget, bool> belongs) in Groups)
+        foreach ((string label, IReadOnlyList<KnobTarget> group) in Grouped(knob.Options.Where(o => preset || !knob.Chosen.Contains(o))))
         {
-            var group = knob.Options.Where(o => belongs(o) && (preset || !knob.Chosen.Contains(o))).ToList();
-            if (group.Count == 0) continue;
             rows.Add(DropdownRow.Header(label));
             foreach (KnobTarget option in group)
             {

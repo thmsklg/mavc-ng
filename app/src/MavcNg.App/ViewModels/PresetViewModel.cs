@@ -58,7 +58,7 @@ public sealed class PresetViewModel : INotifyPropertyChanged, ITargetHolder, IKn
     public bool IsActive
     {
         get => _isActive;
-        set { if (value == _isActive) return; _isActive = value; Notify(nameof(IsActive)); }
+        set { if (value == _isActive) return; _isActive = value; Notify(nameof(IsActive)); Notify(nameof(SwitchTip)); }
     }
 
     /// <summary>The targets this preset sets directly, and their volume just before it changed them. Filled while it is on.</summary>
@@ -79,14 +79,14 @@ public sealed class PresetViewModel : INotifyPropertyChanged, ITargetHolder, IKn
     public int Percent
     {
         get => _percent;
-        set => Edit(ref _percent, Math.Clamp(value, 0, 100), nameof(Percent));
+        set => Edit(ref _percent, Math.Clamp(value, 0, 100), nameof(Percent), nameof(SwitchTip));
     }
 
     /// <summary>The hotkey, such as Ctrl+Alt+B. Empty when none is set.</summary>
     public string Hotkey
     {
         get => _hotkey;
-        set { _refused = false; Edit(ref _hotkey, value, nameof(Hotkey), nameof(HotkeyText)); }
+        set { _refused = false; Edit(ref _hotkey, value, nameof(Hotkey), nameof(HotkeyText), nameof(SwitchTip)); }
     }
 
     private bool _refused;
@@ -110,7 +110,11 @@ public sealed class PresetViewModel : INotifyPropertyChanged, ITargetHolder, IKn
     }
 
     public string HotkeyText => _refused ? "Add Ctrl, Alt or Win: that key alone would block typing"
-        : string.IsNullOrEmpty(_hotkey) ? "Click, then press a key combination" : _hotkey;
+        : string.IsNullOrEmpty(_hotkey) ? "Click, then press a key combination" : HotkeyHost.Readable(_hotkey);
+
+    /// <summary>What a click on the preset's button on Home does, with its hotkey.</summary>
+    public string SwitchTip => (IsActive ? "On. Click to put everything back." : $"Sets {TargetsText} to {Percent}%.")
+        + (string.IsNullOrEmpty(_hotkey) ? "" : $" Hotkey: {HotkeyHost.Readable(_hotkey)}");
 
     /// <summary>The targets as one line, for the card.</summary>
     public string TargetsText
@@ -152,5 +156,9 @@ public sealed class PresetViewModel : INotifyPropertyChanged, ITargetHolder, IKn
         _changed();
     }
 
-    private void Notify(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    private void Notify(string name)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        if (name == nameof(TargetsText)) PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SwitchTip)));   // it names them too
+    }
 }

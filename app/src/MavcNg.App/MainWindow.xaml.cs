@@ -50,6 +50,8 @@ public partial class MainWindow : Window
         Loaded += (_, _) =>
         {
             if (!RestoreWindow()) FitToContent();
+            _noticeTimer.Tick += (_, _) => { _noticeTimer.Stop(); if (!_viewModel.Connected) ConnectionNotice.Visibility = Visibility.Visible; };
+            WatchConnection();
             MarkView();   // Home is the open page at start (the fit used to mark it; a restored window skips the fit)
             ApplyMinHeight();
             _windowReady = true;
@@ -128,12 +130,12 @@ public partial class MainWindow : Window
         double cardsWidth;
         if (_viewModel.RowsLayout)
         {
-            // Everything shown: the full row, with as many slots side by side as the busiest knob has targets.
+            // Everything shown: the full row, with room for the busiest knob's targets side by side.
             Compact = false;
             Stacked = false;
-            SlotsPerLine = NeededSlots();
+            TargetsRoom = NeededTargetsRoom();
             UpdateLayout();
-            cardsWidth = RowsCardWidth(NeededSlots());
+            cardsWidth = RowsCardWidth + TargetsRoom;
         }
         else
         {
@@ -286,28 +288,54 @@ public partial class MainWindow : Window
         MinHeight = Math.Max(300, (Sidebar.DesiredSize.Height + 12) * (_viewModel.UiScale / 100.0) + chromeH);
     }
 
-    private const double SlotWidth = Helpers.TargetsWidth.SlotWidth;   // one target: 170 px and 6 px gap
-    private const int MaxSlots = 3;         // targets side by side; more go on the lines below
     private const double WindowFrame = 20;
     /// <summary>Below this width the presets and settings pages put their section list above the content.</summary>
     private const double PageNarrowBelow = 560;
 
-    public static readonly DependencyProperty SlotsPerLineProperty =
-        DependencyProperty.Register(nameof(SlotsPerLine), typeof(int), typeof(MainWindow), new PropertyMetadata(1));
+    public static readonly DependencyProperty KnobTableNarrowProperty =
+        DependencyProperty.Register(nameof(KnobTableNarrow), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
 
-    /// <summary>
-    /// How many targets fit side by side in a knob's row at this window width, at least one. Each knob's targets
-    /// column takes one slot per target up to this many (see TargetsWidth); the rest wrap below and its card grows taller.
-    /// </summary>
-    public int SlotsPerLine
+    /// <summary>The Hardware page is too narrow for the four columns of its knob table, so each knob takes two lines.</summary>
+    public bool KnobTableNarrow
     {
-        get => (int)GetValue(SlotsPerLineProperty);
-        private set => SetValue(SlotsPerLineProperty, value);
+        get => (bool)GetValue(KnobTableNarrowProperty);
+        private set => SetValue(KnobTableNarrowProperty, value);
     }
 
-    /// <summary>The slots the busiest knob would like to have side by side.</summary>
-    private int NeededSlots() =>
-        Math.Clamp(_viewModel.Knobs.Count == 0 ? 1 : _viewModel.Knobs.Max(k => k.Chosen.Count), 1, MaxSlots);
+    // The columns need 70 for the name at the very least, then 112, 92 and 160 (the widest pin name).
+    private void PageHardware_SizeChanged(object sender, SizeChangedEventArgs e) => KnobTableNarrow = PageHardware.ActualWidth < 440;
+
+    public static readonly DependencyProperty TargetsRoomProperty =
+        DependencyProperty.Register(nameof(TargetsRoom), typeof(double), typeof(MainWindow), new PropertyMetadata(MinTargetsRoom));
+
+    /// <summary>
+    /// How wide a knob's targets and their "+" may get in its row at this window width. They take only what they need
+    /// of it, and the slider gets the rest; what does not fit wraps below and the card grows taller.
+    /// </summary>
+    public double TargetsRoom
+    {
+        get => (double)GetValue(TargetsRoomProperty);
+        private set => SetValue(TargetsRoomProperty, value);
+    }
+
+    /// <summary>One target of the largest size (170 and its gap 6) and the "+" (32).</summary>
+    private const double MinTargetsRoom = 176 + 32;
+
+    /// <summary>Wide enough for a handful of targets; more than that wraps even in a very wide window.</summary>
+    private const double MaxTargetsRoom = 3 * 176 + 32;
+
+    /// <summary>What the knob with the most targets needs to show them all on one line, with their "+".</summary>
+    private double NeededTargetsRoom()
+    {
+        double Width(KnobTarget target)
+        {
+            var text = new System.Windows.Controls.TextBlock { Text = target.ToString(), FontFamily = FontFamily, FontSize = FontSize };
+            text.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+            return Math.Min(170, Math.Ceiling(text.DesiredSize.Width) + 14 + 26 + 2) + 6;   // the bubble's margins, its border and the gap
+        }
+        double widest = _viewModel.Knobs.Select(k => k.Chosen.Sum(Width)).DefaultIfEmpty(0).Max();
+        return Math.Clamp(widest + 32, MinTargetsRoom, MaxTargetsRoom);
+    }
 
     public static readonly DependencyProperty CompactProperty =
         DependencyProperty.Register(nameof(Compact), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
@@ -335,14 +363,14 @@ public partial class MainWindow : Window
         private set => SetValue(StackedProperty, value);
     }
 
-    /// <summary>What a compact row needs: card margin, edge and padding 42, number 34, slider 80, three-dot button 44.</summary>
-    private const double CompactCardWidth = 232;
+    /// <summary>What a compact row needs: card margin, edge and padding 42, name 68, slider 80, three-dot button 44.</summary>
+    private const double CompactCardWidth = 242;
 
     /// <summary>
     /// What a stacked row needs at the very least: card margin, edge and padding 50, name 84 and its gap 12, a slider at its
-    /// 60 px minimum with its gap 12, Add target 42 and the gear 38. With more room the slider grows to 200 px.
+    /// 60 px minimum with its gap 12, the percentage 48 and the gear 38. With more room the slider grows.
     /// </summary>
-    private const double StackedCardWidth = 50 + 96 + 72 + 42 + 38;
+    private const double StackedCardWidth = 50 + 96 + 72 + 48 + 38;
 
     private void UpdateTargetsWidth()
     {
@@ -355,9 +383,8 @@ public partial class MainWindow : Window
         // Three steps as the window narrows: one line, then the targets on a second line, then only number, slider and menu.
         bool rows = _viewModel.RowsLayout && inner > 0;
         Compact = rows && inner < StackedCardWidth;
-        Stacked = rows && inner >= StackedCardWidth && inner < RowsCardWidth(1);
-        double room = inner - RowsCardWidth(0);
-        SlotsPerLine = Math.Clamp((int)Math.Floor(room / SlotWidth), 1, MaxSlots);
+        Stacked = rows && inner >= StackedCardWidth && inner < RowsCardWidth + MinTargetsRoom;
+        TargetsRoom = Math.Clamp(inner - RowsCardWidth, MinTargetsRoom, MaxTargetsRoom);
     }
 
     /// <summary>
@@ -375,10 +402,10 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The width one row card needs with the given number of target slots side by side:
-    /// card margin, edge and padding 50, name 112, slider 200, the slots, Add target 42 and the gear 44.
+    /// The width one row card needs besides its targets: card margin, edge and padding 50, name 112, slider at least 140,
+    /// the percentage 48, the gap before the targets 20 and the gear 44.
     /// </summary>
-    private static double RowsCardWidth(int slots) => 50 + 112 + 200 + slots * SlotWidth + 42 + 44;
+    private const double RowsCardWidth = 50 + 112 + 140 + 48 + 20 + 44;
 
     /// <summary>Shows the overlay for about a second after an overlay setting changes, so you can see the result.</summary>
     private void FlashOverlay()
@@ -437,7 +464,10 @@ public partial class MainWindow : Window
         if (e.PropertyName is { } name && name.StartsWith("Overlay", StringComparison.Ordinal) && name != nameof(MainViewModel.OverlayClickable))
             FlashOverlay();
         if (e.PropertyName == nameof(MainViewModel.Connected))
+        {
             PlayPlug(_viewModel.Connected);
+            WatchConnection();
+        }
         if (e.PropertyName == nameof(MainViewModel.SidebarExpanded))
             ApplySidebar();
         if (e.PropertyName == nameof(MainViewModel.UiScale))
@@ -661,8 +691,8 @@ public partial class MainWindow : Window
         }
         var live = new System.Windows.Controls.TextBlock { Foreground = (System.Windows.Media.Brush)FindResource("BrushMuted"), Margin = new Thickness(0, 0, 0, 10) };
         live.SetBinding(System.Windows.Controls.TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(KnobViewModel.HardwareText)) { Source = knob, StringFormat = "Knob box now: {0}" });
-        var calibrate = new System.Windows.Controls.Button { Content = "Calibrate this knob", Margin = new Thickness(0, 0, 8, 0) };
-        var remove = new System.Windows.Controls.Button { Content = "Remove knob", Style = (Style)FindResource("DangerButton"), IsEnabled = _viewModel.Knobs.Count > 1 };
+        var calibrate = new System.Windows.Controls.Button { Content = "Calibrate this knob", HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
+        var remove = new System.Windows.Controls.Button { Content = "Remove knob", Style = (Style)FindResource("DangerButton"), IsEnabled = _viewModel.Knobs.Count > 1, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
         System.Windows.Controls.Primitives.Popup popup = null!;
 
         var panel = new System.Windows.Controls.StackPanel();
@@ -702,7 +732,10 @@ public partial class MainWindow : Window
         panel.Children.Add(Switch("Keep it at this level", nameof(KnobViewModel.HoldLevel),
             "Every 2 seconds its targets are checked and set back to this level if a program changed them. For a microphone that apps keep turning down."));
         panel.Children.Add(live);
-        panel.Children.Add(new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Children = { calibrate, remove } });
+        panel.Children.Add(calibrate);
+        // Apart from the rest, so it is not clicked by mistake.
+        panel.Children.Add(new System.Windows.Controls.Border { Height = 1, Background = (System.Windows.Media.Brush)FindResource("BrushLine"), Margin = new Thickness(0, 12, 0, 12) });
+        panel.Children.Add(remove);
 
         popup = new System.Windows.Controls.Primitives.Popup
         {
@@ -749,6 +782,24 @@ public partial class MainWindow : Window
 
     /// <summary>Opens the settings. Pressing it again does nothing: Home, right above, is the way back.</summary>
     private void Settings_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = true;
+
+    private void ConnectionFix_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModel.SettingsOpen = true;
+        ShowSection("hardware");
+        UpdateLayout();
+        ConnectionSection.BringIntoView(new Rect(0, 0, 1, SettingsScroll.ViewportHeight));   // its top at the top of the page
+    }
+
+    /// <summary>Shows the notice on Home once the knob box has been away for a few seconds, and hides it when it is back.</summary>
+    private void WatchConnection()
+    {
+        _noticeTimer.Stop();
+        if (_viewModel.Connected) ConnectionNotice.Visibility = Visibility.Collapsed;
+        else _noticeTimer.Start();
+    }
+
+    private readonly System.Windows.Threading.DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(3) };
 
     private void Section_Click(object sender, RoutedEventArgs e)
     {
@@ -883,11 +934,15 @@ public partial class MainWindow : Window
         {
             var hidden = new HashSet<string>(_viewModel.HiddenNames, StringComparer.OrdinalIgnoreCase);
             var apps = _viewModel.Targets.Where(t => t.Kind == MavcNg.Core.Knobs.TargetKind.Application && !hidden.Contains(t.Name))
-                .Select(t => t.Name).ToList();
-            var rows = new List<DropdownRow> { DropdownRow.Header("Apps") };
-            rows.AddRange(apps.Select(name => new DropdownRow(name, false, null, () => _viewModel.AddHidden(name))));
+                .ToList();
+            var rows = new List<DropdownRow>();
+            foreach (var (label, group) in TargetButton.Grouped(apps))
+            {
+                rows.Add(DropdownRow.Header(label));
+                rows.AddRange(group.Select(t => new DropdownRow(t.Name, false, null, () => _viewModel.AddHidden(t.Name))));
+            }
             string typed = Dropdown.SearchText;
-            if (typed.Length > 0 && !apps.Contains(typed, StringComparer.OrdinalIgnoreCase) && !hidden.Contains(typed))
+            if (typed.Length > 0 && !apps.Any(t => t.Name.Equals(typed, StringComparison.OrdinalIgnoreCase)) && !hidden.Contains(typed))
             {
                 rows.Add(DropdownRow.Separator);
                 rows.Add(new DropdownRow($"Add “{typed}”", false, null, () => _viewModel.AddHidden(typed)));
@@ -979,6 +1034,7 @@ public partial class MainWindow : Window
             else _viewModel.RevertCommand.Execute(null);
         }
 
+        if (!App.IsExiting) App.ExitIfDev();
         if (App.IsExiting) return;
         e.Cancel = true;
         Hide();

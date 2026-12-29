@@ -8,7 +8,7 @@ namespace MavcNg.App;
 
 /// <summary>
 /// Which apps are running right now, by process name. Refreshed every few seconds from the audio sessions:
-/// an app that closes loses its session and turns red in its target bubble.
+/// an app that closes loses its session and turns grey in its target bubble.
 /// </summary>
 public static class AppPresence
 {
@@ -26,13 +26,20 @@ public static class AppPresence
     };
 }
 
-/// <summary>Green for a target that is running, red for an app that is not. Refreshed with the presence table.</summary>
+/// <summary>
+/// How a target's bubble shows whether it is running: an accent edge and normal text, or a grey edge and grey text.
+/// Not running is normal (a game that is closed), so it is quiet, not red. The parameter picks the part:
+/// "edge" (the default), "text", or "tip" for the tooltip. Refreshed with the presence table.
+/// </summary>
 public sealed class PresenceBrushConverter : IMultiValueConverter
 {
-    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    public object? Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
     {
         bool running = values.Length > 0 && values[0] is KnobTarget target && AppPresence.IsRunning(target);
-        return System.Windows.Application.Current.Resources[running ? "BrushAccent" : "BrushDanger"] as System.Windows.Media.Brush ?? System.Windows.Media.Brushes.Gray;
+        if (parameter as string == "tip")
+            return running ? null : "Not running or not connected right now. The knob takes over as soon as it is.";
+        string brush = parameter as string == "text" ? (running ? "BrushText" : "BrushMuted") : running ? "BrushAccent" : "BrushEdge";
+        return System.Windows.Application.Current.Resources[brush] as System.Windows.Media.Brush ?? System.Windows.Media.Brushes.Gray;
     }
 
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>

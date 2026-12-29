@@ -5,8 +5,12 @@
     <UserControl.Resources>
         <!-- A plain bar: no theme animation, so it never flickers while the knob moves. -->
         <Style x:Key="BarTrack" TargetType="Grid">
-            <Setter Property="Height" Value="10" />
+            <Setter Property="Height" Value="6" />
         </Style>
+        <!-- The knob picker: one column beside the steps; above them two or three, as many as leave the names readable (see Arrange) -->
+        <ItemsPanelTemplate x:Key="KnobColumns1"><StackPanel /></ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="KnobColumns2"><UniformGrid Columns="2" /></ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="KnobColumns3"><UniformGrid Columns="3" /></ItemsPanelTemplate>
     </UserControl.Resources>
     <!-- Wide: three panels side by side. Narrow: the same panels stacked, and the page scrolls (see Arrange). -->
     <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
@@ -122,31 +126,47 @@
                 <TextBlock DockPanel.Dock="Top" x:Name="HeadingText" Style="{StaticResource SectionTitle}" />
                 <TextBlock DockPanel.Dock="Top" x:Name="StepText" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,14" />
 
-                <!-- Hardware position and calibrated output -->
-                <TextBlock DockPanel.Dock="Top" Text="HARDWARE" Style="{StaticResource Label}" />
-                <Grid DockPanel.Dock="Top" x:Name="RawTrack" Style="{StaticResource BarTrack}">
-                    <Border CornerRadius="5" Background="{DynamicResource BrushLine}" />
-                    <Border x:Name="RawFill" CornerRadius="5" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Left" Width="0" />
+                <!-- Where the knob is, and the volume that comes out: one line each, so the two are easy to compare -->
+                <Grid DockPanel.Dock="Top">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="72" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="48" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="28" />
+                        <RowDefinition Height="28" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="Position" Style="{StaticResource Muted}" VerticalAlignment="Center" ToolTip="Where the knob is, before calibration" />
+                    <Grid Grid.Row="0" Grid.Column="1" x:Name="RawTrack" Style="{StaticResource BarTrack}" VerticalAlignment="Center">
+                        <Border CornerRadius="3" Background="{DynamicResource BrushLine}" />
+                        <Border x:Name="RawFill" CornerRadius="3" Background="{DynamicResource BrushAccentDim}" HorizontalAlignment="Left" Width="0" />
+                    </Grid>
+                    <TextBlock Grid.Row="0" Grid.Column="2" x:Name="RawText" VerticalAlignment="Center" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
+                    <TextBlock Grid.Row="1" Text="Volume" Style="{StaticResource Muted}" VerticalAlignment="Center" ToolTip="What MAVC-NG makes of it, after calibration" />
+                    <Grid Grid.Row="1" Grid.Column="1" x:Name="OutTrack" Style="{StaticResource BarTrack}" VerticalAlignment="Center">
+                        <Border CornerRadius="3" Background="{DynamicResource BrushLine}" />
+                        <Border x:Name="OutFill" CornerRadius="3" Background="{DynamicResource BrushAccentDim}" HorizontalAlignment="Left" Width="0" />
+                    </Grid>
+                    <TextBlock Grid.Row="1" Grid.Column="2" x:Name="OutText" VerticalAlignment="Center" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
                 </Grid>
-                <TextBlock DockPanel.Dock="Top" x:Name="RawText" Style="{StaticResource Muted}" Margin="0,4,0,10" />
-
-                <TextBlock DockPanel.Dock="Top" Text="OUTPUT (AFTER CALIBRATION)" Style="{StaticResource Label}" />
-                <Grid DockPanel.Dock="Top" x:Name="OutTrack" Style="{StaticResource BarTrack}">
-                    <Border CornerRadius="5" Background="{DynamicResource BrushLine}" />
-                    <Border x:Name="OutFill" CornerRadius="5" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Left" Width="0" />
-                </Grid>
-                <TextBlock DockPanel.Dock="Top" x:Name="OutText" Style="{StaticResource Muted}" Margin="0,4,0,10" />
 
                 <!-- Sweep controls -->
                 <Button DockPanel.Dock="Top" x:Name="SweepButton" Style="{StaticResource PrimaryButton}" Content="Start" MinWidth="130"
-                        HorizontalAlignment="Left" Margin="0,4,0,0" Click="Sweep_Click" />
+                        HorizontalAlignment="Left" Margin="0,12,0,0" Click="Sweep_Click" />
                 <TextBlock DockPanel.Dock="Top" x:Name="RangeText" Style="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap" />
 
                 <!-- Preview of the mapping -->
-                <TextBlock DockPanel.Dock="Top" Text="RESPONSE" Style="{StaticResource Label}" />
-                <Border Background="{DynamicResource BrushLine}" CornerRadius="10">
-                    <Viewbox Stretch="Uniform" Margin="10"><Canvas x:Name="PreviewCanvas" Width="300" Height="180" ClipToBounds="True" /></Viewbox>
-                </Border>
+                <local:SectionHeader DockPanel.Dock="Top" Title="RESPONSE" Info="How the volume follows the knob: turned further to the right, louder to the top. The dashed line is a knob without any correction." />
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <!-- Grows with the window up to a size that still reads as a small chart -->
+                        <RowDefinition Height="*" MinHeight="160" MaxHeight="320" />
+                    </Grid.RowDefinitions>
+                    <Border Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusControl}" Padding="8">
+                        <Canvas x:Name="PreviewCanvas" SizeChanged="Preview_SizeChanged" />
+                    </Border>
+                </Grid>
             </DockPanel>
         </Border>
 
@@ -159,9 +179,8 @@
                         ToolTip="Removes this knob's calibration, dead zones and curve. Asks first." />
                 <StackPanel>
                     <TextBlock Text="Feel" Style="{StaticResource SectionTitle}" />
-                    <TextBlock Style="{StaticResource Hint}" Text="Cheap pots differ. Use these to make this knob feel like the others." />
 
-                    <TextBlock Text="DEAD ZONE AT THE START" Style="{StaticResource SectionLabel}" Margin="0,10,0,6" />
+                    <local:SectionHeader x:Name="DeadStartHeader" Title="DEAD ZONE" Info="Lets the knob reach 0% and 100% a little before its physical ends." />
                     <local:ValueSlider x:Name="DeadStart" Minimum="0" Maximum="10" TickFrequency="1" Decimals="0" Unit="%" SliderWidth="160"
                                        ValueChanged="Settings_Changed" />
 
@@ -169,21 +188,31 @@
                                   HorizontalAlignment="Left" Checked="Link_Changed" Unchecked="Link_Changed"
                                   ToolTip="On: the end uses the start's dead zone. Off: set the end on its own." />
 
-                    <TextBlock Text="DEAD ZONE AT THE END" Style="{StaticResource SectionLabel}" Margin="0,14,0,6" />
-                    <local:ValueSlider x:Name="DeadEnd" Minimum="0" Maximum="10" TickFrequency="1" Decimals="0" Unit="%" SliderWidth="160"
-                                       ValueChanged="Settings_Changed" />
-                    <TextBlock Style="{StaticResource Hint}" Text="Lets the knob reach 0% and 100% a little before its physical ends." />
+                    <StackPanel x:Name="DeadEndPanel">
+                        <local:SectionHeader Title="DEAD ZONE AT THE END" />
+                        <local:ValueSlider x:Name="DeadEnd" Minimum="0" Maximum="10" TickFrequency="1" Decimals="0" Unit="%" SliderWidth="160"
+                                           ValueChanged="Settings_Changed" />
+                    </StackPanel>
 
-                    <TextBlock Text="RESPONSE CURVE" Style="{StaticResource SectionLabel}" Margin="0,10,0,6" />
+                    <local:SectionHeader Title="RESPONSE CURVE" Info="Left: more sensitive at the start. Right: finer at the start. 1.00 is linear." />
                     <local:ValueSlider x:Name="Curve" Minimum="0.5" Maximum="2" TickFrequency="0.05" Decimals="2" SliderWidth="160"
                                        ValueChanged="Settings_Changed" />
-                    <TextBlock Style="{StaticResource Hint}" Text="Left: more sensitive at the start. Right: finer at the start. 1.00 is linear." />
                 </StackPanel>
             </DockPanel>
         </Border>
 
         <!-- Status on the left, actions on the right -->
-        <DockPanel x:Name="Actions" Grid.Row="3" Grid.ColumnSpan="3" Margin="0,14,0,0">
+        <DockPanel x:Name="Actions" Grid.Row="3" Grid.ColumnSpan="3" Margin="0,12,0,0">
+            <!-- No empty strip under the panels while there is nothing to say -->
+            <DockPanel.Style>
+                <Style TargetType="DockPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Text, ElementName=HintText}" Value="">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DockPanel.Style>
             <TextBlock x:Name="HintText" Style="{StaticResource Muted}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
         </DockPanel>
     </Grid>
