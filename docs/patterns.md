@@ -36,7 +36,8 @@ could be tested.
 - Cards and panels: corner radius 12 to 14, a 1.5 px border in `BrushTrack`, card colour `BrushCard`.
 - Buttons, text boxes, bubbles: corner radius 8, height 36.
 - Sidebar icons: each sits centred in a 32 px square, 8 px apart. Every icon uses the same square, so they line up.
-- Settings pages: green section heading (`SettingsHeading`), a grey hint below it (`Hint`), then the control.
+- Settings pages: a grey section heading with an info icon for the explanation (`SectionHeader`), then the control.
+- What is chosen or on is a lighter grey (`BrushActive`), never green. Green is for the main button, switches, sliders and focus.
 
 ### Colours
 
@@ -60,9 +61,9 @@ resources, so a style that a shared control needs must be app-wide.
 | `ButtonBase` (also the default `Button` style) | Every ordinary button. Its shadow is drawn behind the button so the text stays sharp.                               |
 | `PrimaryButton`                                | The one main action of a view (Apply, Start).                                                                       |
 | `Switch`                                       | Every on/off setting. Put the label in `Content`.                                                                   |
-| `NavButton`                                    | Items in a side menu (settings sections, presets). Uses `local:NavState.IsSelected` for the green border.           |
+| `NavButton`                                    | Items in a side menu (settings sections, presets). Uses `local:NavState.IsSelected` for the lighter grey fill.      |
 | `BackButton`                                   | The "Back" at the top of a side menu.                                                                               |
-| `PageTitle`, `SettingsHeading`, `Hint`         | Page title, green section heading, grey explanation.                                                                |
+| `PageTitle`, `SectionLabel`, `Hint`            | Page title, grey section heading, grey explanation.                                                                 |
 | `CardStyle`, `SectionTitle`, `Muted`, `Label`  | Cards and captions in the calibration window. `Label` is the small grey capitals used under big numbers ("VOLUME"). |
 | Default `TextBox`                              | Every text box. Put placeholder text in `Tag`; it shows while the box is empty.                                     |
 | Default `ScrollViewer`                         | No dotted focus box around whole pages.                                                                             |

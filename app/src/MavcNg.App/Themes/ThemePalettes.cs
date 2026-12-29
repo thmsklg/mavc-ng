@@ -21,8 +21,9 @@ public static class ThemePalettes
     public static readonly Mode FollowSystem = new("system", "System");
     public static readonly Mode DarkMode = new("dark", "Dark");
     public static readonly Mode LightMode = new("light", "Light");
+    public static readonly Mode OledMode = new("oled", "OLED black");
 
-    public static IReadOnlyList<Mode> Modes { get; } = new[] { FollowSystem, DarkMode, LightMode };
+    public static IReadOnlyList<Mode> Modes { get; } = new[] { FollowSystem, DarkMode, LightMode, OledMode };
 
     /// <summary>An accent preset: colour and tint-text colour for each base.</summary>
     public sealed record Accent(string Name, string DisplayName, string Dark, string Light, string DarkText, string LightText)
@@ -154,11 +155,17 @@ public static class ThemePalettes
         Background: "#F2F2F2", Surface: "#FAFAFA", Raised: "#FFFFFF", Control: "#E4E4E4", ControlHover: "#D8D8D8",
         Line: "#D4D4D4", Text: "#1F1F1F", Muted: "#666666", Danger: "#C62F2F", DarkMode: false);
 
+    /// <summary>Black, only when picked by hand. Dark itself stays grey, which is easier on the eyes.</summary>
+    public static readonly Base OledBase = new("oled",
+        Background: "#000000", Surface: "#0B0B0B", Raised: "#141414", Control: "#1A1A1A", ControlHover: "#242424",
+        Line: "#242424", Text: "#F2F2F2", Muted: "#8C8C8C", Danger: "#F2706E", DarkMode: true);
+
     /// <summary>Resolves a mode to a base. "System" follows the Windows app theme.</summary>
     public static Base Resolve(Mode mode) => mode.Name switch
     {
         "dark" => DarkBase,
         "light" => LightBase,
+        "oled" => OledBase,
         _ => SystemUsesLightTheme() ? LightBase : DarkBase,
     };
 
@@ -193,6 +200,8 @@ public static class ThemePalettes
         res["BrushControlHover"] = Brush(b.ControlHover);
         res["BrushLine"] = Brush(b.Line);
         res["BrushEdge"] = Brush(Mix(b.Text, b.Control, 0.10));   // 1px edge of buttons and fields
+        res["BrushActive"] = Brush(Mix(b.Text, b.Surface, 0.14));        // what is on or chosen: a lighter grey, never the accent
+        res["BrushActiveHover"] = Brush(Mix(b.Text, b.Surface, 0.19));
         res["BrushText"] = Brush(b.Text);
         res["BrushMuted"] = Brush(b.Muted);
         res["BrushAccent"] = Brush(accentHex);
@@ -211,9 +220,9 @@ public static class ThemePalettes
 #pragma warning restore WPF0001
     }
 
-    /// <summary>The icon that matches a base and accent, as a WPF pack URI.</summary>
+    /// <summary>The icon that matches a base and accent, as a WPF pack URI. OLED black uses the dark icons.</summary>
     public static Uri IconUri(Base b, Accent accent) =>
-        new($"pack://application:,,,/Resources/app-{b.Name}-{(accent.Name is "windows" or CustomName ? Green.Name : accent.Name)}.ico", UriKind.Absolute);
+        new($"pack://application:,,,/Resources/app-{(b.DarkMode ? "dark" : "light")}-{(accent.Name is "windows" or CustomName ? Green.Name : accent.Name)}.ico", UriKind.Absolute);
 
     /// <summary>Mixes <paramref name="top"/> over <paramref name="under"/> by the given amount (like CSS color-mix).</summary>
     private static string Mix(string top, string under, double amount)

@@ -3,8 +3,8 @@ using System.Windows;
 namespace MavcNg.App;
 
 /// <summary>
-/// Whether a navigation item is the one being shown. The shared navigation style draws the green
-/// selection border while it is true. Used by the settings sections and the presets list alike.
+/// Whether a navigation item is the one being shown. The shared navigation style fills it with the
+/// lighter grey while it is true. Used by the settings sections and the presets list alike.
 /// </summary>
 public static class NavState
 {
