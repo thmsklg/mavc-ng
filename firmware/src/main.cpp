@@ -1,19 +1,24 @@
 /**
  * MAVC-NG knob box firmware (ESP32).
  *
- * Reads up to five potentiometers on ADC1 pins (safe with Wi-Fi enabled) and
+ * Reads the potentiometers and
  * streams changed values over USB serial as "<letter>,<value>#" frames.
  * See include/protocol.h for the wire format.
  */
 #include <Arduino.h>
 #include <Preferences.h>
+#include <driver/gpio.h>
 #include "knob_filter.h"
 #include "pin_config.h"
 #include "protocol.h"
 #include "scan_window.h"
 #include "temporal_lock.h"
 
-// Which pin each knob is on. Chosen in the app, kept in flash, and the defaults until then (see pin_config.h).
+// How this box is wired and which pins its knobs can use. Found out at the start (see pin_config.h).
+pins::Wiring box = pins::STANDARD;
+pins::Pins usablePins;
+
+// Which pin each knob is on. Chosen in the app, kept in flash, and the wiring's own until then.
 int knobPins[pins::MAX_KNOBS];
 int knobCount = 0;
 Preferences prefs;
@@ -42,10 +47,10 @@ void loadPins() {
     char text[80] = "";
     prefs.getString("pins", text, sizeof(text));
     prefs.end();
-    knobCount = pins::parse(text, knobPins, pins::MAX_KNOBS);
+    knobCount = pins::parse(text, knobPins, pins::MAX_KNOBS, usablePins);
     if (knobCount == 0) {
-        knobCount = pins::DEFAULT_COUNT;
-        for (int i = 0; i < knobCount; i++) knobPins[i] = pins::DEFAULT_PINS[i];
+        knobCount = box.knobs.count;
+        for (int i = 0; i < knobCount; i++) knobPins[i] = box.knobs.pin[i];
     }
 }
 
@@ -57,11 +62,11 @@ uint32_t lastScanMs = 0;
 
 /// Sends the live reading of every allowed pin ("R,36:54,39:0,...#").
 void sendReadings() {
-    int percent[pins::ALLOWED_COUNT];
-    for (int i = 0; i < pins::ALLOWED_COUNT; i++)
-        percent[i] = analogRead(pins::ALLOWED_PINS[i]) * 100 / 4095;
+    int percent[pins::MAX_KNOBS];
+    for (int i = 0; i < usablePins.count; i++)
+        percent[i] = analogRead(usablePins.pin[i]) * 100 / 4095;
     char frame[160];
-    if (pins::formatReadings(frame, sizeof(frame), percent) > 0) Serial.print(frame);
+    if (pins::formatReadings(frame, sizeof(frame), usablePins, percent) > 0) Serial.print(frame);
 }
 
 /// Sends the pin map ("W,36,39,34,35,32#").
@@ -74,7 +79,7 @@ void sendPins() {
 /// A list that is not valid changes nothing; the answer then shows the map still in use.
 void setPins(const char* list) {
     int next[pins::MAX_KNOBS];
-    int count = pins::parse(list, next, pins::MAX_KNOBS);
+    int count = pins::parse(list, next, pins::MAX_KNOBS, usablePins);
     if (count > 0) {
         for (int i = 0; i < count; i++) knobPins[i] = next[i];
         knobCount = count;
@@ -86,7 +91,31 @@ void setPins(const char* list) {
     sendPins();
 }
 
+/// True when something holds the pin low against the weak pull-up inside the ESP32.
+bool pulledLow(int pin) {
+    pinMode(pin, INPUT_PULLUP);
+    delay(2);   // a pin with nothing on it needs a moment to rise
+    bool low = digitalRead(pin) == LOW;
+    pinMode(pin, INPUT);
+    return low;
+}
+
+/// Switches on the pins that power the knobs, on a box that is wired that way.
+/// At the weakest drive strength: a 10 k potentiometer needs only 0.3 mA, and a wrongly soldered one then does less harm.
+void powerKnobs() {
+    for (int i = 0; i < box.power.count; i++) {
+        int pin = box.power.pin[i];
+        pinMode(pin, OUTPUT);
+        gpio_set_drive_capability(static_cast<gpio_num_t>(pin), GPIO_DRIVE_CAP_0);
+        digitalWrite(pin, HIGH);
+    }
+    if (box.power.count > 0) delay(10);   // the filters should not start with a knob that has no power yet
+}
+
 void setup() {
+    box = pins::detect(pulledLow);
+    usablePins = pins::usable(box);
+    powerKnobs();
     Serial.begin(SERIAL_BAUD);
     analogReadResolution(12);
     resetKnobs();

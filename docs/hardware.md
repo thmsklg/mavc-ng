@@ -2,7 +2,7 @@
 
 ## Bill of materials (defaults)
 
-- ESP32 development board, _upesy_wroom_ (ESP32-WROOM-32)
+- ESP32 development board: _upesy_wroom_ (ESP32-WROOM-32), or another board with the classic ESP32
 - 5 × linear potentiometer, 10 kΩ
 - USB cable
 
@@ -49,5 +49,24 @@ The ESP32 has two analogue converters, and a few facts about them explain most o
 - Outer pin 1 → 3.3 V
 - Outer pin 2 → GND
 - Wiper → the GPIO from the table above
+
+## ESP32 D1 mini, knobs powered by GPIO pins
+
+One four-knob box uses an ESP32 D1 mini and does not take the potentiometers' supply from the 3.3 V pin: each one gets it
+from a GPIO pin of its own. The normal firmware supports it. At the start it recognises the wiring and switches those pins on.
+
+Seen from the front, with the USB socket at the top:
+
+| Knob             | Wiper (read)  | Supply (switched on) |
+| ---------------- | ------------- | -------------------- |
+| 1 (top left)     | GPIO 34       | GPIO 14 (TMS)        |
+| 2 (top right)    | GPIO 35       | GPIO 32              |
+| 3 (bottom left)  | GPIO 39 (SVN) | GPIO 33              |
+| 4 (bottom right) | GPIO 36 (SVP) | GPIO 18              |
+
+- Use exactly four knobs in the app. The supply pins are not offered for a knob.
+- Two knobs may turn the wrong way round. Switch on **Reverse** for them under Settings > Hardware.
+- All four knobs dead? The box was not recognised. It needs all four potentiometers connected, of about 10 kΩ each. Unplug
+  it and plug it in again.
 
 The wire format, including how the app sets the pins and reads the live pin positions, is in [protocol.md](protocol.md).
