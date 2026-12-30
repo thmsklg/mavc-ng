@@ -78,6 +78,22 @@ void test_frame_encoding() {
 
     protocol::encodeFrame(buf, 2, 9);
     TEST_ASSERT_EQUAL_STRING("C,9#", buf);
+
+    protocol::encodeFrame(buf, 3, 4095);
+    TEST_ASSERT_EQUAL_STRING("D,4095#", buf);
+
+    protocol::encodeFrame(buf, 15, 1005);
+    TEST_ASSERT_EQUAL_STRING("P,1005#", buf);
+}
+
+void test_raw_output_is_the_reading_behind_the_percentage() {
+    KnobFilter f(1.0f, 8);
+    f.update(2048);
+    f.update(2052);  // inside the hysteresis band: unchanged
+    TEST_ASSERT_EQUAL(2048, f.rawOutput());
+    f.update(2060);
+    TEST_ASSERT_EQUAL(2060, f.rawOutput());
+    TEST_ASSERT_EQUAL(KnobFilter::map(2060), f.output());
 }
 
 int main(int, char**) {
@@ -90,5 +106,6 @@ int main(int, char**) {
     RUN_TEST(test_smoothing_moves_gradually);
     RUN_TEST(test_resting_knob_does_not_flicker);
     RUN_TEST(test_frame_encoding);
+    RUN_TEST(test_raw_output_is_the_reading_behind_the_percentage);
     return UNITY_END();
 }

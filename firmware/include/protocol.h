@@ -6,11 +6,10 @@
  *
  * Frames are ASCII and '#'-terminated:   <letter>,<value>#
  *   letter : 'A' + knob index  (A = knob 0, B = knob 1, ...)
- *   value  : 0..100            (decimal, no padding)
- * Example stream:  A,57#B,0#C,100#
+ *   value  : 0..4095           (the filtered 12-bit ADC reading, decimal, no padding)
+ * Example stream:  A,2314#B,0#C,4095#
  *
- * The format is identical to the original MAVC firmware so that the old and new
- * tools can talk to the same hardware while the migration is in progress.
+ * The frames look like those of the original MAVC firmware, which sends 0..100 instead (as did versions 1 to 3 here).
  */
 namespace protocol {
 
@@ -22,8 +21,10 @@ constexpr int MAX_KNOBS = 16;  // 'A'..'P'
 /// Identity query sent by the app ("?#") and the reply the firmware sends back.
 /// "V" is not a knob letter, so older tools ignore the reply.
 constexpr char QUERY_IDENTITY = '?';
-constexpr const char* IDENTITY_REPLY = "V,3#";
-constexpr int PROTOCOL_VERSION = 3;
+constexpr const char* IDENTITY_REPLY = "V,4#";
+constexpr int PROTOCOL_VERSION = 4;
+
+/// Version 4 sends the raw ADC reading in knob frames instead of percent. The app tells the two apart by this version.
 
 /// Version 2 adds the pin map: the reply to "?#" is followed by "W,36,39,34,35,32#", and the app can send the same
 /// kind of frame to set the pins (see pin_config.h). "W" is not a knob letter, so older tools ignore it.
@@ -41,9 +42,9 @@ inline int encodeFrame(char* buf, int knobIndex, int value) {
     int n = 0;
     buf[n++] = static_cast<char>(FIRST_KNOB + knobIndex);
     buf[n++] = SEPARATOR;
-    if (value >= 100) { buf[n++] = '1'; buf[n++] = '0'; buf[n++] = '0'; }
-    else if (value >= 10) { buf[n++] = static_cast<char>('0' + value / 10); buf[n++] = static_cast<char>('0' + value % 10); }
-    else { buf[n++] = static_cast<char>('0' + value); }
+    int divisor = 1;
+    while (value / divisor >= 10) divisor *= 10;
+    for (; divisor > 0; divisor /= 10) buf[n++] = static_cast<char>('0' + value / divisor % 10);
     buf[n++] = FRAME_END;
     buf[n] = '\0';
     return n;
