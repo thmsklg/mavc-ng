@@ -286,7 +286,8 @@ public partial class MainWindow : Window
         if (ActualHeight <= 0 || Content is not FrameworkElement content) return;
         Sidebar.Measure(new System.Windows.Size(SidebarColumn.ActualWidth, double.PositiveInfinity));
         double chromeH = ActualHeight - content.ActualHeight;
-        MinHeight = Math.Max(300, (Sidebar.DesiredSize.Height + 12) * (_viewModel.UiScale / 100.0) + chromeH);
+        // Rows: also room for the presets, the tools and a card or two when the window is narrow.
+        MinHeight = Math.Max(_viewModel.RowsLayout ? 420 : 300, (Sidebar.DesiredSize.Height + 12) * (_viewModel.UiScale / 100.0) + chromeH);
     }
 
     private const double WindowFrame = 20;
@@ -474,7 +475,10 @@ public partial class MainWindow : Window
         if (e.PropertyName == nameof(MainViewModel.UiScale))
             ApplyScale();
         if (e.PropertyName is nameof(MainViewModel.UiScale) or nameof(MainViewModel.RowsLayout))
+        {
             ApplyMinWidth();
+            ApplyMinHeight();
+        }
         // Save and Discard appear and disappear in the sidebar.
         if (e.PropertyName is nameof(MainViewModel.Dirty) or nameof(MainViewModel.UiScale))
             Dispatcher.BeginInvoke(ApplyMinHeight, System.Windows.Threading.DispatcherPriority.Loaded);
