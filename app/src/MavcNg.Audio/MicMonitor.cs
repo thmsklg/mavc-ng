@@ -193,11 +193,12 @@ public sealed class MicMonitor : IDisposable
             c.Buffer = new BufferedWaveProvider(format, TimeSpan.FromMilliseconds(400)) { DiscardOnBufferOverflow = true };
             c.Capture.DataAvailable += (data, _, _, _) => OnData(c, data);
             // Not handled on the capture thread itself: closing a microphone waits for that thread while holding the lock.
-            c.Capture.RecordingStopped += (_, _) => { if (!c.Closing) ThreadPool.QueueUserWorkItem(_ => Expire(c, $"{c.Info.Name} went away.")); };
+            WasapiRecorder capture = c.Capture;
+            capture.RecordingStopped += (_, _) => { if (!c.Closing) ThreadPool.QueueUserWorkItem(_ => Expire(c, $"{c.Info.Name} went away.", capture)); };
             c.Capture.StartRecording();
             return null;
         }
-        catch (Exception ex) when (ex is COMException or InvalidOperationException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (ex is COMException or InvalidOperationException or ArgumentException or NotSupportedException or UnauthorizedAccessException)
         {
             Close(c);
             return $"Could not open {c.Info.Name}.";
@@ -219,7 +220,7 @@ public sealed class MicMonitor : IDisposable
             c.Output.Play();
             return null;
         }
-        catch (Exception ex) when (ex is COMException or InvalidOperationException or ArgumentException or NotSupportedException)
+        catch (Exception ex) when (ex is COMException or InvalidOperationException or ArgumentException or NotSupportedException or UnauthorizedAccessException)
         {
             c.Output?.Dispose();
             c.Output = null;
@@ -262,16 +263,21 @@ public sealed class MicMonitor : IDisposable
         c.Closing = false;
     }
 
-    /// <summary>A microphone ended listening by itself (time up, or the device went away).</summary>
-    private void Expire(Channel c, string why)
+    /// <summary>
+    /// A microphone ended listening by itself: the time is up, or it went away (<paramref name="gone"/> is then what was
+    /// reading it). One that went away is closed, so the next click opens it again instead of playing silence.
+    /// </summary>
+    private void Expire(Channel c, string why, WasapiRecorder? gone = null)
     {
         bool wasListening;
         lock (_gate)
         {
             if (c.Closing || (!c.Listening && !c.Watching)) return;
+            if (gone is not null && !ReferenceEquals(gone, c.Capture)) return;   // opened again meanwhile
             wasListening = c.Listening;
             StopListening(c);
-            if (!c.Watching) { Close(c); _channels.Remove(c.Info.Id); }
+            if (gone is not null) Close(c);
+            Trim(c);
         }
         if (wasListening) StoppedByItself?.Invoke(why);
     }

@@ -237,7 +237,7 @@ public partial class MainWindow : Window
                 () => { _viewModel.ToggleMicListening(id); Dropdown.Rebuild(); }, KeepOpen: true)
             {
                 Detail = () => $"{_viewModel.MicLevel(id)}%",
-                Hot = () => _viewModel.MicLevel(id) >= 8,
+                Hot = () => _viewModel.MicLevel(id) >= MavcNg.Audio.LevelMeter.HeardPercent,
             };
         }
     }
