@@ -133,7 +133,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private ReleaseInfo? _release;
     private bool _updateAvailable;
     private bool _updateBusy;
-    private string _updateStatus = "";
+    private string _updateStatus = "Not checked yet.";
 
     /// <summary>Look for a newer release when MAVC-NG starts (a setting; nothing is installed without a click).</summary>
     public bool CheckForUpdates { get => _checkUpdates; set { if (value == _checkUpdates) return; _checkUpdates = value; Changed(nameof(CheckForUpdates)); MarkDirty(); } }
@@ -141,7 +141,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>What the last check found, or what the download is doing.</summary>
     public string UpdateStatus { get => _updateStatus; private set => SetField(ref _updateStatus, value, nameof(UpdateStatus)); }
 
-    /// <summary>True when GitHub has a newer release. Shows the dot on the Settings button and the install buttons.</summary>
+    /// <summary>True when GitHub has a newer release. Shows the dot on the Settings button and the update button.</summary>
     public bool UpdateAvailable { get => _updateAvailable; private set => SetField(ref _updateAvailable, value, nameof(UpdateAvailable)); }
 
     public bool UpdateBusy { get => _updateBusy; private set => SetField(ref _updateBusy, value, nameof(UpdateBusy), nameof(UpdateIdle)); }
@@ -153,7 +153,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private static Version RunningVersion => typeof(MainViewModel).Assembly.GetName().Version ?? new Version(0, 0);
 
-    /// <summary>Asks GitHub for the latest release. A quiet check (at start) says nothing unless there is an update.</summary>
+    /// <summary>Asks GitHub for the latest release. A quiet check (at start) says nothing when it fails.</summary>
     public async Task CheckForUpdatesAsync(bool quiet)
     {
         if (UpdateBusy) return;
@@ -172,7 +172,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             _release = result.Release;
             UpdateAvailable = result.Available;
             Changed(nameof(ReleasePage));
-            if (!quiet || result.Available) UpdateStatus = result.Message;
+            // A quiet check that failed says nothing: being offline at the start is not worth a message.
+            if (!quiet || result.Release is not null)
+                UpdateStatus = result.Release is null || result.Available ? result.Message : $"{result.Message} Checked at {DateTime.Now:t}.";
         }
         finally
         {
@@ -456,7 +458,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    /// <summary>The app version, for the About section.</summary>
+    /// <summary>The app version, for the Updates section.</summary>
     public string VersionText => $"Version {typeof(MainViewModel).Assembly.GetName().Version?.ToString(3)}";
 
     /// <summary>
