@@ -8,13 +8,21 @@ namespace MavcNg.Tests.App;
 public class StyleChoiceTests
 {
     [Fact]
-    public void OldAndUnknownStylesAreSoft()
+    public void OldAndUnknownStylesAreTheDefault()
     {
         AppConfig old = AppConfig.FromJson("""{ "accent": "violet", "styleParts": null }""");
         StyleChoice choice = StyleChoice.Read(old.Style, old.StyleParts);
-        Assert.Equal("soft", choice.Style.Name);
+        Assert.Equal(ThemeStyles.Styles[0].Name, choice.Style.Name);
         Assert.Empty(choice.Changes);
-        Assert.Equal("soft", StyleChoice.Read("no such style", null).Style.Name);
+        Assert.Equal(ThemeStyles.Styles[0].Name, StyleChoice.Read("no such style", null).Style.Name);
+    }
+
+    [Fact]
+    public void OnlyAStyleOtherThanTheDefaultIsSaved()
+    {
+        Assert.Equal("", StyleChoice.Read("", null).SavedName);
+        Assert.Equal("", StyleChoice.Read(ThemeStyles.Styles[0].Name, null).SavedName);
+        Assert.Equal("soft", StyleChoice.Read("soft", null).SavedName);
     }
 
     [Fact]

@@ -279,8 +279,8 @@ public sealed class AppConfig
     /// <summary>The colour (#RRGGBB) used when the accent is "custom". Older files do not have it.</summary>
     public string AccentCustom { get; set; } = "#E8590C";
 
-    /// <summary>Name of the style: how the parts look, apart from the colours. Older files do not have it.</summary>
-    public string Style { get; set; } = "soft";
+    /// <summary>Name of the style: how the parts look, apart from the colours. Empty: the default. Older files do not have it.</summary>
+    public string Style { get; set; } = "";
 
     /// <summary>The parts of the style the user changed, such as "corners": "round". Empty: the style as it is.</summary>
     public Dictionary<string, string> StyleParts { get; set; } = new();

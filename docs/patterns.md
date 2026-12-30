@@ -33,14 +33,17 @@ could be tested.
 ### Spacing and shape
 
 - Base unit: 4 px. Common gaps are 6, 8 and 12 px.
-- The sidebar lies on top of the window (`SidePanel`): it has the round corners, on the side facing the content. The content is
-  flat and square, and gets narrower when the sidebar opens. No line between them, and never round corners on the content.
+- The sidebar (`SidePanel`) and the content (`ContentArea`) are areas, and the style draws them. In Panels, the default, each is
+  its own rounded panel, 8 px apart. In Soft the sidebar lies on top, round towards the flat content. The content gets narrower
+  when the sidebar opens. No lines between areas.
+- Buttons and edges are a small step from what is behind them. `CardStyle` and the areas see to that; a block of our own gets
+  `kit:ThemeStyles.Area="card"`, or `"side"` for one in `BrushSurface`.
 - Where the keyboard is: one thin grey ring on everything (`FocusRing`), set by the shared styles, never per control. It marks the
   thing Enter or Space acts on, so a container (`ItemsControl`, `ContentControl`) gets `Focusable="False"`.
 - The focus ring sits 4 px outside a button. A scroll area cuts it off, so leave a 4 px margin inside.
 - Cards and panels: `CardStyle`, with corner radius `RadiusCard` and a 1 px border.
 - Buttons, text boxes, bubbles: `ControlHeight` high, corner radius `RadiusControl`. Menus use `RadiusPopup`.
-- The user picks the style in the settings (`ThemeStyles`: Soft, Classic, Panels, ...). It sets corners, heights, edges and the lines
+- The user picks the style in the settings (`ThemeStyles`: Panels, Soft, Classic, ...). It sets corners, heights, edges and the lines
   between the areas, so use these resources, always as `{DynamicResource ...}`, and never a number.
   The areas are marked with `SidePanel` and `ContentArea`, and the style draws them.
 - Sidebar icons: each sits centred in a square as high as a control, 8 px apart. Every icon uses the same square, so they line up.
@@ -186,6 +189,8 @@ Settings changes are not written at once. The view model compares its state to t
 
 - Every setter that changes something the user can save calls `MarkDirty()`. Save and discard appear in the sidebar
   while `Dirty` is true. Ctrl+S saves, Ctrl+Z / Ctrl+Y undo and redo.
+- A tooltip says only what cannot be read already. A sidebar button builds its own from its name (`Tag`) and
+  `NavState.Shortcut`: both while only the icon shows, just the shortcut when the name stands beside it.
 - `WriteToConfig()` copies the whole UI state into the config object; `Revert()` loads it back. A new setting needs
   a line in both, plus a `Changed(...)` in `Revert` so the UI refreshes.
 - Live values (knob positions, the running-app status) never mark the state dirty. Only knob settings such as

@@ -15,7 +15,8 @@
      Brushes and sizes below are defaults; ThemePalettes.Apply and ThemeStyles.Apply replace them at runtime, so always use DynamicResource. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib"
+                    xmlns:kit="clr-namespace:HouseStyle.Themes">
     <SolidColorBrush x:Key="BrushBackground" Color="#1A1A1A" />
     <SolidColorBrush x:Key="BrushSurface" Color="#212121" />
     <SolidColorBrush x:Key="BrushRaised" Color="#282828" />
@@ -468,6 +469,7 @@
     </Style>
 
     <Style x:Key="CardStyle" TargetType="Border">
+        <Setter Property="kit:ThemeStyles.Area" Value="card" />
         <Setter Property="Background" Value="{DynamicResource BrushRaised}" />
         <Setter Property="CornerRadius" Value="{DynamicResource RadiusCard}" />
         <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
@@ -475,9 +477,10 @@
 
     <!-- A sidebar: it lies on top of the window (BrushBackground) and has the round corners, on the side facing the content.
          The content is flat and square beside it, and gets narrower when the sidebar opens. No line between them.
-         That is the Soft style; others draw lines or separate panels. So mark every area of the window with its style, and
+         That is the Soft style; Panels, the default, makes every area its own rounded panel, and others draw lines. So mark every area of the window with its style, and
          give the element round all of them Margin="{DynamicResource WindowInset}". -->
     <Style x:Key="SidePanel" TargetType="Border">
+        <Setter Property="kit:ThemeStyles.Area" Value="side" />
         <Setter Property="Background" Value="{DynamicResource BrushSurface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BrushLine}" />
         <Setter Property="BorderThickness" Value="{DynamicResource SideBorder}" />
@@ -489,6 +492,7 @@
         <Setter Property="CornerRadius" Value="{DynamicResource RadiusSideRight}" />
     </Style>
     <Style x:Key="ContentArea" TargetType="Border">
+        <Setter Property="kit:ThemeStyles.Area" Value="content" />
         <Setter Property="Background" Value="{DynamicResource BrushArea}" />
         <Setter Property="CornerRadius" Value="{DynamicResource RadiusArea}" />
         <Setter Property="Margin" Value="{DynamicResource AreaMargin}" />
@@ -498,6 +502,7 @@
         <Setter Property="BorderThickness" Value="{DynamicResource TopBorder}" />
     </Style>
     <Style x:Key="StatusArea" TargetType="Border" BasedOn="{StaticResource TopArea}">
+        <Setter Property="kit:ThemeStyles.Area" Value="status" />
         <Setter Property="Background" Value="{DynamicResource BrushStatus}" />
         <Setter Property="BorderThickness" Value="{DynamicResource StatusBorder}" />
     </Style>

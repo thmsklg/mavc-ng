@@ -107,6 +107,7 @@ public static class Dropdown
             Margin = new Thickness(0, 4, 0, 0),
             Child = root,
         };
+        HouseStyle.Themes.ThemeStyles.SetArea(_open.Child, "side");
         // A popup inherits the font of the element it opens from; an icon button would turn every row into boxes.
         System.Windows.Documents.TextElement.SetFontFamily(_open.Child, (System.Windows.Media.FontFamily)System.Windows.Application.Current.Resources["FontText"]);
         FillRows();

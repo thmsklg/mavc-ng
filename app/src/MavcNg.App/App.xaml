@@ -5,8 +5,8 @@
              ThemeMode="Dark">
     <Application.Resources>
         <ResourceDictionary>
-            <!-- The shared house style (repo house-style): brushes, sizes, buttons, switch, text box and text styles.
-                 The folder Kit holds copies: change them in house-style, then copy them again. Only MAVC-NG's own styles
+            <!-- The shared house style (repo app-kit): brushes, sizes, buttons, switch, text box and text styles.
+                 The folder Kit holds copies: change them in app-kit, then copy them again. Only MAVC-NG's own styles
                  follow here, built from the same tokens. Brushes are replaced at runtime, so use DynamicResource. -->
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Kit/Theme.xaml" />

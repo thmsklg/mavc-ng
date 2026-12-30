@@ -7,7 +7,7 @@ namespace HouseStyle.Themes;
 /// <summary>
 /// Colours for the window: a base (dark or light) plus an accent preset. The same values as web/tokens.css and
 /// web/components.js (ACCENTS); keep them in sync. Brushes are replaced at runtime, so use DynamicResource.
-/// Partial, so an app adds its own members in a file of its own and keeps this one identical to house-style.
+/// Partial, so an app adds its own members in a file of its own and keeps this one identical to app-kit.
 /// </summary>
 public static partial class ThemePalettes
 {
@@ -195,9 +195,6 @@ public static partial class ThemePalettes
         res["BrushControl"] = Brush(b.Control);
         res["BrushControlHover"] = Brush(b.ControlHover);
         res["BrushLine"] = Brush(b.Line);
-        res["BrushButton"] = Brush(Mix(b.Text, b.Raised, 0.09));        // button fill; fields use BrushControl
-        res["BrushButtonHover"] = Brush(Mix(b.Text, b.Raised, 0.14));
-        res["BrushEdge"] = Brush(Mix(b.Text, b.Raised, 0.13));   // 1px edge of buttons and fields, close to the fill
         res["BrushActive"] = Brush(Mix(b.Text, b.Surface, 0.20));        // what is on or chosen: a lighter grey, never the accent
         res["BrushActiveHover"] = Brush(Mix(b.Text, b.Surface, 0.25));
         res["BrushText"] = Brush(b.Text);

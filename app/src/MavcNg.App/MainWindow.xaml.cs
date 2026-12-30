@@ -539,15 +539,15 @@ public partial class MainWindow : Window
     /// </summary>
     private void PlayPlug(bool connected)
     {
-        const double Out = -18;   // the plug's place above the socket, outside the clipped icon
+        const double Out = -22;   // the plug's place above the socket, outside the clipped icon
         if (DateTime.UtcNow - _startedAt < TimeSpan.FromSeconds(3))
         {
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, null);
-            PlugSeam.BeginAnimation(UIElement.OpacityProperty, null);
+            PlugLight.BeginAnimation(UIElement.OpacityProperty, null);
             PlugMove.Y = connected ? 0 : Out;
             PlugGroup.Opacity = connected ? 1 : 0;
-            PlugSeam.Opacity = connected ? 1 : 0;
+            PlugLight.Opacity = connected ? 1 : 0;
             return;
         }
 
@@ -561,15 +561,15 @@ public partial class MainWindow : Window
 
         if (connected)
         {
-            // Plugging in: the plug appears at the top, speeds up into the socket, and stops flush. Then the seam lights.
+            // Plugging in: the plug appears at the top, speeds up into the socket, and stops flush. Then the socket lights up.
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 120));
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(Out, 0, 420, 0, System.Windows.Media.Animation.EasingMode.EaseIn));
-            PlugSeam.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 200, 420));
+            PlugLight.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 200, 420));
         }
         else
         {
-            // Unplugging: the seam goes dark, then the plug pulls out upward and fades.
-            PlugSeam.BeginAnimation(UIElement.OpacityProperty, Anim(1, 0, 100));
+            // Unplugging: the light goes out, then the plug pulls out upward and fades.
+            PlugLight.BeginAnimation(UIElement.OpacityProperty, Anim(1, 0, 100));
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(0, Out, 380, 80, System.Windows.Media.Animation.EasingMode.EaseOut));
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, Anim(1, 0, 160, 300));
         }
@@ -795,8 +795,6 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Opens the settings. Pressing it again does nothing: Home, right above, is the way back.</summary>
-    private void Settings_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = true;
-
     private void ConnectionFix_Click(object sender, RoutedEventArgs e)
     {
         _viewModel.SettingsOpen = true;

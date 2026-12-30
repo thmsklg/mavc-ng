@@ -37,13 +37,14 @@ public static class ThemeStyles
         new("fields", "Text fields", new Option[] { new("edge", "Thin edge"), new("sunk", "Sunk in"), new("line", "Underline") }),
     };
 
+    /// <summary>The first one is the default in every app.</summary>
     public static IReadOnlyList<Style> Styles { get; } = new Style[]
     {
+        new("panels", "Panels", "Every area is its own rounded panel, and fields are sunk in.",
+            new Dictionary<string, string> { ["window"] = "panels", ["fields"] = "sunk", ["buttons"] = "flat" }),
         new("soft", "Soft", "Soft edges, no lines, the sidebar on top.", new Dictionary<string, string>()),
         new("classic", "Classic", "Thin lines between the areas, sharper corners.",
             new Dictionary<string, string> { ["window"] = "lines", ["corners"] = "sharp" }),
-        new("panels", "Panels", "Every area is its own rounded panel, and fields are sunk in.",
-            new Dictionary<string, string> { ["window"] = "panels", ["fields"] = "sunk", ["buttons"] = "flat" }),
         new("flat", "Flat", "No edges at all, only fills.",
             new Dictionary<string, string> { ["buttons"] = "flat", ["fields"] = "sunk" }),
         new("compact", "Compact", "Smaller controls and less space, for windows full of things.",
@@ -125,9 +126,6 @@ public static class ThemeStyles
         switch (_current["buttons"])
         {
             case "outline":
-                res["BrushButton"] = Brushes.Transparent;
-                res["BrushButtonHover"] = Over(b.Text, b.Raised, 0.08);
-                res["BrushButtonEdge"] = Over(b.Text, b.Raised, 0.28);
                 res["BrushMain"] = res["BrushDangerTint"] = Brushes.Transparent;
                 res["BrushMainHover"] = Over(accent, b.Surface, 0.12);
                 res["BrushMainEdge"] = Over(accent, b.Surface, 0.55);
@@ -135,16 +133,13 @@ public static class ThemeStyles
                 res["BrushDangerLine"] = Over(b.Danger, b.Surface, 0.55);
                 break;
             case "flat":
-                res["BrushButton"] = Over(b.Text, b.Raised, 0.12);
-                res["BrushButtonHover"] = Over(b.Text, b.Raised, 0.17);
-                res["BrushButtonEdge"] = res["BrushMainEdge"] = res["BrushDangerLine"] = Brushes.Transparent;
+                res["BrushMainEdge"] = res["BrushDangerLine"] = Brushes.Transparent;
                 res["BrushMain"] = Over(accent, b.Surface, 0.27);
                 res["BrushMainHover"] = Over(accent, b.Surface, 0.33);
                 res["BrushDangerTint"] = Over(b.Danger, b.Surface, 0.24);
                 res["BrushDangerTintHover"] = Over(b.Danger, b.Surface, 0.30);
                 break;
             default:
-                res["BrushButtonEdge"] = res["BrushEdge"];
                 res["BrushMain"] = res["BrushTint"];
                 res["BrushMainHover"] = res["BrushTintHover"];
                 res["BrushMainEdge"] = res["BrushAccentLine"];
@@ -168,6 +163,7 @@ public static class ThemeStyles
             res["BrushActiveHover"] = Over(accent, b.Surface, 0.32);
         }
 
+        PaintButtons(res, b, b.Raised);
         (res["BrushField"], res["BrushFieldEdge"]) = _current["fields"] switch
         {
             "sunk" => (res["BrushBackground"], Brushes.Transparent),
@@ -180,5 +176,63 @@ public static class ThemeStyles
         string window = _current["window"];
         res["BrushArea"] = window == "panels" ? res["BrushSurface"] : Brushes.Transparent;
         res["BrushStatus"] = window == "top" ? Brushes.Transparent : res["BrushSurface"];
+
+        _base = b;
+        for (int i = Areas.Count - 1; i >= 0; i--)
+        {
+            if (Areas[i].TryGetTarget(out FrameworkElement? area)) PaintArea(area);
+            else Areas.RemoveAt(i);
+        }
+    }
+
+    /// <summary>Buttons and edges are a small step from what is behind them: the page, a panel or a card.</summary>
+    private static void PaintButtons(ResourceDictionary res, ThemePalettes.Base b, string under)
+    {
+        SolidColorBrush Over(double amount) => ThemePalettes.Brush(ThemePalettes.Mix(b.Text, under, amount));
+
+        res["BrushEdge"] = Over(0.13);
+        (res["BrushButton"], res["BrushButtonHover"], res["BrushButtonEdge"]) = _current["buttons"] switch
+        {
+            "outline" => (Brushes.Transparent, Over(0.08), Over(0.28)),
+            "flat" => (Over(0.09), Over(0.14), Brushes.Transparent),
+            _ => (Over(0.09), Over(0.14), res["BrushEdge"]),
+        };
+        if (_current["fields"] == "edge") res["BrushFieldEdge"] = res["BrushEdge"];
+        else res.Remove("BrushFieldEdge");   // an area then uses the app's, which Paint sets
+    }
+
+    private static readonly List<WeakReference<FrameworkElement>> Areas = new();
+    private static ThemePalettes.Base? _base;
+
+    /// <summary>
+    /// What an element is, so that the buttons on it get their grey from its colour: "content", "status", "side" or "card".
+    /// The Border styles in Theme.xaml set it. It gives the element its own BrushButton, BrushButtonHover, BrushButtonEdge
+    /// and BrushEdge, so everything inside that uses those as DynamicResource follows.
+    /// </summary>
+    public static readonly DependencyProperty AreaProperty = DependencyProperty.RegisterAttached(
+        "Area", typeof(string), typeof(ThemeStyles), new PropertyMetadata(null, OnAreaChanged));
+
+    public static string? GetArea(DependencyObject element) => (string?)element.GetValue(AreaProperty);
+
+    public static void SetArea(DependencyObject element, string? value) => element.SetValue(AreaProperty, value);
+
+    private static void OnAreaChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not FrameworkElement area) return;
+        if (e.OldValue is null) Areas.Add(new WeakReference<FrameworkElement>(area));
+        PaintArea(area);
+    }
+
+    private static void PaintArea(FrameworkElement area)
+    {
+        if (_base is not { } b || GetArea(area) is not { } kind) return;
+        string window = _current["window"];
+        PaintButtons(area.Resources, b, kind switch
+        {
+            "content" => window == "panels" ? b.Surface : b.Background,
+            "status" => window == "top" ? b.Background : b.Surface,
+            "side" => b.Surface,
+            _ => b.Raised,
+        });
     }
 }

@@ -230,6 +230,14 @@ public class ViewModelTests
     }
 
     [Theory]
+    [InlineData("Settings", "Ctrl+.", false, "Settings (Ctrl+.)")]
+    [InlineData("Settings", "Ctrl+.", true, "Ctrl+.")]
+    [InlineData("Home", null, false, "Home")]
+    [InlineData("Home", null, true, null)]
+    public void ASidebarTooltipSaysOnlyWhatCannotBeReadAlready(string name, string? shortcut, bool expanded, string? expected) =>
+        Assert.Equal(expected, SideTip.Instance.Convert(new object[] { name, shortcut!, expanded }, typeof(object), null!, CultureInfo.InvariantCulture));
+
+    [Theory]
     [InlineData(1000, 3, 1000 - 48)]                     // fits: fill the visible width, minus room for the "+"
     [InlineData(500, 7, 7 * 160)]                        // does not fit: 160 px per card, the row scrolls
     public void ColumnsFillOrKeepTheirMinimum(double visible, int cards, double expected)

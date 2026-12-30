@@ -661,6 +661,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         Dirty = false;
         _savedJson = StateJson();
         _lastState = _savedJson;
+        OpenSettingsCommand = new RelayCommand(() => SettingsOpen = true);
         ToggleSidebarCommand = new RelayCommand(() => SidebarExpanded = !SidebarExpanded);
         UndoCommand = new RelayCommand(Undo, () => _undo.Count > 0);
         RedoCommand = new RelayCommand(Redo, () => _redo.Count > 0);
@@ -775,6 +776,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>Opens the sidebar to show the names, or closes it to icons only.</summary>
     public ICommand ToggleSidebarCommand { get; }
+
+    public ICommand OpenSettingsCommand { get; }
 
     public ICommand RedoCommand { get; }
 
@@ -2016,7 +2019,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.Accent = _accent.Name;
         _config.AccentCustom = _customHex;
         _config.FontFamily = _font;
-        _config.Style = _style.Style.Name;
+        _config.Style = _style.SavedName;
         _config.StyleParts = _style.Changes.ToDictionary();
         _config.Presets = Presets.Select(p => p.ToConfig()).ToList();
     }

@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:MavcNg.App"
         xmlns:helpers="clr-namespace:MavcNg.App.Helpers"
+        xmlns:kit="clr-namespace:HouseStyle.Themes"
         xmlns:services="clr-namespace:MavcNg.App.Services"
         Title="MAVC-NG"
         Width="960" Height="560" MinWidth="420" MinHeight="300"
@@ -13,6 +14,7 @@
         <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoCommand}" />
         <KeyBinding Key="Y" Modifiers="Control" Command="{Binding RedoCommand}" />
         <KeyBinding Key="B" Modifiers="Control" Command="{Binding ToggleSidebarCommand}" />
+        <KeyBinding Key="OemPeriod" Modifiers="Control" Command="{Binding OpenSettingsCommand}" />
     </Window.InputBindings>
 
     <Window.Resources>
@@ -104,6 +106,16 @@
 
         <!-- Sidebar button: the icon in a square as high as a control, and its name (Tag) next to it while the sidebar is expanded -->
         <Style x:Key="SideButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+            <!-- Only what cannot be read already: the name while it is hidden, and the shortcut -->
+            <Setter Property="ToolTip">
+                <Setter.Value>
+                    <MultiBinding Converter="{x:Static helpers:SideTip.Instance}">
+                        <Binding Path="Tag" RelativeSource="{RelativeSource Self}" />
+                        <Binding Path="(local:NavState.Shortcut)" RelativeSource="{RelativeSource Self}" />
+                        <Binding Path="DataContext.SidebarExpanded" RelativeSource="{RelativeSource AncestorType=Window}" />
+                    </MultiBinding>
+                </Setter.Value>
+            </Setter>
             <Setter Property="Width" Value="NaN" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
@@ -314,7 +326,7 @@
         <!-- Knob card, columns layout: one tall card per knob, side by side -->
         <DataTemplate x:Key="KnobCardColumn">
                                         <Grid Margin="6">
-                                            <Border Padding="12,10" CornerRadius="{DynamicResource RadiusCard}" Background="{DynamicResource BrushRaised}"
+                                            <Border Padding="12,10" CornerRadius="{DynamicResource RadiusCard}" Background="{DynamicResource BrushRaised}" kit:ThemeStyles.Area="card"
                                                     AllowDrop="True" DragOver="Card_DragOver" Drop="Card_Drop" PreviewDragOver="Card_PreviewDragOver" PreviewDrop="Card_PreviewDrop"
                                                     BorderThickness="1" BorderBrush="{DynamicResource BrushLine}">
                                                 <StackPanel>
@@ -350,7 +362,7 @@
              The menu holds everything else: targets, Add target and the knob's settings. -->
         <DataTemplate x:Key="KnobCardCompact">
             <Grid Margin="6,2">
-                <Border Padding="12,6" CornerRadius="{DynamicResource RadiusCard}" Background="{DynamicResource BrushRaised}" ToolTip="{Binding LongTitle}"
+                <Border Padding="12,6" CornerRadius="{DynamicResource RadiusCard}" Background="{DynamicResource BrushRaised}" kit:ThemeStyles.Area="card" ToolTip="{Binding LongTitle}"
                         AllowDrop="True" DragOver="Card_DragOver" Drop="Card_Drop" PreviewDragOver="Card_PreviewDragOver" PreviewDrop="Card_PreviewDrop"
                         BorderThickness="1" BorderBrush="{DynamicResource BrushLine}">
                     <Grid>
@@ -378,7 +390,7 @@
              where the slider ends. Second line, under the slider: what it controls, with "+" right behind it. -->
         <DataTemplate x:Key="KnobCardStacked">
             <Grid Margin="6,2">
-                <Border Padding="12,6" CornerRadius="{DynamicResource RadiusCard}" Background="{DynamicResource BrushRaised}"
+                <Border Padding="12,6" CornerRadius="{DynamicResource RadiusCard}" Background="{DynamicResource BrushRaised}" kit:ThemeStyles.Area="card"
                         AllowDrop="True" DragOver="Card_DragOver" Drop="Card_Drop" PreviewDragOver="Card_PreviewDragOver" PreviewDrop="Card_PreviewDrop"
                         BorderThickness="1" BorderBrush="{DynamicResource BrushLine}">
                     <Grid>
@@ -424,7 +436,7 @@
         <!-- Knob card, rows layout: one wide card per knob, stacked -->
         <DataTemplate x:Key="KnobCardRow">
             <Grid Margin="6">
-                <Border Padding="18,10" CornerRadius="{DynamicResource RadiusCard}" Background="{DynamicResource BrushRaised}"
+                <Border Padding="18,10" CornerRadius="{DynamicResource RadiusCard}" Background="{DynamicResource BrushRaised}" kit:ThemeStyles.Area="card"
                         AllowDrop="True" DragOver="Card_DragOver" Drop="Card_Drop" PreviewDragOver="Card_PreviewDragOver" PreviewDrop="Card_PreviewDrop"
                         BorderThickness="1" BorderBrush="{DynamicResource BrushLine}">
                     <Grid>
@@ -495,17 +507,16 @@
                 <!-- Top: the expand button, then a line that sets it apart from the pages -->
                 <StackPanel Grid.Row="0" Margin="5,4,5,0">
                     <!-- Expand or collapse the sidebar: the classic pane icon, at the very top -->
-                    <Button Command="{Binding ToggleSidebarCommand}" AutomationProperties.Name="Sidebar" Margin="0,0,0,8">
+                    <Button Command="{Binding ToggleSidebarCommand}" AutomationProperties.Name="Sidebar" local:NavState.Shortcut="Ctrl+B" Margin="0,0,0,8">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource SideButton}">
                                 <!-- The arrow points where the click takes the sidebar: right to expand, left to collapse -->
                                 <Setter Property="Content" Value="&#xE89F;" />
-                                <Setter Property="ToolTip" Value="Show the names next to the icons (Ctrl+B)" />
+                                <Setter Property="Tag" Value="Expand" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding SidebarExpanded}" Value="True">
                                         <Setter Property="Content" Value="&#xE8A0;" />
                                         <Setter Property="Tag" Value="Collapse" />
-                                        <Setter Property="ToolTip" Value="Show icons only (Ctrl+B)" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -518,13 +529,13 @@
                 <StackPanel Grid.Row="1" Margin="5,0,5,0">
                     <!-- Home: the knob cards. The sidebar marks the view being shown: home, presets, calibrate or settings. -->
                     <Button Style="{StaticResource SideButton}" x:Name="HomeButton" Content="&#xE80F;" Tag="Home" Click="Home_Click"
-                            AutomationProperties.Name="Home" ToolTip="Home: the knobs" />
+                            AutomationProperties.Name="Home" />
                     <!-- Presets: the volume presets page -->
                     <Button Style="{StaticResource SideButton}" x:Name="PresetsButton" Content="&#xE765;" Tag="Presets" Click="Presets_Click"
-                            AutomationProperties.Name="Presets" ToolTip="Presets: set knobs or targets to a volume with a hotkey" />
+                            AutomationProperties.Name="Presets" />
                     <!-- Calibrate: the range, dead zones and curve of each knob -->
                     <Button Style="{StaticResource SideButton}" x:Name="CalibrateButton" Content="&#xE9E9;" Tag="Calibrate" Click="Calibrate_Click"
-                            AutomationProperties.Name="Calibrate" ToolTip="Calibrate the knobs" />
+                            AutomationProperties.Name="Calibrate" />
                 </StackPanel>
 
                 <!-- Save and discard: only while something is unsaved; the space is always kept -->
@@ -540,16 +551,16 @@
                         </Style>
                     </StackPanel.Style>
                     <Button Style="{StaticResource SideActionPrimary}" Content="&#xE74E;" Tag="Save" Command="{Binding SaveCommand}"
-                            AutomationProperties.Name="Save" ToolTip="Save these changes" />
+                            AutomationProperties.Name="Save" local:NavState.Shortcut="Ctrl+S" />
                     <Button Style="{StaticResource SideButton}" Content="&#xE7A7;" Tag="Discard" Command="{Binding RevertCommand}"
-                            AutomationProperties.Name="Discard" ToolTip="Discard changes and go back to the saved state" />
+                            AutomationProperties.Name="Discard" />
                 </StackPanel>
 
                 <!-- Bottom: settings, then the connection -->
                 <StackPanel Grid.Row="3" Margin="5,0,5,0">
                     <Grid>
                         <Button Style="{StaticResource SideButton}" x:Name="SettingsButton" AutomationProperties.Name="Settings" Content="&#xE713;" Tag="Settings"
-                                ToolTip="Settings" Click="Settings_Click" />
+                                local:NavState.Shortcut="Ctrl+." Command="{Binding OpenSettingsCommand}" />
                         <!-- A new version is available: a dot on the Settings button, until it is installed -->
                         <Ellipse Width="8" Height="8" Fill="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0" IsHitTestVisible="False">
                             <Ellipse.Style>
@@ -565,9 +576,21 @@
                         </Ellipse>
                     </Grid>
                     <!-- Connection: hover to read it. A USB-C socket on the board, and the plug that slides into it when the
-                         board connects. Both turn white when connected, grey when not. The dot option replaces the drawing. -->
+                         board connects. The socket is red while disconnected and lights up green
+                         once the plug is in. Every edge is on a whole pixel, so it stays sharp. The dot option replaces the drawing. -->
                     <DockPanel Margin="0,0,0,4">
-                    <Border DockPanel.Dock="Left" Width="{DynamicResource ControlHeight}" Height="{DynamicResource ControlHeight}" CornerRadius="{DynamicResource RadiusControl}" HorizontalAlignment="Left" ToolTip="{Binding ConnectionText}">
+                    <Border DockPanel.Dock="Left" Width="{DynamicResource ControlHeight}" Height="{DynamicResource ControlHeight}" CornerRadius="{DynamicResource RadiusControl}" HorizontalAlignment="Left">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="ToolTip" Value="{Binding ConnectionText}" />
+                                <Style.Triggers>
+                                    <!-- The words already stand next to it -->
+                                    <DataTrigger Binding="{Binding SidebarExpanded}" Value="True">
+                                        <Setter Property="ToolTip" Value="{x:Null}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
                         <Grid>
                             <Ellipse Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Ellipse.Style>
@@ -586,10 +609,10 @@
                                 </Ellipse.Style>
                             </Ellipse>
 
-                            <Canvas x:Name="UsbIcon" Width="24" Height="24" Margin="0,0,0,6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <!-- Centred in its square like the other icons; clipped 4 px below its top, where the plug comes in from -->
+                            <Canvas x:Name="UsbIcon" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <!-- Centred in its square like the other icons; clipped at the cable's end, where the plug comes in from -->
                                 <Canvas.Clip>
-                                    <RectangleGeometry Rect="0,4,24,20" />
+                                    <RectangleGeometry Rect="0,2,24,22" />
                                 </Canvas.Clip>
                                 <Canvas.Style>
                                     <Style TargetType="Canvas">
@@ -601,11 +624,14 @@
                                     </Style>
                                 </Canvas.Style>
 
-                                <!-- The socket on the board, seen from the front: the USB-C oval with its tongue inside. Red while
-                                     disconnected. Once the plug is in, the rim dims and the plug fills the oval. -->
-                                <Rectangle Canvas.Left="3" Canvas.Top="14" Width="18" Height="7.6" RadiusX="3.8" RadiusY="3.8" StrokeThickness="1.6">
-                                    <Rectangle.Style>
-                                        <Style TargetType="Rectangle">
+                                <Canvas.Resources>
+                                    <Geometry x:Key="PlugTip">M8,13 H16 V17.5 A1.5,1.5 0 0 1 14.5,19 H9.5 A1.5,1.5 0 0 1 8,17.5 Z</Geometry>
+                                </Canvas.Resources>
+
+                                <!-- The socket on the board, seen from the front: the USB-C oval with its tongue inside -->
+                                <Canvas>
+                                    <Canvas.Resources>
+                                        <Style x:Key="SocketPart" TargetType="Rectangle">
                                             <Setter Property="Stroke" Value="{DynamicResource BrushDanger}" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding Connected}" Value="True">
@@ -613,24 +639,26 @@
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
-                                    </Rectangle.Style>
-                                </Rectangle>
-                                <Rectangle Canvas.Left="7.5" Canvas.Top="17" Width="9" Height="1.6" RadiusX="0.8" RadiusY="0.8" Fill="{DynamicResource BrushDanger}" />
+                                    </Canvas.Resources>
+                                    <Rectangle Canvas.Left="3" Canvas.Top="13" Width="18" Height="9" RadiusX="3.5" RadiusY="3.5" StrokeThickness="2" Style="{StaticResource SocketPart}" />
+                                    <Rectangle Canvas.Left="8" Canvas.Top="17" Width="8" Height="1" StrokeThickness="1" Style="{StaticResource SocketPart}" />
+                                </Canvas>
 
-                                <!-- The plug: the cable and the metal tip. It comes down from the top and ends inside the oval,
-                                     covering the tongue. -->
+                                <!-- The plug: the cable, the housing and the metal tip. It comes down from the top; the tip ends inside
+                                     the oval, over the tongue, and the housing stops 1 px above the socket. -->
                                 <Canvas x:Name="PlugGroup" Width="24" Height="24" Opacity="0">
                                     <Canvas.RenderTransform>
-                                        <TranslateTransform x:Name="PlugMove" Y="-18" />
+                                        <TranslateTransform x:Name="PlugMove" Y="-22" />
                                     </Canvas.RenderTransform>
-                                    <!-- cable, housing (narrower than the socket), and the metal tip that goes into the oval -->
-                                    <Rectangle Canvas.Left="10.5" Canvas.Top="-12" Width="3" Height="22" RadiusX="1" RadiusY="1" Fill="{DynamicResource BrushText}" />
-                                    <Rectangle Canvas.Left="6" Canvas.Top="8.6" Width="12" Height="5.4" RadiusX="2" RadiusY="2" Fill="{DynamicResource BrushText}" />
-                                    <Rectangle Canvas.Left="7" Canvas.Top="13.4" Width="10" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource BrushMuted}" />
+                                    <Rectangle Canvas.Left="11" Canvas.Top="-20" Width="2" Height="27" Fill="{DynamicResource BrushText}" />
+                                    <Rectangle Canvas.Left="6" Canvas.Top="6" Width="12" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource BrushText}" />
+                                    <Path Data="{StaticResource PlugTip}" Fill="{DynamicResource BrushMuted}" />
                                 </Canvas>
-                                <!-- Fully in: a thin line of light where the housing meets the socket shows they are together -->
-                                <Rectangle x:Name="PlugSeam" Canvas.Left="6.4" Canvas.Top="13.6" Width="11.2" Height="0.8" RadiusX="0.4" RadiusY="0.4"
-                                           Fill="{DynamicResource BrushAccent}" Opacity="0" />
+                                <!-- Fully in: the socket and the tip in it light up -->
+                                <Canvas x:Name="PlugLight" Opacity="0">
+                                    <Rectangle Canvas.Left="3" Canvas.Top="13" Width="18" Height="9" RadiusX="3.5" RadiusY="3.5" StrokeThickness="2" Stroke="{DynamicResource BrushAccent}" />
+                                    <Path Data="{StaticResource PlugTip}" Fill="{DynamicResource BrushAccent}" />
+                                </Canvas>
                             </Canvas>
                         </Grid>
                     </Border>
@@ -888,7 +916,7 @@
                         </Grid.RowDefinitions>
 
                         <!-- The list of presets: scrolls when there are many -->
-                        <Border x:Name="PresetsNav" Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{DynamicResource RadiusCard}" Padding="4,6" Margin="0,0,12,0" VerticalAlignment="Stretch">
+                        <Border x:Name="PresetsNav" kit:ThemeStyles.Area="side" Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{DynamicResource RadiusCard}" Padding="4,6" Margin="0,0,12,0" VerticalAlignment="Stretch">
                         <local:NavMenu x:Name="PresetsMenu" ItemsSource="{Binding Presets}"
                                        ItemTemplate="{StaticResource PresetNavTemplate}">
                             <local:NavMenu.Footer>
@@ -898,7 +926,7 @@
                         </Border>
 
                         <!-- The chosen preset, with a fade at both ends of its scroll area -->
-                        <Border x:Name="PresetsBody" Grid.Column="1" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{DynamicResource RadiusCard}" Padding="20,16,12,16">
+                        <Border x:Name="PresetsBody" kit:ThemeStyles.Area="side" Grid.Column="1" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{DynamicResource RadiusCard}" Padding="20,16,12,16">
                         <Grid>
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                           local:ScrollFade.Top="{Binding ElementName=PresetFadeTop}" local:ScrollFade.Bottom="{Binding ElementName=PresetFadeBottom}">
@@ -998,11 +1026,11 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <Border x:Name="SettingsNav" Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{DynamicResource RadiusCard}" Padding="4,6" Margin="0,0,12,0" VerticalAlignment="Stretch">
+                <Border x:Name="SettingsNav" kit:ThemeStyles.Area="side" Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{DynamicResource RadiusCard}" Padding="4,6" Margin="0,0,12,0" VerticalAlignment="Stretch">
                     <local:NavMenu x:Name="SettingsMenu" ItemsSource="{Binding SettingsItems, RelativeSource={RelativeSource AncestorType=Window}}"
                                    ItemTemplate="{StaticResource SectionTemplate}" />
                 </Border>
-                <Border x:Name="SettingsBody" Grid.Column="1" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{DynamicResource RadiusCard}" Padding="20,16,12,16">
+                <Border x:Name="SettingsBody" kit:ThemeStyles.Area="side" Grid.Column="1" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{DynamicResource RadiusCard}" Padding="20,16,12,16">
                     <Grid>
                     <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                   local:ScrollFade.Top="{Binding ElementName=SettingsFadeTop}" local:ScrollFade.Bottom="{Binding ElementName=SettingsFadeBottom}">
