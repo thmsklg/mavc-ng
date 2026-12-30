@@ -1,10 +1,16 @@
 name: Release
 
-# Publishes a release when a version tag is pushed:  git tag v2.1.0  and  git push origin v2.1.0
+# Publishes a release for every push to main, once CI has passed for it. The version is the date and a number for that day.
 # The in-app updater downloads the zip and checks it against the .sha256 file published beside it.
 on:
-  push:
-    tags: ["v*"]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+# One release at a time, so two never pick the same number.
+concurrency:
+  group: release
 
 permissions:
   contents: write
@@ -12,24 +18,27 @@ permissions:
 jobs:
   release:
     name: Build and publish
+    # CI also runs for pull requests, and a fork can call its branch main as well.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: windows-latest
+    env:
+      COMMIT: ${{ github.event.workflow_run.head_sha }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
+          fetch-depth: 0 # with the tags, to find the next number
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - name: Version from the tag
+      - name: Next version
         shell: bash
         run: |
-          tag="${GITHUB_REF_NAME}"
-          version="${tag#v}"
-          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "The tag must look like v2026.1220.0, three numbers (got $tag)"; exit 1
-          fi
-          for part in ${version//./ }; do
-            if [ "$part" -gt 65534 ]; then echo "Each number must be below 65535 (got $tag)"; exit 1; fi
-          done
-          echo "VERSION=$version" >> "$GITHUB_ENV"
+          released=$(git tag --points-at "$COMMIT" --list "v*")
+          if [ -n "$released" ]; then echo "This commit is already released as $released"; exit 1; fi
+          day=$(date -u +%Y.%-m%d)
+          last=$(git tag --list "v$day.*" | sed "s/^v$day\.//" | sort -n | tail -1)
+          echo "VERSION=$day.$(( ${last:--1} + 1 ))" >> "$GITHUB_ENV"
       - name: Package
         shell: powershell
         run: powershell -ExecutionPolicy Bypass -File tools\Package.ps1 -Version $env:VERSION
@@ -38,6 +47,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
+          gh release create "v$VERSION" \
             dist/MAVC-NG-win-x64.zip dist/MAVC-NG-win-x64.zip.sha256 \
-            --title "MAVC-NG $VERSION" --generate-notes --verify-tag
+            --title "MAVC-NG $VERSION" --generate-notes --target "$COMMIT"
