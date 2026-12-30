@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:MavcNg.App"
         xmlns:helpers="clr-namespace:MavcNg.App.Helpers"
+        xmlns:services="clr-namespace:MavcNg.App.Services"
         Title="MAVC-NG"
         Width="960" Height="560" MinWidth="420" MinHeight="300"
         WindowStartupLocation="Manual">
@@ -1057,6 +1058,12 @@
                                     </Button.Style>
                                 </Button>
                                 <ToggleButton Style="{StaticResource Switch}" Content="Check for updates when MAVC-NG starts" IsChecked="{Binding CheckForUpdates}" HorizontalAlignment="Left" />
+
+                                <local:SectionHeader Title="FILES" Info="Close MAVC-NG before you change the settings file by hand. Otherwise the app can overwrite your change." />
+                                <WrapPanel>
+                                    <Button Content="Show settings file" Click="ShowSettingsFile_Click" Margin="0,0,8,8" ToolTip="{Binding ConfigPath}" />
+                                    <Button Content="Show app folder" Click="ShowAppFolder_Click" Margin="0,0,0,8" ToolTip="{x:Static services:UpdateInstaller.InstallFolder}" />
+                                </WrapPanel>
 
                                 <local:SectionHeader Title="ABOUT" />
                                 <TextBlock Style="{StaticResource Hint}">

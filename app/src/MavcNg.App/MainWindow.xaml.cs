@@ -1003,6 +1003,10 @@ public partial class MainWindow : Window
         timer.Start();
     }
 
+    private void ShowSettingsFile_Click(object sender, RoutedEventArgs e) => Services.FileExplorer.Show(_viewModel.ConfigPath);
+
+    private void ShowAppFolder_Click(object sender, RoutedEventArgs e) => Services.FileExplorer.Show(Services.UpdateInstaller.AppFile);
+
     private void Link_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
     {
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });

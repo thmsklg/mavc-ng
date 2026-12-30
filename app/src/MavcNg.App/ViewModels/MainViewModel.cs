@@ -60,6 +60,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 {
     private readonly Dispatcher _dispatcher;
     private readonly string _configPath;
+
+    /// <summary>The settings file this run reads and writes.</summary>
+    public string ConfigPath => _configPath;
     private readonly AudioMixer _mixer = new();
     private readonly MicMonitor _monitor = new();
     private SerialService _serial = null!;
