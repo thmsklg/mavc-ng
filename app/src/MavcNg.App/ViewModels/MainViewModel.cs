@@ -80,6 +80,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         WiringChanged();
         Changed(nameof(FirmwareText), nameof(PinChoices), nameof(PinRows), nameof(PinsAvailable), nameof(PinsHint));
         _serial = new SerialService(_config.SerialPort, _config.BaudRate);
+        _serial.TextReceived += text => { if (_showBoxOutput) _serialLog.Add(text); };
         _serial.FrameReceived += frame => _work.Writer.TryWrite(new Work(frame.KnobIndex, frame.Value, FromHardware: true));
         _serial.StatusChanged += (status, connected) => Post(() =>
         {
@@ -130,6 +131,36 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         });
         _serial.Start();
     }
+
+    // ---------------------------------------------------------------- debug view
+
+    private readonly SerialLog _serialLog = new();
+    private DispatcherTimer? _serialLogTimer;
+    private volatile bool _showBoxOutput;
+
+    /// <summary>Shows what the knob box sends. For finding faults; not saved, so it is off again at the next start.</summary>
+    public bool ShowBoxOutput
+    {
+        get => _showBoxOutput;
+        set
+        {
+            if (value == _showBoxOutput) return;
+            _serialLog.Clear();
+            _showBoxOutput = value;
+            if (value)
+            {
+                // The box sends a lot while a knob turns, so the text is refreshed a few times a second, not per message.
+                _serialLogTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Background,
+                    (_, _) => { if (_serialLog.TakeChanged()) Changed(nameof(BoxOutput)); }, _dispatcher);
+                _serialLogTimer.Start();
+                _serial.RequestPositions();   // something to see straight away, also while no knob moves
+            }
+            else _serialLogTimer?.Stop();
+            Changed(nameof(ShowBoxOutput), nameof(BoxOutput));
+        }
+    }
+
+    public string BoxOutput => _serialLog.Text;
 
     // ---------------------------------------------------------------- updates
 

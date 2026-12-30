@@ -316,7 +316,7 @@ public partial class MainWindow : Window
     }
 
     // The columns need 70 for the name at the very least, then 112, 92 and 160 (the widest pin name).
-    private void PageHardware_SizeChanged(object sender, SizeChangedEventArgs e) => KnobTableNarrow = PageHardware.ActualWidth < 440;
+    private void PageHardware_SizeChanged(object sender, SizeChangedEventArgs e) => KnobTableNarrow = PageHardware.ActualWidth < 520;
 
     public static readonly DependencyProperty TargetsRoomProperty =
         DependencyProperty.Register(nameof(TargetsRoom), typeof(double), typeof(MainWindow), new PropertyMetadata(0.0));
