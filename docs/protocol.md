@@ -24,7 +24,7 @@ Example stream: `A,57#B,0#C,100#`
 ## Commands and replies (protocol version 3)
 
 The app can also write to the knob box. Commands are ASCII and end with `#`; the box ignores anything it does not know, and
-the app ignores replies it does not know, so old and new tools can share the hardware.
+the app ignores replies it does not know, so an older box works with a newer app and the other way round.
 
 | App sends          | Box answers                                  | Meaning                                                                                                                                                                                      |
 | ------------------ | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -51,4 +51,5 @@ Firmware older than version 2 answers `?#` with `V,1#` only; the app then shows 
 
 ## Compatibility
 
-The knob frames match the original MAVC firmware. Old and new tools can talk to the same hardware.
+The knob frames look like those of the original MAVC firmware, but that one sends them at 9600 baud. A MAVC box therefore has
+to be flashed once (see [Coming from MAVC](from-mavc.md)).
