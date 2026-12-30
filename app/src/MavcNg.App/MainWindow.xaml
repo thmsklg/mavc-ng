@@ -1289,6 +1289,7 @@
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" MinWidth="70" MaxWidth="180" />
                                         <ColumnDefinition Width="112" />
+                                        <ColumnDefinition Width="80" />
                                         <ColumnDefinition Width="92" />
                                         <ColumnDefinition Width="160" />
                                     </Grid.ColumnDefinitions>
@@ -1298,10 +1299,14 @@
                                         <local:InfoButton Margin="6,0,0,0" VerticalAlignment="Center" Text="Where each knob is right now, and the volume it sends to Windows." />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                        <TextBlock Text="RAW" Style="{StaticResource SectionLabel}" Margin="0" VerticalAlignment="Center" />
+                                        <local:InfoButton Margin="6,0,0,0" VerticalAlignment="Center" Text="The reading the knob box sends for each knob right now, 0 to 4095. With older firmware it is worked out from the percentage." />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal">
                                         <TextBlock Text="REVERSE" Style="{StaticResource SectionLabel}" Margin="0" VerticalAlignment="Center" />
                                         <local:InfoButton Margin="6,0,0,0" VerticalAlignment="Center" Text="Turn a knob's direction around, for example when it was mounted the other way round." />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="3" Orientation="Horizontal">
+                                    <StackPanel Grid.Column="4" Orientation="Horizontal">
                                         <TextBlock Text="PIN" Style="{StaticResource SectionLabel}" Margin="0" VerticalAlignment="Center" />
                                         <local:InfoButton Margin="6,0,0,0" VerticalAlignment="Center" Text="The pin on the knob box that each knob's middle wire (the wiper) is connected to. Change this when you built the box with another pin layout. It is stored in the knob box and applies at once. A pin can only be used once: choosing one that another knob has swaps the two. Not sure which pin is the right one? Open a list and turn the knob: a dot shows the pin it is wired to, with its position. The live readings need the current firmware: flash it once." />
                                     </StackPanel>
@@ -1314,14 +1319,16 @@
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" MinWidth="70" MaxWidth="180" />
                                                         <ColumnDefinition Width="112" />
+                                                        <ColumnDefinition Width="80" />
                                                         <ColumnDefinition Width="92" />
                                                         <ColumnDefinition Width="160" />
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Text="{Binding Knob.LongTitle}" VerticalAlignment="Center" Margin="0,0,12,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Knob.LongTitle}" />
                                                     <TextBlock Grid.Column="1" Text="{Binding Knob.HardwareText}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
-                                                    <ToggleButton Grid.Column="2" Style="{StaticResource Switch}" IsChecked="{Binding Knob.Reverse}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                    <TextBlock Grid.Column="2" Text="{Binding Knob.Raw}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                                    <ToggleButton Grid.Column="3" Style="{StaticResource Switch}" IsChecked="{Binding Knob.Reverse}" HorizontalAlignment="Left" VerticalAlignment="Center"
                                                                   ToolTip="Turns this knob's direction around: up becomes down" AutomationProperties.Name="{Binding Knob.LongTitle, StringFormat='Reverse {0}'}" />
-                                                    <local:ChoiceButton Grid.Column="3" ItemsSource="{Binding DataContext.PinChoices, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    <local:ChoiceButton Grid.Column="4" ItemsSource="{Binding DataContext.PinChoices, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                         IsEnabled="{Binding DataContext.PinsAvailable, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                         SelectedValue="{Binding Pin, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label"
                                                                         HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0"
@@ -1349,7 +1356,10 @@
                                                                         SelectedValue="{Binding Pin, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label"
                                                                         HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0"
                                                                         Loaded="PinButton_Loaded" ToolTip="The pin this knob's wiper is connected to. Open the list and turn a knob: its pin lights up." />
-                                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Knob.HardwareText}" HorizontalAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Knob.Raw, StringFormat='Raw {0}'}" Margin="0,0,12,0" Typography.NumeralAlignment="Tabular" />
+                                                        <TextBlock Text="{Binding Knob.HardwareText}" Typography.NumeralAlignment="Tabular" />
+                                                    </StackPanel>
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
@@ -1449,7 +1459,7 @@
                                 <TextBlock Text="{Binding DeviceStatus}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
                                 <local:SectionHeader Title="DEBUG" Info="Shows what the knob box sends, newest first. a,2314# means knob 1 (b is knob 2, and so on) reads 2314 of 4095. Uppercase letters come from older firmware and carry percent." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Show the knob box output" IsChecked="{Binding ShowBoxOutput}" HorizontalAlignment="Left" />
-                                <TextBox Text="{Binding BoxOutput, Mode=OneWay}" IsReadOnly="True" Height="160" MaxWidth="320" HorizontalAlignment="Stretch" Margin="0,8,0,0"
+                                <TextBox Text="{Binding BoxOutput, Mode=OneWay}" IsReadOnly="True" Height="160" HorizontalAlignment="Stretch" Margin="0,8,0,0"
                                          Padding="8,6" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" FontFamily="Consolas">
                                     <TextBox.Style>
                                         <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
