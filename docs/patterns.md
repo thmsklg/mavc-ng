@@ -33,6 +33,9 @@ could be tested.
 ### Spacing and shape
 
 - Base unit: 4 px. Common gaps are 6, 8 and 12 px.
+- The window is one frame (title bar and sidebar, `BrushSurface`) with the content on it as a rounded `Sheet`. No lines between
+  them. The sheet does not clip, so keep content 12 px from its corners.
+- The focus ring sits 4 px outside a button. A scroll area cuts it off, so leave a 4 px margin inside.
 - Cards and panels: `CardStyle`, with corner radius `RadiusCard` (12) and a 1 px border.
 - Buttons, text boxes, bubbles: `ControlHeight` (32) high, corner radius `RadiusControl` (6). Menus use `RadiusPopup` (10).
 - Sidebar icons: each sits centred in a 32 px square, 8 px apart. Every icon uses the same square, so they line up.
@@ -48,16 +51,17 @@ could be tested.
 
 Use the theme brushes, never fixed colours, so light and dark themes and the accent choice keep working:
 
-| Brush                                                                 | For                                            |
-| --------------------------------------------------------------------- | ---------------------------------------------- |
-| `BrushBackground`, `BrushSurface`, `BrushRaised`                      | The window, cards on it, and what floats above |
-| `BrushControl`, `BrushControlHover`                                   | Buttons and text boxes                         |
-| `BrushActive`, `BrushActiveHover`                                     | What is chosen or on                           |
-| `BrushLine`, `BrushEdge`                                              | Borders and rules                              |
-| `BrushText`, `BrushMuted`                                             | Text, and quieter text                         |
-| `BrushAccent`, `BrushAccentText`, `BrushAccentDim`, `BrushAccentLine` | Sliders, switches, focus and accent text       |
-| `BrushTint`, `BrushTintHover`                                         | The fill of the main button                    |
-| `BrushDanger`, `BrushDangerLine`, `BrushDangerTint`                   | Errors and deleting                            |
+| Brush                                                                 | For                                                      |
+| --------------------------------------------------------------------- | -------------------------------------------------------- |
+| `BrushBackground`, `BrushSurface`, `BrushRaised`                      | The content sheet, the frame and panels, cards and menus |
+| `BrushButton`, `BrushButtonHover`                                     | Buttons                                                  |
+| `BrushControl`, `BrushControlHover`                                   | Text boxes and other fields                              |
+| `BrushActive`, `BrushActiveHover`                                     | What is chosen or on                                     |
+| `BrushLine`, `BrushEdge`                                              | Borders and rules                                        |
+| `BrushText`, `BrushMuted`                                             | Text, and quieter text                                   |
+| `BrushAccent`, `BrushAccentText`, `BrushAccentDim`, `BrushAccentLine` | Sliders, switches, focus and accent text                 |
+| `BrushTint`, `BrushTintHover`                                         | The fill of the main button                              |
+| `BrushDanger`, `BrushDangerLine`, `BrushDangerTint`                   | Errors and deleting                                      |
 
 They are set in `Themes/ThemePalettes.cs`. Reference them with `{DynamicResource ...}` so a theme change applies
 straight away.

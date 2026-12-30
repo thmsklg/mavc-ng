@@ -632,7 +632,7 @@ public partial class MainWindow : Window
         Grid.SetRowSpan(body, narrow ? 1 : 2);
         Grid.SetColumn(body, narrow ? 0 : 1);
         Grid.SetColumnSpan(body, narrow ? 2 : 1);
-        body.Padding = narrow ? new Thickness(12, 12, 4, 12) : new Thickness(24, 20, 12, 20);
+        body.Padding = narrow ? new Thickness(8, 8, 4, 8) : new Thickness(20, 16, 12, 16);
     }
 
     private void Home_Click(object sender, RoutedEventArgs e) => GoHome();

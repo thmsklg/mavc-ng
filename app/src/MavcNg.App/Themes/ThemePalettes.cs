@@ -199,21 +199,23 @@ public static class ThemePalettes
         res["BrushControl"] = Brush(b.Control);
         res["BrushControlHover"] = Brush(b.ControlHover);
         res["BrushLine"] = Brush(b.Line);
-        res["BrushEdge"] = Brush(Mix(b.Text, b.Control, 0.10));   // 1px edge of buttons and fields
-        res["BrushActive"] = Brush(Mix(b.Text, b.Surface, 0.14));        // what is on or chosen: a lighter grey, never the accent
-        res["BrushActiveHover"] = Brush(Mix(b.Text, b.Surface, 0.19));
+        res["BrushButton"] = Brush(Mix(b.Text, b.Raised, 0.09));        // button fill; fields use BrushControl
+        res["BrushButtonHover"] = Brush(Mix(b.Text, b.Raised, 0.14));
+        res["BrushEdge"] = Brush(Mix(b.Text, b.Raised, 0.13));   // 1px edge of buttons and fields, close to the fill
+        res["BrushActive"] = Brush(Mix(b.Text, b.Surface, 0.20));        // what is on or chosen: a lighter grey, never the accent
+        res["BrushActiveHover"] = Brush(Mix(b.Text, b.Surface, 0.25));
         res["BrushText"] = Brush(b.Text);
         res["BrushMuted"] = Brush(b.Muted);
         res["BrushAccent"] = Brush(accentHex);
         res["BrushAccentText"] = Brush(b.DarkMode ? accent.DarkText : accent.LightText);
-        res["BrushTint"] = Brush(Mix(accentHex, b.Surface, 0.16));
-        res["BrushTintHover"] = Brush(Mix(accentHex, b.Surface, 0.24));
-        res["BrushAccentLine"] = Brush(Mix(accentHex, b.Surface, 0.40));
+        res["BrushTint"] = Brush(Mix(accentHex, b.Surface, 0.20));
+        res["BrushTintHover"] = Brush(Mix(accentHex, b.Surface, 0.26));
+        res["BrushAccentLine"] = Brush(Mix(accentHex, b.Surface, 0.27));
         res["BrushAccentDim"] = Brush(Mix(accentHex, "#000000", 0.70));   // large accent areas: timeline fill, progress
         res["BrushDanger"] = Brush(b.Danger);
-        res["BrushDangerTint"] = Brush(Mix(b.Danger, b.Surface, 0.16));
-        res["BrushDangerTintHover"] = Brush(Mix(b.Danger, b.Surface, 0.24));
-        res["BrushDangerLine"] = Brush(Mix(b.Danger, b.Surface, 0.40));
+        res["BrushDangerTint"] = Brush(Mix(b.Danger, b.Surface, 0.19));
+        res["BrushDangerTintHover"] = Brush(Mix(b.Danger, b.Surface, 0.25));
+        res["BrushDangerLine"] = Brush(Mix(b.Danger, b.Surface, 0.26));
         // Fluent ThemeMode (.NET 9+) is marked experimental; it themes scrollbars and built-in parts to match.
 #pragma warning disable WPF0001
         System.Windows.Application.Current.ThemeMode = b.DarkMode ? ThemeMode.Dark : ThemeMode.Light;
