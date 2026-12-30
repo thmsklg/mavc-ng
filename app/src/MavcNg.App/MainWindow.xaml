@@ -90,6 +90,9 @@
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushControlHover}" />
                                 <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
                             </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.4" />
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -994,39 +997,49 @@
                                 <ToggleButton Style="{StaticResource Switch}" Content="Start MAVC-NG when Windows starts" IsChecked="{Binding StartWithWindows}" HorizontalAlignment="Left" />
 
                                 <local:SectionHeader Title="UPDATES" Info="MAVC-NG can look for a new version on GitHub when it starts. It never installs anything without your click." />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Check for updates when MAVC-NG starts" IsChecked="{Binding CheckForUpdates}" HorizontalAlignment="Left" />
-                                <TextBlock Text="{Binding UpdateStatus}" Margin="0,8,0,0">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                <!-- One line that says how things stand, with refresh beside it. The button is only there when there is an update. -->
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding VersionText}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource IconButton}" Content="&#xE72C;" FontSize="14" Margin="4,0,0,0" Click="CheckUpdates_Click" IsEnabled="{Binding UpdateIdle}"
+                                            ToolTip="Check for updates" AutomationProperties.Name="Check for updates" />
+                                </StackPanel>
+                                <WrapPanel Margin="0,0,0,12">
+                                    <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Hint}" Margin="0,0,8,0" />
+                                    <TextBlock>
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                                <Setter Property="Margin" Value="0" />
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding UpdateAvailable}" Value="True" />
+                                                            <Condition Binding="{Binding UpdateIdle}" Value="True" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </MultiDataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                        <Hyperlink Click="ReleaseNotes_Click" Foreground="{DynamicResource BrushAccent}" ToolTip="Opens the release page on GitHub">What's new</Hyperlink>
+                                    </TextBlock>
+                                </WrapPanel>
+                                <Button Content="Update and restart" Click="InstallUpdate_Click" IsEnabled="{Binding UpdateIdle}" HorizontalAlignment="Left" Margin="0,0,0,16"
+                                        ToolTip="Downloads the new version, checks it, then restarts MAVC-NG. Your settings stay.">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding UpdateStatus}" Value="">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                <DataTrigger Binding="{Binding UpdateAvailable}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                    <Button Content="Check now" Click="CheckUpdates_Click" IsEnabled="{Binding UpdateIdle}" ToolTip="Looks for a newer version on GitHub" />
-                                    <StackPanel Orientation="Horizontal">
-                                        <StackPanel.Style>
-                                            <Style TargetType="StackPanel">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding UpdateAvailable}" Value="True">
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </StackPanel.Style>
-                                        <Button Content="Download and install" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Click="InstallUpdate_Click" IsEnabled="{Binding UpdateIdle}"
-                                                ToolTip="Downloads the new version, checks it, then restarts MAVC-NG. Your settings stay." />
-                                        <Button Content="What's new" Margin="8,0,0,0" Click="ReleaseNotes_Click" ToolTip="Opens the release page on GitHub" />
-                                    </StackPanel>
-                                </StackPanel>
+                                    </Button.Style>
+                                </Button>
+                                <ToggleButton Style="{StaticResource Switch}" Content="Check for updates when MAVC-NG starts" IsChecked="{Binding CheckForUpdates}" HorizontalAlignment="Left" />
 
                                 <local:SectionHeader Title="ABOUT" />
-                                <TextBlock Text="{Binding VersionText}" Style="{StaticResource Hint}" />
                                 <TextBlock Style="{StaticResource Hint}">
                                     <Run Text="Source code and releases:" />
                                     <Hyperlink NavigateUri="https://github.com/thmsklg/mavc-ng" RequestNavigate="Link_RequestNavigate"
