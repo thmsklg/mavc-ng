@@ -30,7 +30,7 @@ public static class ThemeStyles
     {
         new("window", "Window", new Option[] { new("top", "Sidebar on top"), new("lines", "Lines"), new("panels", "Panels") }),
         new("corners", "Corners", new Option[] { new("soft", "Soft"), new("sharp", "Sharp"), new("round", "Round") }),
-        new("size", "Size", new Option[] { new("normal", "Normal"), new("compact", "Compact"), new("roomy", "Roomy") }),
+        new("size", "Spacing", new Option[] { new("normal", "Normal"), new("compact", "Compact"), new("roomy", "Roomy") }),
         new("buttons", "Buttons", new Option[] { new("edge", "Soft edge"), new("outline", "Outline"), new("flat", "No edge") }),
         new("main", "Main button", new Option[] { new("tint", "Tinted"), new("solid", "Solid") }),
         new("chosen", "Chosen items", new Option[] { new("grey", "Grey"), new("accent", "Accent") }),
@@ -98,6 +98,9 @@ public static class ThemeStyles
             "roomy" => (38.0, new Thickness(20)),
             _ => (32.0, new Thickness(16)),
         };
+        double pad = ((Thickness)res["CardPadding"]).Left;
+        res["PartLineMargin"] = new Thickness(0, pad, 0, pad);
+        res["PartLineAcrossMargin"] = new Thickness(pad, 0, pad, 0);
 
         bool underline = _current["fields"] == "line";
         res["FieldBorder"] = underline ? new Thickness(0, 0, 0, 1) : new Thickness(1);

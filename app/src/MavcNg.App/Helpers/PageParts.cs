@@ -4,12 +4,13 @@ using System.Windows.Controls;
 namespace MavcNg.App.Helpers;
 
 /// <summary>
-/// The one layout of a page made of parts: a menu, then the page beside it, with a line (PartLine) between them.
+/// The one layout of a page made of parts: a menu, then the page beside it, with a line between them.
+/// The line's length and thickness come from its style (PartLine or PartLineAcross).
 /// Presets, Settings and Calibrate all use it, so their menus and titles sit in the same place.
 /// </summary>
 public static class PageParts
 {
-    /// <summary>Room round the page. It belongs to the parts, because the lines reach from edge to edge.</summary>
+    /// <summary>Room round the page. It belongs to the parts, so the lines can come closer to the edges than they do.</summary>
     private const double Edge = 12;
     private const double LineWidth = 1;
     private const double MenuWidth = 158;
@@ -27,7 +28,11 @@ public static class PageParts
             Grid.SetColumnSpan(parts[i], stacked ? parts.Length : 1);
 
             bool line = i % 2 == 1;
-            if (line) continue;
+            if (line)
+            {
+                parts[i].SetResourceReference(FrameworkElement.StyleProperty, stacked ? "PartLineAcross" : "PartLine");
+                continue;
+            }
             double before = i == 0 ? Edge : 0, after = i == last ? Edge : Edge - LineWidth;
             parts[i].Margin = stacked ? new Thickness(Edge, before, Edge, after) : new Thickness(before, Edge, after, Edge);
         }

@@ -878,7 +878,7 @@
                         </Border>
 
                         <!-- The chosen preset, with a fade at both ends of its scroll area -->
-                        <Border x:Name="PresetsLine" Style="{StaticResource PartLine}" />
+                        <Border x:Name="PresetsLine" />
                         <Border x:Name="PresetsBody" Style="{StaticResource PagePart}">
                         <Grid>
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
@@ -985,7 +985,7 @@
                     <local:NavMenu x:Name="SettingsMenu" ItemsSource="{Binding SettingsItems, RelativeSource={RelativeSource AncestorType=Window}}"
                                    ItemTemplate="{StaticResource SectionTemplate}" />
                 </Border>
-                <Border x:Name="SettingsLine" Style="{StaticResource PartLine}" />
+                <Border x:Name="SettingsLine" />
                 <Border x:Name="SettingsBody" Style="{StaticResource PagePart}">
                     <Grid>
                     <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"

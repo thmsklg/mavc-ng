@@ -128,7 +128,7 @@
         </Border>
 
         <!-- Guided steps, live bars and preview -->
-        <Border x:Name="StepsLine" Style="{StaticResource PartLine}" />
+        <Border x:Name="StepsLine" />
         <Border x:Name="StepsPart" Style="{StaticResource PagePart}">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Top" x:Name="HeadingText" Style="{StaticResource PageTitle}" />
@@ -186,7 +186,7 @@
         </Border>
 
         <!-- Feel settings and actions -->
-        <Border x:Name="FeelLine" Style="{StaticResource PartLine}" />
+        <Border x:Name="FeelLine" />
         <Border x:Name="FeelPart" Style="{StaticResource PagePart}">
             <DockPanel>
                 <!-- Quiet on purpose: it throws away this knob's calibration, so it asks first -->
