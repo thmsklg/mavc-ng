@@ -33,8 +33,8 @@ could be tested.
 ### Spacing and shape
 
 - Base unit: 4 px. Common gaps are 6, 8 and 12 px.
-- Cards and panels: corner radius 12 to 14, a 1.5 px border in `BrushTrack`, card colour `BrushCard`.
-- Buttons, text boxes, bubbles: corner radius 8, height 36.
+- Cards and panels: `CardStyle`, with corner radius `RadiusCard` (12) and a 1 px border.
+- Buttons, text boxes, bubbles: `ControlHeight` (32) high, corner radius `RadiusControl` (6). Menus use `RadiusPopup` (10).
 - Sidebar icons: each sits centred in a 32 px square, 8 px apart. Every icon uses the same square, so they line up.
 - Settings pages: a grey section heading with an info icon for the explanation (`SectionHeader`), then the control.
 - What is chosen or on is a lighter grey (`BrushActive`), never green. Green is for the main button, switches, sliders and focus.
@@ -47,8 +47,18 @@ could be tested.
 ### Colours
 
 Use the theme brushes, never fixed colours, so light and dark themes and the accent choice keep working:
-`BrushBackground`, `BrushSurface`, `BrushSurfaceHover`, `BrushCard`, `BrushTrack`, `BrushText`, `BrushMuted`,
-`BrushAccent`, `BrushPrimary` (calmer accent for filled buttons), `BrushDanger`, `BrushOnAccent`.
+
+| Brush                                                                 | For                                            |
+| --------------------------------------------------------------------- | ---------------------------------------------- |
+| `BrushBackground`, `BrushSurface`, `BrushRaised`                      | The window, cards on it, and what floats above |
+| `BrushControl`, `BrushControlHover`                                   | Buttons and text boxes                         |
+| `BrushActive`, `BrushActiveHover`                                     | What is chosen or on                           |
+| `BrushLine`, `BrushEdge`                                              | Borders and rules                              |
+| `BrushText`, `BrushMuted`                                             | Text, and quieter text                         |
+| `BrushAccent`, `BrushAccentText`, `BrushAccentDim`, `BrushAccentLine` | Sliders, switches, focus and accent text       |
+| `BrushTint`, `BrushTintHover`                                         | The fill of the main button                    |
+| `BrushDanger`, `BrushDangerLine`, `BrushDangerTint`                   | Errors and deleting                            |
+
 They are set in `Themes/ThemePalettes.cs`. Reference them with `{DynamicResource ...}` so a theme change applies
 straight away.
 
@@ -56,18 +66,17 @@ straight away.
 
 ## 2. Shared controls and styles
 
-Shared styles live in `App.xaml`, not in a window's resources. A `UserControl` cannot see its parent window's
+Shared styles live in `Themes/Theme.xaml` (the basic look) and `App.xaml` (what only this app needs), not in a window's resources. A `UserControl` cannot see its parent window's
 resources, so a style that a shared control needs must be app-wide.
 
-### Styles (App.xaml)
+### Styles (Theme.xaml and App.xaml)
 
 | Style                                          | Use it for                                                                                                          |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `ButtonBase` (also the default `Button` style) | Every ordinary button. Its shadow is drawn behind the button so the text stays sharp.                               |
+| `ButtonBase` (also the default `Button` style) | Every ordinary button.                                                                                              |
 | `PrimaryButton`                                | The one main action of a view (Apply, Start).                                                                       |
 | `Switch`                                       | Every on/off setting. Put the label in `Content`.                                                                   |
 | `NavButton`                                    | Items in a side menu (settings sections, presets). Uses `local:NavState.IsSelected` for the lighter grey fill.      |
-| `BackButton`                                   | The "Back" at the top of a side menu.                                                                               |
 | `PageTitle`, `SectionLabel`, `Hint`            | Page title, grey section heading, grey explanation.                                                                 |
 | `CardStyle`, `SectionTitle`, `Muted`, `Label`  | Cards and captions in the calibration window. `Label` is the small grey capitals used under big numbers ("VOLUME"). |
 | Default `TextBox`                              | Every text box. Put placeholder text in `Tag`; it shows while the box is empty.                                     |
@@ -78,12 +87,11 @@ resources, so a style that a shared control needs must be app-wide.
 | Style or template                               | Use it for                                                                                      |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `IconButton`                                    | A small icon button outside the sidebar.                                                        |
-| `Segmented` with `Segment`                      | A choice between 2 to 4 options, all visible (house style): Rows or Columns on Home.            |
+| `Segmented` with `Segment`                      | A choice between 2 to 4 options, all visible: Rows or Columns on Home.                          |
 | `SideButton`                                    | Sidebar buttons. Icon in `Content`, name in `Tag`; the name shows when the sidebar is expanded. |
 | `TargetBubble`, `TargetItem`, `TargetItemInRow` | The target bubbles on a knob card: status edge, name, remove button on hover.                   |
 | `KnobHeader`                                    | A knob card's title: the fixed number (`#2`) and the editable name.                             |
 | `KnobCardColumn`, `KnobCardRow`                 | The two knob card layouts. Switched by `RowsLayout`.                                            |
-| `CardShadow`                                    | The shadow behind a card. Put it in a `Grid` under the card's `Border`.                         |
 | `AddKnobButton`                                 | The "+" / "+ Add knob" after the last card.                                                     |
 | `OverlayScrollViewer`                           | A scroll area whose scrollbar floats over the edge instead of taking width.                     |
 
@@ -140,9 +148,9 @@ group. A press outside closes it; `Dropdown.ConsumeClosingPress()` stops that sa
 preset can set everything on a knob. Targets are grouped Functions, Input, Output, Apps.
 
 **`NavMenu`** (`NavMenu.xaml`): the side menu used by Settings and Presets. Give it `ItemsSource`, an
-`ItemTemplate` built on `NavButton`, and optionally a `Footer` (for example "+ New preset"). It raises `BackClick`.
+`ItemTemplate` built on `NavButton`, and optionally a `Footer` (for example "+ New preset").
 
-**`SliderWheel`** (`SliderWheel.cs`, a house-style copy): the mouse wheel over any slider moves it by its
+**`SliderWheel`** (`SliderWheel.cs`): the mouse wheel over any slider moves it by its
 `SmallChange` a notch. The page scrolls only when the mouse is beside the slider.
 
 **`ScrollFade`** (`ScrollFade.cs`): fades at the top and bottom of a scroll area that only show where there is more
@@ -150,7 +158,7 @@ to scroll. Set `local:ScrollFade.Top` and `local:ScrollFade.Bottom` on a `Scroll
 over it (see the settings and preset pages).
 
 **Converters** (`Helpers/`): `FillOrMinimumWidth` (cards fill the window but never get narrower than a minimum;
-below that the row scrolls) and `ColumnsForWidth` (how many bubbles of a minimum width fit on a line).
+below that the row scrolls).
 
 ---
 
@@ -178,7 +186,7 @@ looks rather than what the knobs do.
 - `AppConfig` (Core) is the file. Missing properties get their defaults, so old files keep loading. Unknown
   properties are ignored, so removing a setting is safe.
 - A file that cannot be read is moved aside, never overwritten.
-- One-time changes to existing files (adding a default preset, renaming a blacklist entry) run in the
+- One-time changes to existing files (such as renaming a blacklist entry) run in the
   `MainViewModel` constructor, guarded by `SystemAppsVersion`, and save once. Add a new step at the end with the
   next number.
 - `--config <file>` runs the app on another file. Use it for every manual test, so your own settings are never
@@ -193,11 +201,13 @@ looks rather than what the knobs do.
   parsed in Core (`FrameParser`) and queued; one worker applies them to the mixer.
 - **Threads**: audio and serial work runs off the UI thread. Changes to bound properties go back through `Post(...)`.
   A queued UI update looks things up again by index when it runs (the cards may have been rebuilt meanwhile).
+- **Levels and reverse**: `KnobViewModel.Level` is the volume in percent, everywhere. A reversed knob is turned around once,
+  where a reading becomes a level (`KnobMath.ToLevel`). Never apply it again further on.
 - **Audio** (`MavcNg.Audio/AudioMixer.cs`): `Apply(target, level)` for every kind of target, `ReadVolume(target)`
   for putting things back after a preset. A microphone on a knob with "Keep it at this level" is held (`keep: true`): if
   another program changes it, the mixer sets it back; the view model also re-checks it every 2 seconds.
-- **Presets**: a preset's hotkey switches it on and, pressed again, off. Off means: the default preset's level if the
-  default covers the target, else where its knob is, else what it was before.
+- **Presets**: a preset's hotkey switches it on and, pressed again, off. Off means: its knobs go back to where they were, and other targets to
+  the volume they had. A knob you turned by hand in the meantime stays where you put it.
 - **Device tools** (`Services/DeviceTools.cs`): esptool and the CP2102 driver are downloaded on first use from fixed
   addresses and checked by SHA-256 before anything runs.
 
@@ -228,8 +238,7 @@ installed app before starting a debug build.
 ## 6. Things that went wrong once
 
 - **Blurry text.** A `DropShadowEffect` on a border renders everything inside it as a bitmap, which blurs text and
-  icons. Draw the shadow on a separate shape behind the content (`CardShadow`, the `ButtonBase` template, the
-  sidebar).
+  icons. If something needs a shadow, draw it on a separate shape behind the content.
 - **Events inside a style.** WPF does not allow event handlers (`Click=`, `DragOver=`) in a template that sits inside
   a `Style` setter. Put such templates in the window's resources with a key and point the style at them.
 - **Window resources in a UserControl.** A `UserControl` does not see the window's resources. Shared styles go in

@@ -1,68 +1,78 @@
-# MAVC-NG
+<div align="center">
 
-![MAVC-NG logo](assets/logo.png)
+![MAVC-NG](assets/logo.png)
 
-**Multi App Volume Control, next generation.** A hardware knob box (ESP32 with potentiometers) that controls the Windows volume of individual apps and the master output.
+**A knob for every app.** Turn down the game, the music or that one friend, without leaving what you are doing.
 
-MAVC-NG is a from-scratch rewrite of [MAVC](https://github.com/DavidGitter/multi-app-volume-control). It keeps the same serial frame format, so the hardware is compatible, but the desktop app is rebuilt on .NET 10 WPF with a dark UI and no Visual Studio designer.
+[![CI](https://github.com/thmsklg/mavc-ng/actions/workflows/ci.yml/badge.svg)](https://github.com/thmsklg/mavc-ng/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/thmsklg/mavc-ng?label=release&color=76b900)](https://github.com/thmsklg/mavc-ng/releases/latest)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-76b900)](LICENSE)
 
-## Repository layout
+[Download](https://github.com/thmsklg/mavc-ng/releases/latest) · [Build the box](docs/hardware.md) · [Contribute](CONTRIBUTING.md)
 
-| Folder      | Contents                                                          |
-| ----------- | ----------------------------------------------------------------- |
-| `firmware/` | ESP32 firmware (PlatformIO), with native unit tests               |
-| `app/`      | Desktop app (.NET 10, WPF), audio layer, tests                    |
-| `assets/`   | Logo and icon sources, plus the script that generates the rasters |
-| `docs/`     | Wire protocol and hardware notes                                  |
+![The app: five knobs, each with its volume and the apps it controls](docs/images/app-columns.png)
 
-## Build
+</div>
 
-Requirements: .NET 10 SDK, Python 3 with PlatformIO (`python -m pip install platformio`).
+You are in the middle of a game, and your mate joins the voice channel with a brand-new soundboard. With MAVC-NG you mute them for all eternity with a single turn of a knob.
 
-```bash
-# Desktop app
-dotnet test app/MavcNg.sln
-dotnet run --project app/src/MavcNg.App
+It has two parts: a small USB box with real knobs that you build yourself, and a Windows app that decides what each knob does.
 
-# Firmware
-cd firmware
-python -m platformio test -e native
-python -m platformio run -e esp32 -t upload
+<p align="center">
+  <img src="docs/images/box-four-knobs.jpg" width="49%" alt="A light blue knob box with four silver knobs">
+  <img src="docs/images/box-five-knobs.jpg" width="49%" alt="A black knob box with five knobs under a desk">
+</p>
+
+## What it does
+
+- **Any app on any knob.** One app, several apps, the app in front, all other apps, the master volume or a microphone.
+- **Presets.** One hotkey turns the game down for a call. Press it again and everything goes back.
+- **An overlay** that shows the level while you turn, in four styles, wherever you want it.
+- **Your box, your layout.** Up to 12 knobs. Choose the pins, reverse a knob or calibrate it in the app, without touching code.
+- **Easy to keep up to date.** The app updates itself when you click, and flashes the box over USB.
+
+![The four overlay styles: dial, slim ring, bar, and large number with bar](docs/images/overlay.png)
+
+## Get started
+
+You need Windows 10 or 11 (64-bit) and a [knob box](docs/hardware.md). No box yet? The sliders in the app work without one.
+
+1. Download `MAVC-NG-win-x64.zip` from the [latest release](https://github.com/thmsklg/mavc-ng/releases/latest) and unpack it to a folder of your choice.
+2. Start `MavcNg.exe`. If Windows warns about an unknown publisher, choose **More info > Run anyway**.
+3. Plug in the box. If it is new, open **Settings > Hardware** and click **Flash firmware…**
+4. On **Home**, click **Add target** on a knob and pick an app. Press **Ctrl+S** to save.
+
+An app missing from the list? It appears once it has played a sound.
+
+## Build the box
+
+An ESP32 board, a few 10 kΩ potentiometers, some wire and a case. No programming needed.
+
+The [hardware guide](docs/hardware.md) has the parts, the wiring and a 3D model of the case.
+
+## How it works
+
+```mermaid
+flowchart LR
+    box["Knob box<br/>(ESP32)"] -- "USB: knob 1 is at 57%" --> app["MAVC-NG<br/>(Windows app)"]
+    app -- "sets the volume" --> audio["Your apps and<br/>microphones"]
+    app -- "shows the level" --> overlay["Overlay"]
 ```
-
-Regenerate the icon and logo after changing the design:
-
-```bash
-python assets/generate_icons.py
-```
-
-## Configuration
-
-The app stores its settings in `Documents\MAVC-NG\config.json`. It is written atomically, and a damaged file falls back to defaults instead of stopping the app.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch rules and how to check a change.
-
-## Licence
-
-[MIT](LICENSE). MAVC-NG continues the original MAVC by DavidGitter, which is MIT too; both copyright lines are kept.
 
 ## Documentation
 
-- [docs/patterns.md](docs/patterns.md): how the app is built, its shared controls and rules. Start here before changing the app.
-- [docs/protocol.md](docs/protocol.md): the serial wire format.
-- [docs/hardware.md](docs/hardware.md): wiring.
-- [docs/migration/parity.md](docs/migration/parity.md): what MAVC-NG keeps, improves or drops from MAVC.
+| Guide                                    | For                                                 |
+| ---------------------------------------- | --------------------------------------------------- |
+| [Hardware](docs/hardware.md)             | Building, wiring and fixing a knob box              |
+| [Coming from MAVC](docs/from-mavc.md)    | What changes when you switch from the original      |
+| [Contributing](CONTRIBUTING.md)          | Running the code, branches, pull requests, releases |
+| [How the app is built](docs/patterns.md) | Changing the desktop app                            |
+| [Wire protocol](docs/protocol.md)        | What the box and the app say to each other          |
 
-## Tools
+Found a bug or have an idea? [Open an issue](https://github.com/thmsklg/mavc-ng/issues).
 
-| Script                         | What it does                                                                                                                   |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `tools/Package.ps1 [-Install]` | Builds the self-contained app; `-Install` installs it for the current user with a Start Menu entry.                            |
-| `tools/Build-Firmware.ps1`     | Builds the firmware and merges it into the image the app flashes.                                                              |
-| `tools/Check.ps1 [-Fix]`       | Every check before a commit: formatting (Prettier, `dotnet format`), tests, speed budgets, startup time. `-Fix` formats first. |
-| `tools/Capture-Window.ps1`     | Saves a screenshot of the app window.                                                                                          |
+## Credits
 
-Run the app on a copy of your settings with `MavcNg.exe --config <file>`, and check the overlay with
-`MavcNg.exe --overlay-test <folder>`.
+MAVC-NG is a rewrite of [MAVC](https://github.com/DavidGitter/multi-app-volume-control) by [DavidGitter](https://github.com/DavidGitter) and [thmsklg](https://github.com/thmsklg). The idea, the case and the photos come from there.
+
+[MIT licence](LICENSE). Provided as is, without warranty.

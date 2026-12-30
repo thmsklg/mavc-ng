@@ -1,72 +1,85 @@
-# Hardware
+# Build a knob box
 
-## Bill of materials (defaults)
+A knob box is an ESP32 board with a few potentiometers and a USB cable. You wire it, flash it from the app and it works. Plan an afternoon, plus the time to print or build a case.
 
-- ESP32 development board: _upesy_wroom_ (ESP32-WROOM-32), or another board with the classic ESP32
-- 5 × linear potentiometer, 10 kΩ
-- USB cable
+![A light blue knob box with four silver knobs](images/box-four-knobs.jpg)
 
-## Default pin map
+## Parts
 
-| Knob | GPIO    | ADC  |
-| ---- | ------- | ---- |
-| 1    | 36 (VP) | ADC1 |
-| 2    | 39 (VN) | ADC1 |
-| 3    | 34      | ADC1 |
-| 4    | 35      | ADC1 |
-| 5    | 32      | ADC1 |
+| Part                         | Note                                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| ESP32 board                  | One with the classic ESP32, such as an ESP32-WROOM-32 board. Not an S2, S3 or C3.              |
+| Potentiometers, 10 kΩ linear | One per knob, often sold as "B10K". Five is the default, twelve the most a box can read.       |
+| Knob caps                    | To fit the potentiometers' shafts.                                                             |
+| USB **data** cable           | A cable that only charges does not work.                                                       |
+| Wire                         | A breadboard and jumper cables to try it out, then solder.                                     |
+| Case                         | Print the [3D model on Onshape][case], or build your own. A metal case must not touch any pin. |
 
-These are the defaults. Another layout is chosen in the app under Settings > Hardware > Knob pins: one pin per knob,
-stored in the knob box itself. It needs the firmware from protocol version 2 on; an older box keeps its fixed pins until
-it is flashed again.
+<img src="images/enclosure.jpg" width="420" alt="3D model of the case for five knobs">
 
-Pins a knob can use (the ones the ESP32 reads as analog inputs):
+The original project also has a [KiCad circuit board](https://github.com/DavidGitter/multi-app-volume-control/tree/main/hardware/pcb) with four potentiometer connectors.
 
-| ADC  | GPIO                   | Note                                                                                  |
-| ---- | ---------------------- | ------------------------------------------------------------------------------------- |
-| ADC1 | 32, 33, 34, 35, 36, 39 | 34, 35, 36 and 39 are input-only, which is fine for a knob                            |
-| ADC2 | 25, 26, 27, 14, 13, 4  | Usable because the firmware does not use Wi-Fi (ADC2 stops working while Wi-Fi is on) |
+## Wiring
 
-The boot pins 0, 2, 5, 12 and 15 are not offered: a knob wired to one of them can stop the board from starting.
+![Wiring: the outer pins of each knob go to 3.3 V and GND, the middle pin to a GPIO](images/wiring.svg)
 
-## Pin types and odd readings
+Each potentiometer has three pins. The two outer ones go to **3.3 V** and **GND**, the middle one (the wiper) to its own pin on the board:
 
-The ESP32 has two analogue converters, and a few facts about them explain most odd readings:
+| Knob | GPIO    |
+| ---- | ------- |
+| 1    | 36 (VP) |
+| 2    | 39 (VN) |
+| 3    | 34      |
+| 4    | 35      |
+| 5    | 32      |
 
-- **ADC1 is the safe choice.** Prefer pins 32, 33, 34, 35, 36 and 39. ADC2 pins (25, 26, 27, 14, 13, 4) also work here, but they are
-  less proven on some boards, and they stop working altogether if Wi-Fi is ever added to the firmware.
-- **Input-only pins have no pull resistors.** Pins 34, 35, 36 and 39 cannot pull themselves up or down. A pin with nothing wired to it
-  floats and shows random values. That is why a box with fewer knobs than pins should only use the pins that really have a knob.
-- **A knob may not reach 100%.** The ESP32's converter is not linear, and it flattens near the top of its range. With the default
-  setting it reads about 0.1 V to 3.1 V correctly, so a knob wired between 0 V and 3.3 V can top out below 100%. A supply that is
-  not exactly 3.3 V, or a knob wired to something else, moves the range further.
-- **The fix is calibration**: the app's Calibrate page records each knob's real minimum and maximum, so 100% matches that knob.
-- **Finding out what a pin does:** open a pin list in Settings > Hardware > Knob pins (needs the current firmware). It shows the live
-  position of every pin; turn a knob to see which pin moves, and turn it to both ends to see the range it really covers.
+Use 3.3 V, never 5 V: more than 3.3 V on a pin can damage the board.
 
-## Wiring per potentiometer
+## First start
 
-- Outer pin 1 → 3.3 V
-- Outer pin 2 → GND
-- Wiper → the GPIO from the table above
+1. Plug in the box and start MAVC-NG.
+2. Open **Settings > Hardware** and click **Flash firmware…** It takes about half a minute. The first time, the app downloads Espressif's flashing tool (about 65 MB).
+3. Turn each knob. The table on the same page shows how each one moves.
+4. Click **Calibrate knobs…** if a knob does not reach 0% or 100%.
 
-## ESP32 D1 mini, knobs powered by GPIO pins
+You can change all of this on the same page later. It is stored in the box or the app, so the code stays as it is.
 
-One four-knob box uses an ESP32 D1 mini and does not take the potentiometers' supply from the 3.3 V pin: each one gets it
-from a GPIO pin of its own. Choose **D1 mini (GPIO power)** under Settings > Hardware > Wiring; the box then switches those pins on.
+## Something is off
+
+| What you see                               | What to do                                                                                                                          |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| The app does not find the box              | Try another USB cable, then **USB driver** in Settings > Hardware. It installs the CP2102 driver. A CH340 board needs WCH's driver. |
+| A knob turns the wrong way                 | Switch on **Reverse** for it.                                                                                                       |
+| The knobs are numbered from the wrong side | Switch on **Number the knobs from the right**.                                                                                      |
+| A knob stops below 100%                    | Calibrate it. The ESP32 reads less exactly near 3.3 V, so this is normal.                                                           |
+| A knob jumps around by itself              | Nothing is wired to its pin, or a wire is loose. Set the number of knobs to what the box really has.                                |
+| You do not know which pin a knob is on     | Open its pin list and turn the knob. A dot shows the pin that moves.                                                                |
+
+## Other pins
+
+Choose the pin of each knob under **Settings > Hardware**. These work:
+
+| GPIO                   | Note                                                                  |
+| ---------------------- | --------------------------------------------------------------------- |
+| 32, 33, 34, 35, 36, 39 | The best choice (ADC1).                                               |
+| 25, 26, 27, 14, 13, 4  | Work too (ADC2), but would stop if the firmware ever used Wi-Fi.      |
+| 0, 2, 5, 12, 15        | Not offered: a knob on one of these can stop the board from starting. |
+
+## The D1 mini box
+
+One four-knob box uses an ESP32 D1 mini and powers each knob from a GPIO pin instead of the 3.3 V pin. Choose **D1 mini (GPIO power)** under **Settings > Hardware > Wiring**, and set the app to four knobs.
 
 Seen from the front, with the USB socket at the top:
 
-| Knob             | Wiper (read)  | Supply (switched on) |
-| ---------------- | ------------- | -------------------- |
-| 1 (top left)     | GPIO 34       | GPIO 14 (TMS)        |
-| 2 (top right)    | GPIO 35       | GPIO 32              |
-| 3 (bottom left)  | GPIO 39 (SVN) | GPIO 33              |
-| 4 (bottom right) | GPIO 36 (SVP) | GPIO 18              |
+| Knob             | Middle pin (read) | Power    |
+| ---------------- | ----------------- | -------- |
+| 1 (top left)     | 34                | 14 (TMS) |
+| 2 (top right)    | 35                | 32       |
+| 3 (bottom left)  | 39 (SVN)          | 33       |
+| 4 (bottom right) | 36 (SVP)          | 18       |
 
-- Use exactly four knobs in the app. The supply pins are not offered for a knob.
-- Two knobs may turn the wrong way round. Switch on **Reverse** for them under Settings > Hardware.
-- A box nobody has chosen a wiring for (a new one, or one just flashed) starts with the wiring it seems to have. The app warns
-  when your choice does not match it. The check needs potentiometers of about 10 kΩ; your choice always wins.
+Two of the knobs may turn the wrong way: switch on **Reverse** for them.
 
-The wire format, including how the app sets the pins and reads the live pin positions, is in [protocol.md](protocol.md).
+A box that was just flashed picks the wiring it seems to have. The app warns you when your choice does not match, but your choice always wins. The check needs potentiometers of about 10 kΩ.
+
+[case]: https://cad.onshape.com/documents/5ffa0c9a4a0624405ba3f11a/w/74ab854dac569970bdac967b/e/eaadf4beddb6a9399efad458?configuration=List_6siHP9dlbs5XRg%3DDefault
