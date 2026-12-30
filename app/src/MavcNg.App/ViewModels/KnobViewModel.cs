@@ -283,6 +283,9 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
         OnPropertyChanged(nameof(IsRecording));
     }
 
+    /// <summary>True while measuring, when the knob is turned most of the way to the end this step asks for.</summary>
+    public bool IsNearEnd => _recorder?.IsNearEnd(Raw) == true;
+
     /// <summary>The knob is all the way down now.</summary>
     public void MarkDown() => _recorder?.MarkDown(Raw);
 

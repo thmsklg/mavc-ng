@@ -1,4 +1,5 @@
 using System.Windows;
+using MavcNg.App.Helpers;
 using MavcNg.App.ViewModels;
 
 namespace MavcNg.App;
@@ -16,14 +17,16 @@ public partial class CalibrationGuideView : System.Windows.Controls.UserControl
         _guide.PropertyChanged += (_, _) => ShowStep();
     }
 
-    /// <summary>Starts afresh with the knobs as they are now.</summary>
-    public void Show(MainViewModel viewModel)
+    /// <summary>Cancelled, or closed after the last step.</summary>
+    public event EventHandler? Closed;
+
+    /// <summary>Starts the first step with the knobs there are now.</summary>
+    public void Start(MainViewModel viewModel)
     {
         _viewModel = viewModel;
         _guide.Show(viewModel.Knobs);
+        _guide.Next();
     }
-
-    public bool IsRunning => _guide.IsRunning;
 
     /// <summary>Leaving the page breaks off a calibration that is not finished.</summary>
     public void Leave() => _guide.Cancel();
@@ -33,7 +36,11 @@ public partial class CalibrationGuideView : System.Windows.Controls.UserControl
     {
         if (_viewModel is null) return;
         // The cards were rebuilt (changes discarded, another number of knobs): the old ones no longer count.
-        if (!_guide.Rows.Select(r => r.Knob).All(_viewModel.Knobs.Contains)) _guide.Show(_viewModel.Knobs);
+        if (!_guide.Rows.Select(r => r.Knob).All(_viewModel.Knobs.Contains))
+        {
+            Close();
+            return;
+        }
         _guide.Refresh();
         ShowStep();
     }
@@ -42,23 +49,27 @@ public partial class CalibrationGuideView : System.Windows.Controls.UserControl
     {
         (HeadingText.Text, StepText.Text, MainButton.Content) = _guide.Step switch
         {
-            GuideStep.Ready => ("Calibrate all knobs", ReadyText(), "Start"),
-            GuideStep.Finished => ("Done", LeftOutText() + "Press Save in the sidebar to keep it. To adjust a single knob, open One knob.", "Start again"),
+            GuideStep.Finished => ("Done", LeftOutText() + "Press Save in the sidebar to keep it.", "Close"),
             _ => _guide.Instructions("every knob"),
         };
-        MainButton.IsEnabled = _guide.IsRunning || (_viewModel is { Connected: true } && _guide.Rows.Count > 0);
+        Countdown.ShowLeft(_guide.CountdownLeft);
         CancelButton.Visibility = _guide.IsRunning ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private string LeftOutText() => _guide.LeftOut.Count == 0 ? ""
         : $"Not turned all the way, so left as before: {string.Join(", ", _guide.LeftOut.Select(k => k.LongTitle))}. ";
 
-    private string ReadyText() =>
-        _viewModel is not { Connected: true } ? "The knob box is not connected."
-        : _guide.Rows.Count == 0 ? "No knob follows the knob box, so there is nothing to calibrate."
-        : "Three short steps for all knobs together. The volume follows while you turn.";
+    private void Main_Click(object sender, RoutedEventArgs e)
+    {
+        if (_guide.IsRunning) _guide.Next();
+        else Close();
+    }
 
-    private void Main_Click(object sender, RoutedEventArgs e) => _guide.Next();
+    private void Cancel_Click(object sender, RoutedEventArgs e) => Close();
 
-    private void Cancel_Click(object sender, RoutedEventArgs e) => _guide.Cancel();
+    private void Close()
+    {
+        _guide.Cancel();
+        Closed?.Invoke(this, EventArgs.Empty);
+    }
 }

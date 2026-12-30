@@ -40,7 +40,7 @@ Use 3.3 V, never 5 V: more than 3.3 V on a pin can damage the board.
 1. Plug in the box and start MAVC-NG.
 2. Open **Settings > Hardware** and click **Flash firmware…** It takes about half a minute. The first time, the app downloads Espressif's flashing tool (about 65 MB).
 3. Turn each knob. The table on the same page shows how each one moves.
-4. Click **Calibrate knobs…** and press **Start**. You point every knob at its middle, turn them all the way down, then all the way up.
+4. Click **Calibrate knobs…**, then **Quick setup**. Point every knob at its middle and press **Next**, turn them all the way down, then all the way up. The last two steps end by themselves once the knobs stand still.
 
 You can change all of this on the same page later. It is stored in the box or the app, so the code stays as it is.
 

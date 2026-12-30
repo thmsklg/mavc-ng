@@ -2,12 +2,14 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:kit="clr-namespace:HouseStyle.Controls">
-    <!-- All knobs at once. The buttons stand above the list, so they stay in reach and in place however many knobs there are. -->
+    <!-- Quick setup: all knobs at once. The buttons stand above the list, so they stay in reach and in place however many knobs there are. -->
     <Border Style="{StaticResource CardStyle}" Margin="0">
         <DockPanel MaxWidth="720" HorizontalAlignment="Left">
             <TextBlock DockPanel.Dock="Top" x:Name="HeadingText" Style="{StaticResource SectionTitle}" TextWrapping="Wrap" />
             <!-- Room for two lines in every step, so the buttons never move -->
             <TextBlock DockPanel.Dock="Top" x:Name="StepText" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0" MinHeight="38" />
+            <!-- Runs out before a step ends by itself; its room is always there, so nothing moves -->
+            <kit:Meter DockPanel.Dock="Top" x:Name="Countdown" Margin="0,6,0,0" Visibility="Hidden" />
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,12,0,16">
                 <Button x:Name="MainButton" Style="{StaticResource PrimaryButton}" MinWidth="130" Margin="0,0,8,0" Click="Main_Click" />
                 <Button x:Name="CancelButton" Content="Cancel" Click="Cancel_Click" ToolTip="Leaves every knob as it was" />

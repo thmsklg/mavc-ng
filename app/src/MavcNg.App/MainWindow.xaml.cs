@@ -1017,7 +1017,7 @@ public partial class MainWindow : Window
         NewAppBox.Clear();
     }
 
-    /// <summary>Shows the calibration page, for one knob or for all. It replaces the knob cards, like presets and settings.</summary>
+    /// <summary>Shows the calibration page, for this knob or the one chosen last. It replaces the knob cards, like presets and settings.</summary>
     private void OpenCalibration(KnobViewModel? knob = null)
     {
         Dropdown.Close();
@@ -1026,7 +1026,7 @@ public partial class MainWindow : Window
         PresetsView.Visibility = Visibility.Collapsed;
         SettingsView.Visibility = Visibility.Collapsed;
         CalibrationPage.Visibility = Visibility.Visible;
-        if (knob is null) _calibration.ShowAll();
+        if (knob is null) _calibration.ShowKnobs();
         else _calibration.ShowFor(knob);
         MarkView();
     }

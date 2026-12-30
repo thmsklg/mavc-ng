@@ -103,9 +103,10 @@ public readonly record struct Calibration(int Min, int Max, int DeadZonePercent 
 }
 
 /// <summary>
-/// Measures one knob: first its middle, then all the way down, then all the way up. The user says when each step is done.
-/// Nothing here guesses that an end was reached: a pot that stops at 95 looks the same as one that is not turned fully yet.
-/// The middle is known first, so what can be told is whether the knob was turned to both sides of it.
+/// Measures one knob: first its middle, then all the way down, then all the way up.
+/// Nothing here knows that an end was reached: a pot that stops at 95 looks the same as one that is not turned fully yet.
+/// The middle is known first, so what can be told is which side of it the knob is on, and how far.
+/// Turning further after a step has ended still counts, because the lowest and highest readings are kept to the last.
 /// </summary>
 public sealed class CalibrationRecorder
 {
@@ -135,7 +136,7 @@ public sealed class CalibrationRecorder
         Max = Math.Max(Max, Clamp(raw));
     }
 
-    /// <summary>The user says the knob is all the way down.</summary>
+    /// <summary>The knob is all the way down.</summary>
     public void MarkDown(int raw)
     {
         Add(raw);
@@ -152,7 +153,14 @@ public sealed class CalibrationRecorder
         return side != 0 && (_down is not int down || side == -Side(down));
     }
 
-    /// <summary>The user says the knob is all the way up. Null when it was not turned to both sides of its middle.</summary>
+    /// <summary>True when the knob is turned the way this step asks for, and more than halfway from its middle to the end of the scale.</summary>
+    public bool IsNearEnd(int raw)
+    {
+        int end = raw < Middle ? KnobMath.RawMin : KnobMath.RawMax;
+        return IsTurned(raw) && Math.Abs(raw - Middle) * 2 > Math.Abs(end - Middle);
+    }
+
+    /// <summary>The knob is all the way up. Null when it was not turned to both sides of its middle.</summary>
     public (int Min, int Max, int Middle)? Finish(int raw)
     {
         Add(raw);
