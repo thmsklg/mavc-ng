@@ -1203,7 +1203,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         for (int i = 0; i < _config.Knobs.Count; i++)
         {
             var knob = new KnobViewModel(i, _config.Knobs[i], Targets);
-            if (i < previous.Count) knob.CopyReadingFrom(previous[i]);
+            if (i < previous.Count)
+            {
+                knob.CopyReadingFrom(previous[i]);
+                if (knob.Reverse != previous[i].Reverse) Post(() => UseReadingAgain(knob.Index));   // once all cards are there
+            }
             // Only the knob's settings count as unsaved changes. Live readings, the level, and the running-app dots do not.
             knob.PropertyChanged += (_, e) =>
             {
@@ -1216,6 +1220,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             };
             knob.PropertyChanged += (_, e) =>
             {
+                if (e.PropertyName == nameof(KnobViewModel.Reverse)) UseReadingAgain(knob.Index);
                 if (e.PropertyName == nameof(KnobViewModel.Name))
                     foreach (PresetViewModel p in Presets) p.RefreshTargetsText();
             };
@@ -1224,11 +1229,21 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    /// <summary>
+    /// Handles a knob's last reading once more, as if the knob box had just sent it: after a change such as Reverse the
+    /// slider and the volume follow at once, not only when the knob is turned. Nothing happens before a first reading.
+    /// </summary>
+    private void UseReadingAgain(int index)
+    {
+        if (_lastRaw.TryGetValue(index, out int raw))
+            _work.Writer.TryWrite(new Work(ReverseKnobOrderRuntime ? _config.Knobs.Count - 1 - index : index, raw, FromHardware: true));
+    }
+
     /// <summary>A pending change: a physical frame (value is the raw reading) or a slider move (value is the level).</summary>
     public readonly record struct Work(int KnobIndex, int Value, bool FromHardware);
 
     /// <summary>Applies queued changes to the mixer. Runs on a background thread.</summary>
-    private readonly Dictionary<int, int> _lastRaw = new();
+    private readonly ConcurrentDictionary<int, int> _lastRaw = new();
     private readonly DateTime _startedAt = DateTime.UtcNow;
 
     private async Task ProcessAsync()
@@ -1289,7 +1304,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             int raw = item.Value;
             // Look the card up again on the UI thread: if the cards were rebuilt meanwhile, the new card gets the value.
             Post(() => { if (index < Knobs.Count) Knobs[index].SetPhysical(raw); });
-            level = knob.Calibration.Apply(raw);
+            level = knob.LevelAt(raw);
             int shown = level;
             // The board resends every knob on connect. Only a real change shows the overlay.
             bool moved = _lastRaw.TryGetValue(knob.Index, out int previous) && previous != raw && DateTime.UtcNow - _startedAt > TimeSpan.FromSeconds(5);
@@ -1297,7 +1312,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             if (moved) Post(() => LevelShown?.Invoke(this, (knob.Index, shown)));
         }
 
-        float volume = KnobMath.ToVolume(level, knob.Reverse);
+        float volume = KnobMath.ToVolume(level);
         // A knob dropping to zero is the thing to explain when a volume "goes back to zero": say who asked for it.
         if (level == 0)
             Services.MixerLog.Throttled($"zero{knob.Index}",
@@ -1627,8 +1642,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             KnobViewModel knob = Knobs[index];
             preset.KnobsBefore[index] = knob.Level;
             _heldKnobs[index] = knob.Raw;
-            // The preset's level is a volume: a reversed knob is turned the other way to reach it.
-            TurnKnob(knob, knob.Reverse ? 100 - preset.Percent : preset.Percent);
+            TurnKnob(knob, preset.Percent);
         }
 
         // Targets chosen on their own. One that is also on one of the preset's knobs simply follows that knob.
@@ -1641,7 +1655,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             preset.Before[target] = before;
             _heldTargets[target] = 0;
         }
-        float volume = KnobMath.ToVolume(preset.Percent, false);
+        float volume = KnobMath.ToVolume(preset.Percent);
         Run(direct.Select(t => (t, volume)).ToList());
 
         preset.IsActive = true;
@@ -1667,7 +1681,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             _heldTargets.TryRemove(target, out _);
             // A target that is on a knob goes back to that knob's level; any other to the volume it had before.
             KnobViewModel? knob = Knobs.FirstOrDefault(k => k.Chosen.Contains(target));
-            if (knob is not null) steps.Add((target, KnobMath.ToVolume(knob.Level, knob.Reverse)));
+            if (knob is not null) steps.Add((target, KnobMath.ToVolume(knob.Level)));
             else if (before is float b) steps.Add((target, b));
         }
         Run(steps);
@@ -1779,7 +1793,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
         foreach (KnobViewModel knob in kept)
         {
-            float wanted = KnobMath.ToVolume(knob.Level, knob.Reverse);
+            float wanted = KnobMath.ToVolume(knob.Level);
             foreach (KnobTarget target in knob.Chosen.ToList())
             {
                 // A target a preset holds keeps the preset's level until the preset is switched off.
