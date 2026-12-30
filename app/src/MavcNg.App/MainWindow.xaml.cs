@@ -970,7 +970,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Opens a link from the settings in the default browser.</summary>
-    private async void CheckUpdates_Click(object sender, RoutedEventArgs e) => await _viewModel.CheckForUpdatesAsync(quiet: false);
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e) =>
+        await HouseStyle.Controls.Busy.Run((System.Windows.Controls.Button)sender, () => _viewModel.CheckForUpdatesAsync(quiet: false));
 
     private async void InstallUpdate_Click(object sender, RoutedEventArgs e) => await _viewModel.InstallUpdateAsync();
 

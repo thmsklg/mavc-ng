@@ -155,6 +155,9 @@ preset can set everything on a knob. Targets are grouped Functions, Input, Outpu
 **`NavMenu`** (`NavMenu.xaml`): the side menu used by Settings and Presets. Give it `ItemsSource`, an
 `ItemTemplate` built on `NavButton`, and optionally a `Footer` (for example "+ New preset").
 
+**`Busy`** (`Busy.cs`): `await Busy.Run(button, work)` spins a button's icon while the work runs and always finishes the turn, so a
+quick click shows too. Use it for refresh buttons.
+
 **`SliderWheel`** (`SliderWheel.cs`): the mouse wheel over any slider moves it by its
 `SmallChange` a notch. The page scrolls only when the mouse is beside the slider.
 
