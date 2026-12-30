@@ -2,10 +2,11 @@
 #include <stdint.h>
 
 /**
- * Smooths a noisy 12-bit potentiometer reading and maps it to 0..100.
+ * Smooths a noisy 12-bit potentiometer reading.
  *
  * Exponential moving average on the raw value, followed by a hysteresis
- * band on the mapped value so the output does not flicker around a boundary.
+ * band so the output does not flicker. rawOutput() is what goes to the app;
+ * the 0..100 mapping is only used to decide when to send (see temporal_lock.h).
  * Pure C++ on purpose: it compiles and is unit-tested natively, without hardware.
  */
 class KnobFilter {
@@ -52,6 +53,8 @@ public:
 
     bool hasOutput() const { return hasOutput_; }
     int output() const { return output_; }
+    /// The filtered reading behind output(), 0..MAX_RAW.
+    int rawOutput() const { return lastRaw_; }
 
 private:
     float alpha_;

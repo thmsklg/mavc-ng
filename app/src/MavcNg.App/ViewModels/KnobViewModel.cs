@@ -122,14 +122,14 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
     }
 
-    /// <summary>Physical reading from the potentiometer, 0..100.</summary>
+    /// <summary>Raw ADC reading of the potentiometer, 0..4095.</summary>
     public int Raw
     {
         get => _raw;
         private set => SetField(ref _raw, value, nameof(Raw), nameof(RawText), nameof(HardwareText));
     }
 
-    public string RawText => $"{Raw}%";
+    public string RawText => $"{KnobMath.ToPercent(Raw)}%";
 
     /// <summary>Volume level after calibration and reverse, 0..100. Bound to the slider.</summary>
     public int Level
@@ -172,7 +172,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     }
 
     /// <summary>One line: the knob's position on the left, the volume sent to Windows on the right.</summary>
-    public string HardwareText => $"{Raw}%  →  {Level}%";
+    public string HardwareText => $"{RawText}  →  {Level}%";
 
 
     /// <summary>Raised when the user moves the on-screen slider.</summary>
@@ -236,7 +236,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     }
 
     public string CalibrationText => Calibration.IsValid
-        ? $"range {Calibration.Min}–{Calibration.Max}"
+        ? $"range {KnobMath.ToPercent(Calibration.Min)}–{KnobMath.ToPercent(Calibration.Max)}"
         : "not calibrated";
 
     public bool IsRecording => _recorder is not null;

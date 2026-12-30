@@ -71,10 +71,20 @@ public sealed class KnobSettings
     /// <summary>The name the user gave this knob, or empty for "Knob 1" and so on.</summary>
     public string Name { get; set; } = "";
 
-    /// <summary>Measured physical range. Defaults to the full scale, which means "not calibrated".</summary>
-    public int CalibrationMin { get; set; } = 0;
+    /// <summary>Measured physical range in raw ADC readings. Defaults to the full scale, which means "not calibrated".</summary>
+    public int CalibrationRawMin { get; set; } = KnobMath.RawMin;
 
-    public int CalibrationMax { get; set; } = 100;
+    public int CalibrationRawMax { get; set; } = KnobMath.RawMax;
+
+    /// <summary>Legacy range and middle in percent, read once when loading old files, then moved into the raw ones.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? CalibrationMin { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? CalibrationMax { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? CalibrationMid { get; set; }
 
     /// <summary>Dead zone at the start of travel, in percent (0..10). Also the end's, unless CalibrationDeadZoneEnd is set.</summary>
     public int CalibrationDeadZone { get; set; } = 0;
@@ -91,24 +101,24 @@ public sealed class KnobSettings
     /// <summary>The knob's range was measured with a sweep.</summary>
     public bool CalibrationMeasured { get; set; }
 
-    /// <summary>The reading at the position that looks like the middle on the box; it gives 50%. Missing means not set.</summary>
-    public int? CalibrationMid { get; set; }
+    /// <summary>The raw reading at the position that looks like the middle on the box; it gives 50%. Missing means not set.</summary>
+    public int? CalibrationRawMid { get; set; }
 
     [JsonIgnore]
     public Knobs.Calibration Calibration
     {
-        get => new(CalibrationMin, CalibrationMax, CalibrationDeadZone, CalibrationCurve, CalibrationDeadZoneEnd, CalibrationOff, CalibrationMeasured, CalibrationMid);
+        get => new(CalibrationRawMin, CalibrationRawMax, CalibrationDeadZone, CalibrationCurve, CalibrationDeadZoneEnd, CalibrationOff, CalibrationMeasured, CalibrationRawMid);
         set
         {
             var c = value.Clamped();
-            CalibrationMin = c.Min;
-            CalibrationMax = c.Max;
+            CalibrationRawMin = c.Min;
+            CalibrationRawMax = c.Max;
             CalibrationDeadZone = c.DeadZonePercent;
             CalibrationDeadZoneEnd = c.DeadZoneEndPercent;
             CalibrationCurve = c.Curve;
             CalibrationOff = c.Off;
             CalibrationMeasured = c.Measured;
-            CalibrationMid = c.Mid;
+            CalibrationRawMid = c.Mid;
         }
     }
 
@@ -122,6 +132,15 @@ public sealed class KnobSettings
         Targets = targets.Where(t => t.Kind != TargetKind.None).Select(TargetEntry.From).ToList();
         TargetKind = TargetKind.None;
         TargetName = "";
+    }
+
+    /// <summary>Converts a calibration saved in percent to raw readings, once.</summary>
+    internal void MigratePercentCalibration()
+    {
+        if (CalibrationMin is int min) CalibrationRawMin = KnobMath.FromPercent(min);
+        if (CalibrationMax is int max) CalibrationRawMax = KnobMath.FromPercent(max);
+        if (CalibrationMid is int mid) CalibrationRawMid = KnobMath.FromPercent(mid);
+        CalibrationMin = CalibrationMax = CalibrationMid = null;
     }
 
     /// <summary>Moves a legacy single target into the list, once.</summary>
@@ -313,6 +332,7 @@ public sealed class AppConfig
         {
             knob.Targets ??= new List<TargetEntry>();
             knob.MigrateLegacyTarget();
+            knob.MigratePercentCalibration();
         }
         var (x, y) = CornerPosition(config.OverlayCorner ?? "BottomRight");
         config.OverlayX = Math.Clamp(config.OverlayX ?? x, 0, 100);

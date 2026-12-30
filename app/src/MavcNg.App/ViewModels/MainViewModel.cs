@@ -1361,7 +1361,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         // A preset holds this knob: the knob box's small wobble does not undo it, a real turn takes the knob back.
         if (item.FromHardware && _heldKnobs.TryGetValue(index, out int heldRaw))
         {
-            if (Math.Abs(item.Value - heldRaw) < HandTurn)
+            if (Math.Abs(item.Value - heldRaw) < HandTurn * KnobMath.RawPerPercent)
                 return;
             _heldKnobs.TryRemove(index, out _);
             Post(() => ReleaseKnob(index));
@@ -1375,7 +1375,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             level = knob.LevelAt(raw);
             int shown = level;
             // The board resends every knob on connect. Only a real change shows the overlay.
-            bool moved = _lastRaw.TryGetValue(knob.Index, out int previous) && previous != raw && DateTime.UtcNow - _startedAt > TimeSpan.FromSeconds(5);
+            // Raw readings also change within one percent; that is not worth showing unless a calibration makes it a step.
+            bool moved = _lastRaw.TryGetValue(knob.Index, out int previous)
+                && (KnobMath.ToPercent(previous) != KnobMath.ToPercent(raw) || knob.LevelAt(previous) != level)
+                && DateTime.UtcNow - _startedAt > TimeSpan.FromSeconds(5);
             _lastRaw[knob.Index] = raw;
             if (moved) Post(() => LevelShown?.Invoke(this, (knob.Index, shown)));
         }

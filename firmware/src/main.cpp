@@ -192,9 +192,15 @@ void loop() {
     }
     lastSampleMs = now;
 
-    for (int i = 0; i < knobCount; i++) {
-        int value = filters[i].update(analogRead(knobPins[i]));
-        if (!filters[i].hasOutput() || value == lastSent[i] || !locks[i].allow(value, now)) {
+    // Start after the knob that was sent last: raw readings change often, and one knob must not keep the others waiting.
+    static int firstKnob = 0;
+    const int start = firstKnob;
+    for (int n = 0; n < knobCount; n++) {
+        const int i = (start + n) % knobCount;
+        // The lock judges the percentage; what is sent is the raw reading behind it.
+        const int percent = filters[i].update(analogRead(knobPins[i]));
+        const int raw = filters[i].rawOutput();
+        if (!filters[i].hasOutput() || raw == lastSent[i] || !locks[i].allow(percent, now)) {
             continue;
         }
         if (now - lastSendMs < MIN_SEND_INTERVAL_MS) {
@@ -202,9 +208,10 @@ void loop() {
         }
 
         char frame[12];
-        protocol::encodeFrame(frame, i, value);
+        protocol::encodeFrame(frame, i, raw);
         Serial.print(frame);
-        lastSent[i] = value;
+        firstKnob = i + 1;
+        lastSent[i] = raw;
         lastSendMs = now;
     }
 

@@ -136,7 +136,7 @@ public sealed class GuideRow : INotifyPropertyChanged
 
     internal void Refresh(GuideStep step)
     {
-        Position = KnobMath.ToVolume(Knob.Raw);
+        Position = Math.Clamp(Knob.Raw / (double)KnobMath.RawMax, 0, 1);
         (Done, Status) = step switch
         {
             GuideStep.Middle => (false, $"Reads {Knob.RawText}"),
