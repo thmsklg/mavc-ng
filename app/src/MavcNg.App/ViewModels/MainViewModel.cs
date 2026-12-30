@@ -1842,22 +1842,21 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         });
     }
 
-    public bool RowsLayout => _config.CardLayout == "rows";
+    /// <summary>The knobs are stacked. Together with <see cref="ColumnsLayout"/> it is the switch above the cards: choosing one sets it.</summary>
+    public bool RowsLayout { get => _config.CardLayout == "rows"; set { if (value) SetLayout("rows"); } }
 
-    public ICommand ToggleLayoutCommand => _toggleLayout ??= new RelayCommand(ToggleLayout);
-    private ICommand? _toggleLayout;
+    /// <summary>The knobs are side by side.</summary>
+    public bool ColumnsLayout { get => !RowsLayout; set { if (value) SetLayout("columns"); } }
 
     /// <summary>
     /// Switches between columns and rows. A view choice like this is saved straight away, but on its own:
     /// other changes that are not saved yet stay unsaved.
     /// </summary>
-    private void ToggleLayout()
+    private void SetLayout(string layout)
     {
-        // Work out the new layout once: the change is applied to the live config and to the saved copy,
-        // and the second time RowsLayout would already show the new value and put the old one back.
-        string layout = RowsLayout ? "columns" : "rows";
+        if (_config.CardLayout == layout) return;
         SaveViewChoice(c => c.CardLayout = layout);
-        Changed(nameof(RowsLayout));
+        Changed(nameof(RowsLayout), nameof(ColumnsLayout));
     }
 
     /// <summary>True when the sidebar shows the names next to its icons.</summary>
@@ -1979,7 +1978,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _checkUpdates = _config.CheckForUpdates;
         Changed(nameof(CheckForUpdates), nameof(OverlayIndex), nameof(OverlayTextColor), nameof(OverlayBackgroundColor), nameof(OverlayBarColor), nameof(OverlayHalo), nameof(OverlayHaloOn), nameof(OverlayHaloSize), nameof(OverlayHaloColor));
         Changed(nameof(OverlayNeedle));
-        Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(OverlayShowAll), nameof(RowsLayout), nameof(SidebarExpanded));
+        Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(OverlayShowAll), nameof(RowsLayout), nameof(ColumnsLayout), nameof(SidebarExpanded));
         Changed(nameof(OverlayBackground));
         Changed(nameof(CustomAccentHex), nameof(IsCustomAccent), nameof(AccentOptions), nameof(FontName), nameof(FontLabel));
         Changed(nameof(KnobCount), nameof(CanAddKnob), nameof(PinRows));
