@@ -1,3 +1,4 @@
+using HouseStyle.Controls;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -237,7 +238,7 @@ public partial class MainWindow : Window
                 () => { _viewModel.ToggleMicListening(id); Dropdown.Rebuild(); }, KeepOpen: true)
             {
                 Detail = () => $"{_viewModel.MicLevel(id)}%",
-                Hot = () => _viewModel.MicLevel(id) >= 8,
+                Hot = () => _viewModel.MicLevel(id) >= MavcNg.Audio.LevelMeter.HeardPercent,
             };
         }
     }
@@ -285,7 +286,8 @@ public partial class MainWindow : Window
         if (ActualHeight <= 0 || Content is not FrameworkElement content) return;
         Sidebar.Measure(new System.Windows.Size(SidebarColumn.ActualWidth, double.PositiveInfinity));
         double chromeH = ActualHeight - content.ActualHeight;
-        MinHeight = Math.Max(300, (Sidebar.DesiredSize.Height + 12) * (_viewModel.UiScale / 100.0) + chromeH);
+        // Rows: also room for the presets, the tools and a card or two when the window is narrow.
+        MinHeight = Math.Max(_viewModel.RowsLayout ? 420 : 300, (Sidebar.DesiredSize.Height + 12) * (_viewModel.UiScale / 100.0) + chromeH);
     }
 
     private const double WindowFrame = 20;
@@ -473,7 +475,10 @@ public partial class MainWindow : Window
         if (e.PropertyName == nameof(MainViewModel.UiScale))
             ApplyScale();
         if (e.PropertyName is nameof(MainViewModel.UiScale) or nameof(MainViewModel.RowsLayout))
+        {
             ApplyMinWidth();
+            ApplyMinHeight();
+        }
         // Save and Discard appear and disappear in the sidebar.
         if (e.PropertyName is nameof(MainViewModel.Dirty) or nameof(MainViewModel.UiScale))
             Dispatcher.BeginInvoke(ApplyMinHeight, System.Windows.Threading.DispatcherPriority.Loaded);
@@ -837,14 +842,13 @@ public partial class MainWindow : Window
         string? port = _viewModel.FlashPort();
         if (port is null)
         {
-            System.Windows.MessageBox.Show(this, "More than one COM port is available. Choose the knob box's port under Connection first.",
-                "Flash firmware", MessageBoxButton.OK, MessageBoxImage.Information);
+            Dialog.Tell(this, "Choose a port first", "More than one COM port is available. Choose the knob box's port under Connection, then try again.");
             return;
         }
-        var answer = System.Windows.MessageBox.Show(this,
-            $"Write the MAVC-NG firmware to the knob box on {port}?\n\nIt takes about half a minute. Keep the knob box plugged in until it is done.",
-            "Flash firmware", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
-        if (answer == MessageBoxResult.OK)
+        string? answer = Dialog.Show(this, $"Write the firmware to the knob box on {port}?",
+            "It takes about half a minute. Keep the knob box plugged in until it is done.",
+            new("Cancel", null), new("Flash firmware", "flash", DialogKind.Primary));
+        if (answer is not null)
             await _viewModel.FlashFirmwareAsync(port);
     }
 
@@ -1021,23 +1025,30 @@ public partial class MainWindow : Window
     {
         _saveWindowTimer.Stop();
         SaveWindowNow();
-        if (_viewModel.Dirty)
+        // On Exit the question was asked before: once the app is shutting down, closing cannot be stopped any more.
+        if (!App.IsExiting && !SettleChanges())
         {
-            var answer = System.Windows.MessageBox.Show(this, "You have unsaved changes. Save them before closing?",
-                "MAVC-NG", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-            if (answer == MessageBoxResult.Cancel)
-            {
-                e.Cancel = true;
-                return;
-            }
-            if (answer == MessageBoxResult.Yes) _viewModel.SaveCommand.Execute(null);
-            else _viewModel.RevertCommand.Execute(null);
+            e.Cancel = true;
+            return;
         }
 
         if (!App.IsExiting) App.ExitIfDev();
         if (App.IsExiting) return;
         e.Cancel = true;
         Hide();
+    }
+
+    /// <summary>Asks what to do with unsaved changes, if there are any, and does it. False when the user wants to stay.</summary>
+    public bool SettleChanges()
+    {
+        if (!_viewModel.Dirty) return true;
+        if (OwnedWindows.OfType<Dialog>().Any()) return false;   // Exit in the tray menu while a question is open
+        string? answer = Dialog.Show(this, "Save your changes?", "Some changes are not saved yet.",
+            new("Cancel", null), new("Discard", "discard"), new("Save", "save", DialogKind.Primary));
+        if (answer is null) return false;
+        if (answer == "save") _viewModel.SaveCommand.Execute(null);
+        else _viewModel.RevertCommand.Execute(null);
+        return true;
     }
 
     /// <summary>The targets being dragged from one knob, and the knob they come from.</summary>

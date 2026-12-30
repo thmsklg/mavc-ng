@@ -1,3 +1,4 @@
+using HouseStyle.Controls;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -215,10 +216,8 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
     private void Reset_Click(object sender, RoutedEventArgs e)
     {
         if (_knob is null) return;
-        var answer = System.Windows.MessageBox.Show(Window.GetWindow(this),
-            $"Reset {_knob.LongTitle}?\n\nThis removes its calibration, dead zones and response curve, and the knob goes back to its physical range. You would have to calibrate it again. This cannot be undone.",
-            "Reset this knob", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-        if (answer != MessageBoxResult.Yes) return;
+        if (!Dialog.Ask(Window.GetWindow(this), $"Reset {_knob.LongTitle}?",
+            "Its calibration, dead zones and response curve are removed. This cannot be undone.", "Reset")) return;
         _loading = true;
         DeadStart.Value = 0;
         DeadEnd.Value = 0;

@@ -67,28 +67,16 @@ public sealed class AudioMixer : IDisposable
         }
     }
 
-    /// <summary>A microphone a knob has set, kept open so Windows reports every change to it.</summary>
-    private sealed class HeldMicrophone(MMDevice device) : IDisposable
-    {
-        public MMDevice Device { get; } = device;
-        public float Level { get; set; }
-        public bool Mute { get; set; }
-
-        /// <summary>The knob is switched to "Keep it at this level": a change by another program is undone.</summary>
-        public bool Keep { get; set; }
-
-        public void Dispose() => Device.Dispose();
-    }
-
-    private readonly Dictionary<string, HeldMicrophone> _held = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>The microphones a knob keeps at its level, kept open so Windows reports every change to them.</summary>
+    private readonly Dictionary<string, HeldVolume> _held = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _heldGate = new();
 
     /// <summary>The knob's level is the Windows volume, 0..100 %. At 0 the microphone is muted.</summary>
     private void ApplyMicrophone(MMDevice mic, float level, bool keep, bool leaveMute)
     {
         bool mute = level <= 0.005f;
+        Hold(mic.ID, level, mute, keep);   // first: otherwise the knob's own change looks like another program's
         SetMicrophone(mic.AudioEndpointVolume, level, mute, leaveMute);
-        Hold(mic.ID, level, mute, keep);
     }
 
     private static void SetMicrophone(AudioEndpointVolume volume, float level, bool mute, bool leaveMute = false)
@@ -107,20 +95,27 @@ public sealed class AudioMixer : IDisposable
     {
         lock (_heldGate)
         {
-            if (!_held.TryGetValue(deviceId, out HeldMicrophone? held))
+            if (!_held.TryGetValue(deviceId, out HeldVolume? held))
             {
                 if (!keep) return;
                 MMDevice device;
-                try { device = _enumerator.GetDevice(deviceId); }
+                AudioEndpointVolume volume;
+                try
+                {
+                    device = _enumerator.GetDevice(deviceId);
+                    volume = device.AudioEndpointVolume;
+                }
                 catch (COMException) { return; }
-                held = new HeldMicrophone(device);
-                HeldMicrophone listening = held;
-                device.AudioEndpointVolume.OnVolumeNotification += data => OnMicrophoneChanged(listening, data);
+                held = new HeldVolume(
+                    () => (volume.MasterVolumeLevelScalar, volume.Mute),
+                    (to, muted) => SetMicrophone(volume, to, muted, leaveMute: true),
+                    device.Dispose);
+                HeldVolume reported = held;
+                // Not from inside Windows' notification, which must never wait: a worker thread looks and puts it back.
+                volume.OnVolumeNotification += _ => ThreadPool.QueueUserWorkItem(_ => reported.PutBack());
                 _held[deviceId] = held;
             }
-            held.Level = level;
-            held.Mute = mute;
-            held.Keep = keep;
+            held.Want(level, mute, keep);
         }
     }
 
@@ -132,7 +127,7 @@ public sealed class AudioMixer : IDisposable
     {
         lock (_heldGate)
         {
-            foreach (HeldMicrophone held in _held.Values) held.Dispose();
+            foreach (HeldVolume held in _held.Values) held.Dispose();
             _held.Clear();
         }
     }
@@ -174,29 +169,6 @@ public sealed class AudioMixer : IDisposable
         }
         catch (COMException) { /* no recording device */ }
         return ids;
-    }
-
-    /// <summary>Windows reports a change to a held microphone. Anything that is not the knob's value is undone.</summary>
-    private void OnMicrophoneChanged(HeldMicrophone held, AudioVolumeNotificationData data)
-    {
-        float level;
-        bool mute;
-        lock (_heldGate)
-        {
-            if (!held.Keep) return;
-            level = held.Level;
-            mute = held.Mute;
-        }
-        // Only the volume is kept (and the mute of a knob at 0). Someone muting the microphone by hand stays muted.
-        bool moved = mute ? !data.Muted : Math.Abs(data.MasterVolume - level) > 0.01f;
-        if (!moved) return;
-
-        // Not from inside Windows' notification: put it back from a worker thread.
-        ThreadPool.QueueUserWorkItem(_ =>
-        {
-            try { SetMicrophone(held.Device.AudioEndpointVolume, level, mute, leaveMute: true); }
-            catch (COMException) { /* unplugged meanwhile */ }
-        });
     }
 
     /// <summary>Sets every plugged-in recording device whose name matches. Returns how many were changed.</summary>
@@ -368,7 +340,7 @@ public sealed class AudioMixer : IDisposable
     {
         lock (_heldGate)
         {
-            foreach (HeldMicrophone held in _held.Values) held.Dispose();
+            foreach (HeldVolume held in _held.Values) held.Dispose();
             _held.Clear();
         }
         _enumerator.Dispose();

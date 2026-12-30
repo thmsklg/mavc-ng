@@ -90,6 +90,9 @@
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushControlHover}" />
                                 <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
                             </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.4" />
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -319,7 +322,7 @@
                                                              Foreground="{DynamicResource BrushText}" Background="Transparent" BorderThickness="0" Padding="0"
                                                              CaretBrush="{DynamicResource BrushAccent}" HorizontalAlignment="Left" ToolTip="Click to type the volume, 0 to 100, then press Enter"
                                                              KeyDown="Level_KeyDown" />
-                                                    <Slider MinWidth="0" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" ToolTip="Drag to set the volume" />
+                                                    <Slider MinWidth="0" Minimum="0" Maximum="100" SmallChange="2" Value="{Binding Level, Mode=TwoWay}" ToolTip="Drag it or turn the mouse wheel to set the volume" />
 
                                                     <!-- Targets: up to four rows visible, scrolls beyond that -->
                                                     <ListBox ItemsSource="{Binding Chosen}" MaxHeight="176" Margin="0,14,0,0" Background="Transparent" BorderThickness="0"
@@ -359,8 +362,8 @@
                         <TextBlock Text="{Binding Title}" Width="60" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"
                                    VerticalAlignment="Center" Margin="0,0,8,0" Cursor="SizeAll" Background="Transparent"
                                    MouseMove="KnobHandle_MouseMove" />
-                        <Slider MinWidth="0" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center"
-                                Margin="0,0,12,0" ToolTip="Drag to set the volume" />
+                        <Slider MinWidth="0" Grid.Column="1" Minimum="0" Maximum="100" SmallChange="2" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center"
+                                Margin="0,0,12,0" ToolTip="Drag it or turn the mouse wheel to set the volume" />
                         <Button Grid.Column="3" Style="{StaticResource IconButton}" Content="&#xE712;" FontSize="16" Width="32" Height="32"
                                 Click="KnobSettings_Click" ToolTip="Name, targets and settings of this knob" AutomationProperties.Name="Knob menu" />
                     </Grid>
@@ -387,7 +390,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KnobHeaderPlain}" Focusable="False" VerticalAlignment="Center" Margin="0,0,16,0" />
-                        <Slider MinWidth="0" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center" ToolTip="Drag to set the volume" />
+                        <Slider MinWidth="0" Grid.Column="1" Minimum="0" Maximum="100" SmallChange="2" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center" ToolTip="Drag it or turn the mouse wheel to set the volume" />
                         <TextBox Grid.Column="2" Text="{Binding LevelEdit, UpdateSourceTrigger=LostFocus}" FontSize="15" FontWeight="SemiBold"
                                  Foreground="{DynamicResource BrushText}" Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" Typography.NumeralAlignment="Tabular"
                                  CaretBrush="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="Click to type the volume, 0 to 100, then press Enter"
@@ -432,7 +435,7 @@
                             <ColumnDefinition Width="44" />
                         </Grid.ColumnDefinitions>
                         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KnobHeaderPlain}" Focusable="False" VerticalAlignment="Center" Margin="0,0,16,0" />
-                        <Slider MinWidth="0" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center" ToolTip="Drag to set the volume" />
+                        <Slider MinWidth="0" Grid.Column="1" Minimum="0" Maximum="100" SmallChange="2" Value="{Binding Level, Mode=TwoWay}" VerticalAlignment="Center" ToolTip="Drag it or turn the mouse wheel to set the volume" />
                         <TextBox Grid.Column="2" Text="{Binding LevelEdit, UpdateSourceTrigger=LostFocus}" FontSize="15" FontWeight="SemiBold"
                                  Foreground="{DynamicResource BrushText}" Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" Typography.NumeralAlignment="Tabular"
                                  CaretBrush="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="Click to type the volume, 0 to 100, then press Enter"
@@ -473,8 +476,8 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- Sidebar: the expand button and the connection state at the top, then the main buttons, save and discard
-             while something is unsaved, and settings at the bottom. Every icon sits in the same 32 px square, 8 px apart.
+        <!-- Sidebar: the expand button at the top, then the pages, save and discard while something is unsaved, and
+             settings and the connection at the bottom. The tools of the Home page are on that page. Every icon sits in the same 32 px square, 8 px apart.
              Glued to the left edge and raised like the cards: the same colour and an edge line, no shadow. -->
         <Border x:Name="Sidebar" Grid.Column="0" Background="{DynamicResource BrushRaised}" BorderBrush="{DynamicResource BrushLine}" BorderThickness="0,0,1,0"
                 Panel.ZIndex="2">
@@ -508,7 +511,7 @@
                     <Border Height="1" Background="{DynamicResource BrushLine}" Margin="2,0,2,8" />
                 </StackPanel>
 
-                <!-- The pages: home, presets, calibrate, settings; the one shown is marked -->
+                <!-- The pages: home, presets, calibrate; the one shown is marked. Settings is at the bottom. -->
                 <StackPanel Grid.Row="1" Margin="5,0,5,0">
                     <!-- Home: the knob cards. The sidebar marks the view being shown: home, presets, calibrate or settings. -->
                     <Button Style="{StaticResource SideButton}" x:Name="HomeButton" Content="&#xE80F;" Tag="Home" Click="Home_Click"
@@ -519,23 +522,6 @@
                     <!-- Calibrate: the range, dead zones and curve of each knob -->
                     <Button Style="{StaticResource SideButton}" x:Name="CalibrateButton" Content="&#xE9E9;" Tag="Calibrate" Click="Calibrate_Click"
                             AutomationProperties.Name="Calibrate" ToolTip="Calibrate the knobs" />
-                    <Grid>
-                        <Button Style="{StaticResource SideButton}" x:Name="SettingsButton" AutomationProperties.Name="Settings" Content="&#xE713;" Tag="Settings"
-                                ToolTip="Settings" Click="Settings_Click" />
-                        <!-- A new version is available: a dot on the Settings button, until it is installed -->
-                        <Ellipse Width="8" Height="8" Fill="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0" IsHitTestVisible="False">
-                            <Ellipse.Style>
-                                <Style TargetType="Ellipse">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding UpdateAvailable}" Value="True">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Ellipse.Style>
-                        </Ellipse>
-                    </Grid>
                 </StackPanel>
 
                 <!-- Save and discard: only while something is unsaved; the space is always kept -->
@@ -556,42 +542,25 @@
                             AutomationProperties.Name="Discard" ToolTip="Discard changes and go back to the saved state" />
                 </StackPanel>
 
-                <!-- Bottom: the view tools, then the connection -->
+                <!-- Bottom: settings, then the connection -->
                 <StackPanel Grid.Row="3" Margin="5,0,5,0">
-                    <!-- Layout: knobs side by side (columns) or stacked (rows). The icon shows the layout a click switches to. -->
-                    <Button Command="{Binding ToggleLayoutCommand}" AutomationProperties.Name="Layout">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource SideButton}">
-                                <Setter Property="Content" Value="&#xE8FD;" />
-                                <Setter Property="Tag" Value="Rows" />
-                                <Setter Property="ToolTip" Value="Show the knobs as rows" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding RowsLayout}" Value="True">
-                                        <Setter Property="Content" Value="&#xECA5;" />
-                                        <Setter Property="Tag" Value="Columns" />
-                                        <Setter Property="ToolTip" Value="Show the knobs as columns" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
-                    <!-- Microphones: opens the list of every connected microphone with its live loudness; a click plays one
-                         through the speakers to test it. The icon lights up while one is playing. -->
-                    <Button Click="Microphones_Click" Content="&#xE720;" Tag="Microphones" AutomationProperties.Name="Microphones"
-                            ToolTip="Test your microphones: see which one hears you, and click one to listen to it. Use headphones.">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource SideButton}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding MicListening}" Value="True">
-                                        <Setter Property="Foreground" Value="{DynamicResource BrushAccent}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
-                    <!-- Fit: once sizes the window to show everything; pressed again it goes as small as it can be -->
-                    <Button Style="{StaticResource SideButton}" Content="&#xE9A6;" Tag="Fit window" Click="Fit_Click"
-                            AutomationProperties.Name="Fit window" ToolTip="Fit the window to all knobs. Press again for the smallest size." />
+                    <Grid>
+                        <Button Style="{StaticResource SideButton}" x:Name="SettingsButton" AutomationProperties.Name="Settings" Content="&#xE713;" Tag="Settings"
+                                ToolTip="Settings" Click="Settings_Click" />
+                        <!-- A new version is available: a dot on the Settings button, until it is installed -->
+                        <Ellipse Width="8" Height="8" Fill="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0" IsHitTestVisible="False">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding UpdateAvailable}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                    </Grid>
                     <!-- Connection: hover to read it. A USB-C socket on the board, and the plug that slides into it when the
                          board connects. Both turn white when connected, grey when not. The dot option replaces the drawing. -->
                     <DockPanel Margin="0,0,0,4">
@@ -682,7 +651,7 @@
         </Border><Grid Grid.Column="1">
             <Grid.RowDefinitions><RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <!-- Cards: the knobs. Columns (side by side) or rows (stacked), switched from the sidebar. -->
+            <!-- Cards: the knobs. Columns (side by side) or rows (stacked), switched at the top right. -->
             <Grid x:Name="CardsView" Grid.Row="0" Margin="6">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -698,47 +667,93 @@
                         <TextBlock Text="{Binding ConnectionProblem}" VerticalAlignment="Center" TextWrapping="Wrap" />
                     </DockPanel>
                 </Border>
-                <!-- Presets: one click on, one click back. Not shown while there are none. -->
-                <ItemsControl x:Name="PresetBar" Grid.Row="1" ItemsSource="{Binding Presets}" Margin="6,6,0,0" Focusable="False">
-                    <ItemsControl.Style>
-                        <Style TargetType="ItemsControl">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Presets.Count}" Value="0">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ItemsControl.Style>
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Button Margin="0,0,8,4" Command="{Binding DataContext.TestPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
-                                    ToolTip="{Binding SwitchTip}" AutomationProperties.Name="{Binding Name, StringFormat='Preset {0}'}">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource ButtonBase}">
-                                        <Setter Property="Background" Value="Transparent" />
-                                        <Setter Property="BorderBrush" Value="{DynamicResource BrushLine}" />
-                                        <Setter Property="Padding" Value="12,0" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                <Setter Property="Background" Value="{DynamicResource BrushActive}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource BrushEdge}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{Binding Name}" MaxWidth="200" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding Percent, StringFormat={}{0}%}" Margin="8,0,0,0" Foreground="{DynamicResource BrushMuted}" />
-                                </StackPanel>
-                            </Button>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <!-- Above the cards: the presets on the left, the tools of this page on the right -->
+                <DockPanel Grid.Row="1" Margin="6,6,6,0">
+                    <StackPanel x:Name="HomeTools" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,0,4">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="DockPanel.Dock" Value="Right" />
+                                <Style.Triggers>
+                                    <!-- Very narrow: the presets need the whole width, so the tools go above them -->
+                                    <DataTrigger Binding="{Binding Compact, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                        <Setter Property="DockPanel.Dock" Value="Top" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <!-- Layout: knobs stacked (rows) or side by side (columns); the one in use is marked -->
+                        <ItemsControl Style="{StaticResource Segmented}" Margin="0,0,4,0">
+                            <RadioButton Style="{StaticResource Segment}" Padding="8,0" GroupName="Layout" IsChecked="{Binding RowsLayout}"
+                                         AutomationProperties.Name="Rows" ToolTip="Show the knobs as rows">
+                                <Path Data="M0,0H14V3H0Z M0,5H14V8H0Z M0,10H14V13H0Z" SnapsToDevicePixels="True"
+                                      Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                            </RadioButton>
+                            <RadioButton Style="{StaticResource Segment}" Padding="8,0" GroupName="Layout" IsChecked="{Binding ColumnsLayout}"
+                                         AutomationProperties.Name="Columns" ToolTip="Show the knobs as columns">
+                                <Path Data="M0,0H3V14H0Z M5,0H8V14H5Z M10,0H13V14H10Z" SnapsToDevicePixels="True"
+                                      Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                            </RadioButton>
+                        </ItemsControl>
+                        <!-- Microphones: opens the list of every connected microphone with its live loudness; a click plays one
+                             through the speakers to test it. The icon lights up while one is playing. -->
+                        <Button Click="Microphones_Click" Content="&#xE720;" AutomationProperties.Name="Microphones"
+                                ToolTip="Test your microphones: see which one hears you, and click one to listen to it. Use headphones.">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding MicListening}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource BrushAccent}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <!-- Fit: once sizes the window to show everything; pressed again it goes as small as it can be -->
+                        <Button Style="{StaticResource IconButton}" Content="&#xE9A6;" Click="Fit_Click"
+                                AutomationProperties.Name="Fit window" ToolTip="Fit the window to all knobs. Press again for the smallest size." />
+                    </StackPanel>
+                    <!-- Presets: one click on, one click back. Not shown while there are none. -->
+                    <ItemsControl x:Name="PresetBar" ItemsSource="{Binding Presets}" Focusable="False">
+                        <ItemsControl.Style>
+                            <Style TargetType="ItemsControl">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Presets.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ItemsControl.Style>
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Margin="0,0,8,4" Command="{Binding DataContext.TestPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
+                                        ToolTip="{Binding SwitchTip}" AutomationProperties.Name="{Binding Name, StringFormat='Preset {0}'}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+                                            <Setter Property="Background" Value="Transparent" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource BrushLine}" />
+                                            <Setter Property="Padding" Value="12,0" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource BrushActive}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource BrushEdge}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Name}" MaxWidth="200" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Percent, StringFormat={}{0}%}" Margin="8,0,0,0" Foreground="{DynamicResource BrushMuted}" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
                 <ItemsControl Grid.Row="2" ItemsSource="{Binding Knobs}">
                     <ItemsControl.ItemContainerStyle>
                         <Style TargetType="ContentPresenter">
@@ -994,39 +1009,49 @@
                                 <ToggleButton Style="{StaticResource Switch}" Content="Start MAVC-NG when Windows starts" IsChecked="{Binding StartWithWindows}" HorizontalAlignment="Left" />
 
                                 <local:SectionHeader Title="UPDATES" Info="MAVC-NG can look for a new version on GitHub when it starts. It never installs anything without your click." />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Check for updates when MAVC-NG starts" IsChecked="{Binding CheckForUpdates}" HorizontalAlignment="Left" />
-                                <TextBlock Text="{Binding UpdateStatus}" Margin="0,8,0,0">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                <!-- One line that says how things stand, with refresh beside it. The button is only there when there is an update. -->
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding VersionText}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource IconButton}" Content="&#xE72C;" FontSize="14" Margin="4,0,0,0" Click="CheckUpdates_Click" IsEnabled="{Binding UpdateIdle}"
+                                            ToolTip="Check for updates" AutomationProperties.Name="Check for updates" />
+                                </StackPanel>
+                                <WrapPanel Margin="0,0,0,12">
+                                    <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Hint}" Margin="0,0,8,0" />
+                                    <TextBlock>
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                                <Setter Property="Margin" Value="0" />
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding UpdateAvailable}" Value="True" />
+                                                            <Condition Binding="{Binding UpdateIdle}" Value="True" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </MultiDataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                        <Hyperlink Click="ReleaseNotes_Click" Foreground="{DynamicResource BrushAccent}" ToolTip="Opens the release page on GitHub">What's new</Hyperlink>
+                                    </TextBlock>
+                                </WrapPanel>
+                                <Button Content="Update and restart" Click="InstallUpdate_Click" IsEnabled="{Binding UpdateIdle}" HorizontalAlignment="Left" Margin="0,0,0,16"
+                                        ToolTip="Downloads the new version, checks it, then restarts MAVC-NG. Your settings stay.">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding UpdateStatus}" Value="">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                <DataTrigger Binding="{Binding UpdateAvailable}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                    <Button Content="Check now" Margin="0,12,0,0" HorizontalAlignment="Left" Click="CheckUpdates_Click" IsEnabled="{Binding UpdateIdle}" ToolTip="Looks for a newer version on GitHub" />
-                                    <StackPanel Orientation="Horizontal">
-                                        <StackPanel.Style>
-                                            <Style TargetType="StackPanel">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding UpdateAvailable}" Value="True">
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </StackPanel.Style>
-                                        <Button Content="Download and install" Margin="8,0,0,0" Click="InstallUpdate_Click" IsEnabled="{Binding UpdateIdle}"
-                                                ToolTip="Downloads the new version, checks it, then restarts MAVC-NG. Your settings stay." />
-                                        <Button Content="What's new" Margin="8,0,0,0" Click="ReleaseNotes_Click" ToolTip="Opens the release page on GitHub" />
-                                    </StackPanel>
-                                </StackPanel>
+                                    </Button.Style>
+                                </Button>
+                                <ToggleButton Style="{StaticResource Switch}" Content="Check for updates when MAVC-NG starts" IsChecked="{Binding CheckForUpdates}" HorizontalAlignment="Left" />
 
                                 <local:SectionHeader Title="ABOUT" />
-                                <TextBlock Text="{Binding VersionText}" Style="{StaticResource Hint}" />
                                 <TextBlock Style="{StaticResource Hint}">
                                     <Run Text="Source code and releases:" />
                                     <Hyperlink NavigateUri="https://github.com/thmsklg/mavc-ng" RequestNavigate="Link_RequestNavigate"
@@ -1333,7 +1358,7 @@
                                 <WrapPanel Margin="0,8,0,0">
                                     <Button Content="Calibrate knobs…" Margin="0,4,8,0" Click="CalibrateFromSettings_Click" ToolTip="Makes the knobs reach exactly 0 and 100%. Open it, press Start, and turn each knob all the way down and up; it stops by itself." />
                                     <Button Content="Standard pins" Margin="0,4,0,0" Click="ResetPins_Click" IsEnabled="{Binding PinsAvailable}"
-                                            ToolTip="Puts the pins back to the standard knob box: GPIO 36, 39, 34, 35 and 32" />
+                                            ToolTip="Puts the pins back to the ones this knob box normally uses" />
                                 </WrapPanel>
                                 <local:SectionHeader Title="KNOB ORDER" Info="Use this if the knob box numbers its knobs from the other side." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Number the knobs from the right"
@@ -1346,6 +1371,35 @@
                                 <local:ChoiceButton ItemsSource="{Binding PortChoices}" SelectedValue="{Binding SerialPortChoice, Mode=TwoWay}" SelectedValuePath="Name"
                                                     DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" Margin="0,8,0,0"
                                                     ToolTip="The COM port of the knob box" />
+                                <local:SectionHeader Title="WIRING" Info="How the knobs in the box are wired. Standard: they get their power from the 3.3 V pin. D1 mini: each knob gets it from a pin of its own. It is stored in the knob box; a new choice also puts the pins back." />
+                                <local:ChoiceButton ItemsSource="{Binding WiringChoices}" SelectedValue="{Binding WiringChoice, Mode=TwoWay}" SelectedValuePath="Name"
+                                                    DisplayMemberPath="Label" IsEnabled="{Binding WiringAvailable}" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0"
+                                                    ToolTip="How the knobs in the box are wired" />
+                                <TextBlock Text="{Binding WiringHint}" Margin="0,8,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding WiringHint}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <!-- The choice does not match what the box seems to be: the same look as the connection notice -->
+                                <Border Margin="0,8,0,0" Padding="12,8" CornerRadius="{StaticResource RadiusControl}" HorizontalAlignment="Left"
+                                        Background="{DynamicResource BrushDangerTint}" BorderBrush="{DynamicResource BrushDangerLine}" BorderThickness="1">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding WiringWarning}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding WiringWarning}" TextWrapping="Wrap" />
+                                </Border>
                                 <local:SectionHeader Title="USB DRIVER" />
                                 <TextBlock Text="{Binding DriverText}" Style="{StaticResource Hint}" />
                                 <Button Content="{Binding DriverButtonText}" HorizontalAlignment="Left" Click="Driver_Click" IsEnabled="{Binding DeviceIdle}"

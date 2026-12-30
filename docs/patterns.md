@@ -78,6 +78,7 @@ resources, so a style that a shared control needs must be app-wide.
 | Style or template                               | Use it for                                                                                      |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `IconButton`                                    | A small icon button outside the sidebar.                                                        |
+| `Segmented` with `Segment`                      | A choice between 2 to 4 options, all visible (house style): Rows or Columns on Home.            |
 | `SideButton`                                    | Sidebar buttons. Icon in `Content`, name in `Tag`; the name shows when the sidebar is expanded. |
 | `TargetBubble`, `TargetItem`, `TargetItemInRow` | The target bubbles on a knob card: status edge, name, remove button on hover.                   |
 | `KnobHeader`                                    | A knob card's title: the fixed number (`#2`) and the editable name.                             |
@@ -140,6 +141,9 @@ preset can set everything on a knob. Targets are grouped Functions, Input, Outpu
 
 **`NavMenu`** (`NavMenu.xaml`): the side menu used by Settings and Presets. Give it `ItemsSource`, an
 `ItemTemplate` built on `NavButton`, and optionally a `Footer` (for example "+ New preset"). It raises `BackClick`.
+
+**`SliderWheel`** (`SliderWheel.cs`, a house-style copy): the mouse wheel over any slider moves it by its
+`SmallChange` a notch. The page scrolls only when the mouse is beside the slider.
 
 **`ScrollFade`** (`ScrollFade.cs`): fades at the top and bottom of a scroll area that only show where there is more
 to scroll. Set `local:ScrollFade.Top` and `local:ScrollFade.Bottom` on a `ScrollViewer` to two rectangles placed

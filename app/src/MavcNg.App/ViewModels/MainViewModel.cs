@@ -70,8 +70,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _serial?.Dispose();
         _firmwareVersion = "";
         _boardPins = Array.Empty<int>();
+        _usablePins = Array.Empty<int>();
         _pinsKnown = false;
-        Changed(nameof(FirmwareText), nameof(PinRows), nameof(PinsAvailable), nameof(PinsHint));
+        _wiring = null;
+        WiringChanged();
+        Changed(nameof(FirmwareText), nameof(PinChoices), nameof(PinRows), nameof(PinsAvailable), nameof(PinsHint));
         _serial = new SerialService(_config.SerialPort, _config.BaudRate);
         _serial.FrameReceived += frame => _work.Writer.TryWrite(new Work(frame.KnobIndex, frame.Value, FromHardware: true));
         _serial.StatusChanged += (status, connected) => Post(() =>
@@ -79,6 +82,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             StatusText = status;
             Connected = connected;
             ConnectionDetail = status;
+            WiringChanged();
+        });
+        _serial.WiringReceived += wiring => Post(() =>
+        {
+            _wiring = wiring;
+            WiringChanged();
         });
         _serial.VersionReceived += version => Post(() =>
         {
@@ -90,6 +99,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             _boardPins = pins.ToArray();
             _pinsKnown = true;
             Changed(nameof(PinRows), nameof(PinsAvailable), nameof(PinsHint));
+            _serial.ScanPins(true);   // one live reading tells which pins this box can use
         });
         _monitor.LevelsChanged += () => Post(() => MicLevelsChanged?.Invoke());
         _monitor.StoppedByItself += why => Post(() =>
@@ -100,6 +110,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         });
         _serial.PinReadingsReceived += readings => Post(() =>
         {
+            TakeUsablePins(readings.Select(r => r.Pin).ToArray());
             DateTime now = DateTime.UtcNow;
             foreach ((int pin, int value) in readings)
             {
@@ -122,7 +133,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private ReleaseInfo? _release;
     private bool _updateAvailable;
     private bool _updateBusy;
-    private string _updateStatus = "";
+    private string _updateStatus = "Not checked yet.";
 
     /// <summary>Look for a newer release when MAVC-NG starts (a setting; nothing is installed without a click).</summary>
     public bool CheckForUpdates { get => _checkUpdates; set { if (value == _checkUpdates) return; _checkUpdates = value; Changed(nameof(CheckForUpdates)); MarkDirty(); } }
@@ -130,7 +141,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>What the last check found, or what the download is doing.</summary>
     public string UpdateStatus { get => _updateStatus; private set => SetField(ref _updateStatus, value, nameof(UpdateStatus)); }
 
-    /// <summary>True when GitHub has a newer release. Shows the dot on the Settings button and the install buttons.</summary>
+    /// <summary>True when GitHub has a newer release. Shows the dot on the Settings button and the update button.</summary>
     public bool UpdateAvailable { get => _updateAvailable; private set => SetField(ref _updateAvailable, value, nameof(UpdateAvailable)); }
 
     public bool UpdateBusy { get => _updateBusy; private set => SetField(ref _updateBusy, value, nameof(UpdateBusy), nameof(UpdateIdle)); }
@@ -142,7 +153,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private static Version RunningVersion => typeof(MainViewModel).Assembly.GetName().Version ?? new Version(0, 0);
 
-    /// <summary>Asks GitHub for the latest release. A quiet check (at start) says nothing unless there is an update.</summary>
+    /// <summary>Asks GitHub for the latest release. A quiet check (at start) says nothing when it fails.</summary>
     public async Task CheckForUpdatesAsync(bool quiet)
     {
         if (UpdateBusy) return;
@@ -161,7 +172,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             _release = result.Release;
             UpdateAvailable = result.Available;
             Changed(nameof(ReleasePage));
-            if (!quiet || result.Available) UpdateStatus = result.Message;
+            // A quiet check that failed says nothing: being offline at the start is not worth a message.
+            if (!quiet || result.Release is not null)
+                UpdateStatus = result.Release is null || result.Available ? result.Message : $"{result.Message} Checked at {DateTime.Now:t}.";
         }
         finally
         {
@@ -181,6 +194,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             var progress = new Progress<int>(percent => UpdateStatus = $"Downloading… {percent}%");
             string files = await UpdateInstaller.DownloadAsync(_release, RunningVersion, progress, CancellationToken.None);
+            // Something may have been changed during the download, and quitting for the update does not ask.
+            if (Dirty) { UpdateStatus = "Save or discard your changes first, then install the update."; return; }
             UpdateStatus = "Installing and restarting…";
             UpdateInstaller.StartSwap(files);
             App.ExitForUpdate();
@@ -194,6 +209,40 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             UpdateBusy = false;
         }
     }
+
+    // ---------------------------------------------------------------- wiring
+
+    private BoardWiring? _wiring;
+
+    private void WiringChanged() =>
+        Changed(nameof(WiringChoices), nameof(WiringChoice), nameof(WiringAvailable), nameof(WiringHint), nameof(WiringWarning));
+
+    /// <summary>The ways a knob box can be wired. The knob box says which ones its firmware knows.</summary>
+    public IReadOnlyList<Choice> WiringChoices =>
+        _wiring is null ? Array.Empty<Choice>() : _wiring.Names.Select((name, i) => new Choice(i.ToString(), name)).ToList();
+
+    /// <summary>The wiring in use. The knob box stores a new choice and answers with it.</summary>
+    public string WiringChoice
+    {
+        get => _wiring?.Used.ToString() ?? "";
+        set
+        {
+            if (!WiringAvailable || value == WiringChoice || !int.TryParse(value, out int wiring)) return;
+            _serial.SendWiring(wiring);
+        }
+    }
+
+    public bool WiringAvailable => Connected && _wiring is not null;
+
+    public string WiringHint =>
+        !Connected ? "Connect the knob box to choose its wiring."
+        : _wiring is null ? "This knob box has older firmware. Flash the firmware below to choose its wiring."
+        : "";
+
+    /// <summary>Said when the chosen wiring is not the one the box seems to have; otherwise empty.</summary>
+    public string WiringWarning => WiringAvailable && _wiring!.Mismatch
+        ? $"This box looks like it is wired as {_wiring.Names[_wiring.Detected]}. With the wrong choice, its knobs may not work."
+        : "";
 
     // ---------------------------------------------------------------- knob pins
 
@@ -245,10 +294,20 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     private int[] _boardPins = Array.Empty<int>();
+    private int[] _usablePins = Array.Empty<int>();
     private bool _pinsKnown;
 
-    /// <summary>The pins a knob can be wired to, for the pin lists.</summary>
-    public IReadOnlyList<Choice> PinChoices { get; } = PinMap.Allowed.Select(p => new Choice(p.ToString(), PinMap.Label(p))).ToList();
+    /// <summary>The pins a knob can be wired to, for the pin lists. The knob box says which ones: every live reading names them.</summary>
+    public IReadOnlyList<Choice> PinChoices => _usablePins.Select(p => new Choice(p.ToString(), PinMap.Label(p))).ToList();
+
+    /// <summary>Keeps the pins the box reports. A scan that was only started to learn them stops again.</summary>
+    private void TakeUsablePins(int[] pins)
+    {
+        if (_pinScanTimer is not { IsEnabled: true }) _serial.ScanPins(false);
+        if (pins.SequenceEqual(_usablePins)) return;
+        _usablePins = pins;
+        Changed(nameof(PinChoices), nameof(PinsAvailable));
+    }
 
     /// <summary>One row per knob, in the order shown, with its pin. The list is built again whenever the pins the knob order or the number of knobs change.</summary>
     public IReadOnlyList<PinRow> PinRows =>
@@ -259,7 +318,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }).ToList();
 
     /// <summary>True when the knob box is connected and its firmware can change pins (firmware from this version on).</summary>
-    public bool PinsAvailable => Connected && _pinsKnown;
+    public bool PinsAvailable => Connected && _pinsKnown && _usablePins.Length > 0;
 
     public string PinsHint =>
         !Connected ? "Connect the knob box to choose its pins."
@@ -270,7 +329,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private void ChoosePin(int knob, string value)
     {
         if (!PinsAvailable || !int.TryParse(value, out int pin) || knob >= KnobCount) return;
-        int[] map = PinMap.Choose(_boardPins, KnobCount, knob, pin);
+        int[] map = PinMap.Choose(_boardPins, KnobCount, knob, pin, _usablePins);
         _serial.SendPins(map);
         _boardPins = map;
         Post(() => Changed(nameof(PinRows)));   // after the choice has finished, so the other rows show a swap
@@ -280,7 +339,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public void ResetPins()
     {
         if (!PinsAvailable) return;
-        _boardPins = PinMap.ForCount(KnobCount);
+        _boardPins = PinMap.ForCount(KnobCount, _usablePins);
         _serial.SendPins(_boardPins);
         Changed(nameof(PinRows));
     }
@@ -399,7 +458,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    /// <summary>The app version, for the About section.</summary>
+    /// <summary>The app version, for the Updates section.</summary>
     public string VersionText => $"Version {typeof(MainViewModel).Assembly.GetName().Version?.ToString(3)}";
 
     /// <summary>
@@ -1783,22 +1842,21 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         });
     }
 
-    public bool RowsLayout => _config.CardLayout == "rows";
+    /// <summary>The knobs are stacked. Together with <see cref="ColumnsLayout"/> it is the switch above the cards: choosing one sets it.</summary>
+    public bool RowsLayout { get => _config.CardLayout == "rows"; set { if (value) SetLayout("rows"); } }
 
-    public ICommand ToggleLayoutCommand => _toggleLayout ??= new RelayCommand(ToggleLayout);
-    private ICommand? _toggleLayout;
+    /// <summary>The knobs are side by side.</summary>
+    public bool ColumnsLayout { get => !RowsLayout; set { if (value) SetLayout("columns"); } }
 
     /// <summary>
     /// Switches between columns and rows. A view choice like this is saved straight away, but on its own:
     /// other changes that are not saved yet stay unsaved.
     /// </summary>
-    private void ToggleLayout()
+    private void SetLayout(string layout)
     {
-        // Work out the new layout once: the change is applied to the live config and to the saved copy,
-        // and the second time RowsLayout would already show the new value and put the old one back.
-        string layout = RowsLayout ? "columns" : "rows";
+        if (_config.CardLayout == layout) return;
         SaveViewChoice(c => c.CardLayout = layout);
-        Changed(nameof(RowsLayout));
+        Changed(nameof(RowsLayout), nameof(ColumnsLayout));
     }
 
     /// <summary>True when the sidebar shows the names next to its icons.</summary>
@@ -1920,7 +1978,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _checkUpdates = _config.CheckForUpdates;
         Changed(nameof(CheckForUpdates), nameof(OverlayIndex), nameof(OverlayTextColor), nameof(OverlayBackgroundColor), nameof(OverlayBarColor), nameof(OverlayHalo), nameof(OverlayHaloOn), nameof(OverlayHaloSize), nameof(OverlayHaloColor));
         Changed(nameof(OverlayNeedle));
-        Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(OverlayShowAll), nameof(RowsLayout), nameof(SidebarExpanded));
+        Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(OverlayShowAll), nameof(RowsLayout), nameof(ColumnsLayout), nameof(SidebarExpanded));
         Changed(nameof(OverlayBackground));
         Changed(nameof(CustomAccentHex), nameof(IsCustomAccent), nameof(AccentOptions), nameof(FontName), nameof(FontLabel));
         Changed(nameof(KnobCount), nameof(CanAddKnob), nameof(PinRows));

@@ -133,6 +133,65 @@
         <Setter Property="Padding" Value="0" />
     </Style>
 
+    <!-- Segmented: 2 to 4 options, all visible. An ItemsControl with this style holding RadioButtons with the Segment
+         style. The chosen one is a lighter knob on a sunken track; nothing changes size. An option with only an icon
+         needs a tooltip and an accessible name. -->
+    <Style x:Key="Segmented" TargetType="ItemsControl">
+        <Setter Property="Height" Value="{StaticResource ControlHeight}" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ItemsControl">
+                    <Grid SnapsToDevicePixels="True">
+                        <Border Background="{DynamicResource BrushText}" Opacity="0.06" CornerRadius="{StaticResource RadiusControl}" />
+                        <Border BorderBrush="{DynamicResource BrushLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusControl}" />
+                        <ItemsPresenter Margin="3,4" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Segment" TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="Foreground" Value="{DynamicResource BrushMuted}" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="Margin" Value="1,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Hover" Background="{DynamicResource BrushText}" Opacity="0" CornerRadius="4" />
+                        <Border x:Name="Knob" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Hover" Property="Opacity" Value="0.08" />
+                            <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Knob" Property="Background" Value="{DynamicResource BrushActive}" />
+                            <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Switch: every on/off setting -->
     <Style x:Key="Switch" TargetType="ToggleButton">
         <Setter Property="Cursor" Value="Hand" />
@@ -197,8 +256,10 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- An arrow key or a notch of the mouse wheel (SliderWheel.cs) moves it by SmallChange -->
     <Style TargetType="Slider">
         <Setter Property="Focusable" Value="True" />
+        <Setter Property="SmallChange" Value="1" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">
