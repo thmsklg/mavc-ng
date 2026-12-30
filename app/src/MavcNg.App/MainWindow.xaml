@@ -654,9 +654,11 @@
                                     <Rectangle Canvas.Left="6" Canvas.Top="6" Width="12" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource BrushText}" />
                                     <Path Data="{StaticResource PlugTip}" Fill="{DynamicResource BrushMuted}" />
                                 </Canvas>
-                                <!-- Fully in: a light on the plug, centred where the cable goes into it -->
-                                <Ellipse x:Name="PlugLight" Canvas.Left="8.5" Canvas.Top="7.8" Width="7" Height="7"
-                                         Fill="{DynamicResource BrushAccent}" Opacity="0" />
+                                <!-- Fully in: the socket and the tip in it light up -->
+                                <Canvas x:Name="PlugLight" Opacity="0">
+                                    <Rectangle Canvas.Left="3" Canvas.Top="13" Width="18" Height="9" RadiusX="3.5" RadiusY="3.5" StrokeThickness="2" Stroke="{DynamicResource BrushAccent}" />
+                                    <Path Data="{StaticResource PlugTip}" Fill="{DynamicResource BrushAccent}" />
+                                </Canvas>
                             </Canvas>
                         </Grid>
                     </Border>

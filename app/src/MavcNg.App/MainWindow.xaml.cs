@@ -561,7 +561,7 @@ public partial class MainWindow : Window
 
         if (connected)
         {
-            // Plugging in: the plug appears at the top, speeds up into the socket, and stops flush. Then its light comes on.
+            // Plugging in: the plug appears at the top, speeds up into the socket, and stops flush. Then the socket lights up.
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 120));
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(Out, 0, 420, 0, System.Windows.Media.Animation.EasingMode.EaseIn));
             PlugLight.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 200, 420));
