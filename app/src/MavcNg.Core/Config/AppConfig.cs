@@ -91,10 +91,13 @@ public sealed class KnobSettings
     /// <summary>The knob's range was measured with a sweep.</summary>
     public bool CalibrationMeasured { get; set; }
 
+    /// <summary>The reading at the position that looks like the middle on the box; it gives 50%. Missing means not set.</summary>
+    public int? CalibrationMid { get; set; }
+
     [JsonIgnore]
     public Knobs.Calibration Calibration
     {
-        get => new(CalibrationMin, CalibrationMax, CalibrationDeadZone, CalibrationCurve, CalibrationDeadZoneEnd, CalibrationOff, CalibrationMeasured);
+        get => new(CalibrationMin, CalibrationMax, CalibrationDeadZone, CalibrationCurve, CalibrationDeadZoneEnd, CalibrationOff, CalibrationMeasured, CalibrationMid);
         set
         {
             var c = value.Clamped();
@@ -105,6 +108,7 @@ public sealed class KnobSettings
             CalibrationCurve = c.Curve;
             CalibrationOff = c.Off;
             CalibrationMeasured = c.Measured;
+            CalibrationMid = c.Mid;
         }
     }
 

@@ -18,6 +18,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     private readonly ObservableCollection<KnobTarget> _chosen = new();
     private Calibration _calibration = Calibration.Identity;
     private CalibrationRecorder? _recorder;
+    private RestWatch _rest = new();
 
     public KnobViewModel(int index, KnobSettings settings, ObservableCollection<KnobTarget> options)
     {
@@ -217,7 +218,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
             nameof(IsCalibrated), nameof(CalibrationOn));
     }
 
-    /// <summary>True when this knob has its own range, dead zone or curve, switched on or off.</summary>
+    /// <summary>True when this knob has its own range, middle, dead zone or curve, switched on or off.</summary>
     public bool IsCalibrated => Calibration.IsCustomized;
 
     /// <summary>
@@ -245,7 +246,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     public (int Min, int Max)? SweepRange => _recorder is { HasSamples: true } r ? (r.Min, r.Max) : null;
 
     /// <summary>True while sweeping, once the sweep is complete (see CalibrationRecorder.IsDone).</summary>
-    public bool SweepIsDone(bool resting) => _recorder is { } r && r.IsDone(Raw, resting);
+    public bool SweepIsDone(DateTime now) => _recorder is { } r && r.IsDone(Raw, _rest.IsResting(Raw, now));
 
     public string CalibrateButtonText => IsRecording ? "Stop" : "Calibrate";
 
@@ -281,6 +282,7 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     public void StartCalibration()
     {
         _recorder = new CalibrationRecorder();
+        _rest = new RestWatch();
         OnPropertyChanged(nameof(IsRecording));
         OnPropertyChanged(nameof(CalibrateButtonText));
     }
@@ -290,25 +292,37 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     {
         if (_recorder is null) return false;
         Calibration result = _recorder.Result();
+        CancelCalibration();
+        if (!result.IsValid) return false;
+        // Only the measured range changes. The dead zone, curve and middle stay, the middle only if it still fits.
+        Calibration = (Calibration with { Min = result.Min, Max = result.Max, Measured = true, Off = false }).Clamped();
+        SetPhysical(Raw);   // the level now follows the new range
+        return true;
+    }
+
+    /// <summary>Stops recording and keeps the calibration as it was.</summary>
+    public void CancelCalibration()
+    {
         _recorder = null;
         OnPropertyChanged(nameof(IsRecording));
         OnPropertyChanged(nameof(CalibrateButtonText));
-        if (!result.IsValid) return false;
-        // Keep the dead zone and curve the user already chose; only the measured range changes.
-        Calibration = result with
-        {
-            DeadZonePercent = _calibration.DeadZonePercent,
-            DeadZoneEndPercent = _calibration.DeadZoneEndPercent,
-            Curve = _calibration.Curve,
-            Measured = true,
-        };
-        SetPhysical(Raw);   // the level now follows the new range
+    }
+
+    /// <summary>True when the knob stands where its middle can be: well away from both ends.</summary>
+    public bool IsNearMiddle => Calibration.CanBeMiddle(Raw);
+
+    /// <summary>Makes the place where the knob stands now its 50%. False when that is too close to one of its ends.</summary>
+    public bool SetMiddle()
+    {
+        if (!IsNearMiddle) return false;
+        Calibration = Calibration with { Mid = Raw, Off = false };
+        SetPhysical(Raw);
         return true;
     }
 
     public void ResetCalibration() => Calibration = Calibration.Identity;
 
-    /// <summary>Sets a complete calibration (range, dead zone and curve), normally from the calibration window.</summary>
+    /// <summary>Sets a complete calibration (range, middle, dead zone and curve), normally from the calibration page.</summary>
     public void ApplyCalibration(Core.Knobs.Calibration calibration) => Calibration = calibration.Clamped();
 
     public void ApplyTo(KnobSettings settings)

@@ -6,21 +6,37 @@ namespace MavcNg.Core.Knobs;
 ///   1. Range: the measured minimum and maximum are stretched to 0..1 (so a pot that stops at 3 or 97 still reaches both ends).
 ///   2. Dead zone: a small slice at each end is removed, so the knob reaches exactly 0 and 100 without needing the last millimetre.
 ///      DeadZonePercent is the start; DeadZoneEndPercent is the end, or null for "the same as the start".
-///   3. Curve: a response exponent bends the travel (below 1 = more sensitive at the start, above 1 = finer at the start).
+///   3. Middle: the position that looks like the middle on the box becomes 50%; the half below and the half above are
+///      stretched to fit. A pot seldom reads 50 there, and the knob cap seldom sits exactly straight.
+///   4. Curve: a response exponent bends the travel (below 1 = more sensitive at the start, above 1 = finer at the start).
+/// The curve bends on purpose, so with one set the middle no longer gives 50%.
 /// With Off set, all of this is kept but not used: readings pass through unchanged until it is switched on again.
 /// Measured is set by a sweep, so a knob that really reaches 0 and 100 still counts as calibrated.
 /// </summary>
 public readonly record struct Calibration(int Min, int Max, int DeadZonePercent = 0, double Curve = 1.0, int? DeadZoneEndPercent = null,
-    bool Off = false, bool Measured = false)
+    bool Off = false, bool Measured = false, int? Mid = null)
 {
     public const double MinCurve = 0.5;
     public const double MaxCurve = 2.0;
     public const int MaxDeadZonePercent = 10;
 
+    /// <summary>How far from both ends of the range the middle must be, in percent of it. Further than any dead zone reaches.</summary>
+    public const int MidMarginPercent = MaxDeadZonePercent + 2;
+
     public static Calibration Identity { get; } = new(KnobMath.RawMin, KnobMath.RawMax);
 
     /// <summary>True when the measured range is at least 10 steps wide and inside 0..100.</summary>
     public bool IsValid => Min >= KnobMath.RawMin && Max <= KnobMath.RawMax && Max - Min >= 10;
+
+    /// <summary>True when a reading can be this knob's middle: well inside its range, not at one of the ends.</summary>
+    public bool CanBeMiddle(int raw)
+    {
+        double margin = (Max - Min) * MidMarginPercent / 100.0;
+        return IsValid && raw >= Min + margin && raw <= Max - margin;
+    }
+
+    /// <summary>True when the middle was set and fits the range.</summary>
+    public bool HasMiddle => Mid is int mid && CanBeMiddle(mid);
 
     /// <summary>The dead zone at the end of travel, in percent.</summary>
     public int EndDeadZone => Math.Clamp(DeadZoneEndPercent ?? DeadZonePercent, 0, MaxDeadZonePercent);
@@ -30,7 +46,7 @@ public readonly record struct Calibration(int Min, int Max, int DeadZonePercent 
 
     /// <summary>True when the knob was swept, or anything differs from the plain full range: a range, a dead zone or a curve.</summary>
     public bool IsCustomized => IsValid && (Measured || Min != KnobMath.RawMin || Max != KnobMath.RawMax
-        || DeadZonePercent > 0 || EndDeadZone > 0 || Math.Abs(Curve - 1.0) > 0.005);
+        || HasMiddle || DeadZonePercent > 0 || EndDeadZone > 0 || Math.Abs(Curve - 1.0) > 0.005);
 
     /// <summary>Returns a copy with all values kept inside their allowed ranges.</summary>
     public Calibration Clamped() => this with
@@ -38,27 +54,39 @@ public readonly record struct Calibration(int Min, int Max, int DeadZonePercent 
         DeadZonePercent = Math.Clamp(DeadZonePercent, 0, MaxDeadZonePercent),
         DeadZoneEndPercent = DeadZoneEndPercent is int end ? Math.Clamp(end, 0, MaxDeadZonePercent) : null,
         Curve = Math.Clamp(Curve, MinCurve, MaxCurve),
+        Mid = HasMiddle ? Mid : null,
     };
 
-    /// <summary>Maps a measured value to 0..100 after range, dead zone and curve.</summary>
-    public int Apply(int raw)
+    /// <summary>Maps a measured value to 0..100 after range, dead zone, middle and curve.</summary>
+    public int Apply(int raw) => (int)Math.Round(Map(raw) * KnobMath.RawMax);
+
+    /// <summary>The same as <see cref="Apply"/>, not rounded: 0 to 1.</summary>
+    private double Map(double raw)
     {
         if (!IsValid || Off)
-            return Math.Clamp(raw, KnobMath.RawMin, KnobMath.RawMax);
+            return Math.Clamp(raw / KnobMath.RawMax, 0.0, 1.0);
 
-        double t = (raw - Min) / (double)(Max - Min);
-        t = Math.Clamp(t, 0.0, 1.0);
-
-        double start = Math.Clamp(DeadZonePercent, 0, MaxDeadZonePercent) / 100.0;
-        double end = EndDeadZone / 100.0;
-        if (start > 0 || end > 0)
-            t = Math.Clamp((t - start) / (1.0 - start - end), 0.0, 1.0);
+        double t = Travel(raw);
+        if (HasMiddle)
+        {
+            double middle = Travel(Mid!.Value);
+            t = t < middle ? t / middle * 0.5 : 0.5 + (t - middle) / (1.0 - middle) * 0.5;
+        }
 
         double c = Math.Clamp(Curve, MinCurve, MaxCurve);
         if (Math.Abs(c - 1.0) > 1e-6)
             t = Math.Pow(t, c);
 
-        return (int)Math.Round(t * KnobMath.RawMax);
+        return t;
+    }
+
+    /// <summary>How far along its travel a reading is, 0 to 1: the range stretched, the dead zones taken off.</summary>
+    private double Travel(double raw)
+    {
+        double t = Math.Clamp((raw - Min) / (double)(Max - Min), 0.0, 1.0);
+        double start = Math.Clamp(DeadZonePercent, 0, MaxDeadZonePercent) / 100.0;
+        double end = EndDeadZone / 100.0;
+        return Math.Clamp((t - start) / (1.0 - start - end), 0.0, 1.0);
     }
 
     /// <summary>Preview points for drawing the mapping: input position (0..1) against output (0..1).</summary>
@@ -68,8 +96,7 @@ public readonly record struct Calibration(int Min, int Max, int DeadZonePercent 
         for (int i = 0; i < samples; i++)
         {
             double x = i / (double)(samples - 1);
-            int raw = Min + (int)Math.Round(x * (Max - Min));
-            points.Add((x, Apply(raw) / (double)KnobMath.RawMax));
+            points.Add((x, Map(Min + x * (Max - Min))));
         }
         return points;
     }
@@ -113,4 +140,23 @@ public sealed class CalibrationRecorder
     /// <paramref name="resting"/>) or has been turned back towards the middle.
     /// </summary>
     public bool IsDone(int raw, bool resting) => ReachedBothEnds && (resting || IsBackInTheMiddle(raw));
+}
+
+/// <summary>Tells when a knob has come to rest. A wobble of one step does not count as moving.</summary>
+public sealed class RestWatch
+{
+    private static readonly TimeSpan RestTime = TimeSpan.FromMilliseconds(700);
+    private int? _raw;
+    private DateTime _since;
+
+    /// <summary>Takes the knob's reading at this moment; true once it has been still long enough.</summary>
+    public bool IsResting(int raw, DateTime now)
+    {
+        if (_raw is not int last || Math.Abs(raw - last) > 1)
+        {
+            _raw = raw;
+            _since = now;
+        }
+        return now - _since >= RestTime;
+    }
 }

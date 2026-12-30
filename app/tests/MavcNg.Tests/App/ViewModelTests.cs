@@ -109,8 +109,9 @@ public class ViewModelTests
         var knob = Knob(0);
         knob.StartCalibration();
         foreach (int v in new[] { 50, 20, 3, 40, 80, 97 }) knob.SetPhysical(v);
-        Assert.False(knob.SweepIsDone(resting: false));
-        Assert.True(knob.SweepIsDone(resting: true));
+        var now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        Assert.False(knob.SweepIsDone(now));                    // just got there
+        Assert.True(knob.SweepIsDone(now.AddSeconds(1)));       // rests at the end
         Assert.True(knob.StopCalibration());
         Assert.True(knob.IsCalibrated);
         Assert.Equal(3, knob.Calibration.Min);

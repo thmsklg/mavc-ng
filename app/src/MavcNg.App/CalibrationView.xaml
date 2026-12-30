@@ -12,8 +12,18 @@
         <ItemsPanelTemplate x:Key="KnobColumns2"><UniformGrid Columns="2" /></ItemsPanelTemplate>
         <ItemsPanelTemplate x:Key="KnobColumns3"><UniformGrid Columns="3" /></ItemsPanelTemplate>
     </UserControl.Resources>
+    <DockPanel>
+    <!-- All knobs: the guided way, for most people all they need. One knob: every setting of a single knob. -->
+    <ItemsControl DockPanel.Dock="Top" Style="{StaticResource Segmented}" Margin="0,0,0,12">
+        <RadioButton x:Name="AllMode" Style="{StaticResource Segment}" GroupName="CalibrationMode" Content="All knobs" IsChecked="True"
+                     Click="Mode_Click" ToolTip="Calibrate every knob in two steps" />
+        <RadioButton x:Name="OneMode" Style="{StaticResource Segment}" GroupName="CalibrationMode" Content="One knob"
+                     Click="Mode_Click" ToolTip="Calibrate a single knob again, and set its dead zones and response curve" />
+    </ItemsControl>
+    <Grid>
+    <local:CalibrationGuideView x:Name="Guide" />
     <!-- Wide: three panels side by side. Narrow: the same panels stacked, and the page scrolls (see Arrange). -->
-    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer x:Name="Scroller" Visibility="Collapsed" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
     <Grid x:Name="Layout">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="180" />
@@ -152,8 +162,10 @@
                 </Grid>
 
                 <!-- Sweep controls -->
-                <Button DockPanel.Dock="Top" x:Name="SweepButton" Style="{StaticResource PrimaryButton}" Content="Start" MinWidth="130"
-                        HorizontalAlignment="Left" Margin="0,12,0,0" Click="Sweep_Click" />
+                <WrapPanel DockPanel.Dock="Top" Margin="0,8,0,0">
+                    <Button x:Name="SweepButton" Style="{StaticResource PrimaryButton}" Content="Start" MinWidth="130" Margin="0,4,8,0" Click="Sweep_Click" />
+                    <Button x:Name="MiddleButton" Content="Set the middle" Margin="0,4,0,0" Click="Middle_Click" ToolTipService.ShowOnDisabled="True" />
+                </WrapPanel>
                 <TextBlock DockPanel.Dock="Top" x:Name="RangeText" Style="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap" />
 
                 <!-- Preview of the mapping -->
@@ -161,7 +173,7 @@
                 <Grid>
                     <Grid.RowDefinitions>
                         <!-- Grows with the window up to a size that still reads as a small chart -->
-                        <RowDefinition Height="*" MinHeight="160" MaxHeight="320" />
+                        <RowDefinition Height="*" MinHeight="110" MaxHeight="320" />
                     </Grid.RowDefinitions>
                     <Border Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusControl}" Padding="8">
                         <Canvas x:Name="PreviewCanvas" SizeChanged="Preview_SizeChanged" />
@@ -176,7 +188,7 @@
                 <!-- Quiet on purpose: it throws away this knob's calibration, so it asks first -->
                 <Button x:Name="ResetButton" DockPanel.Dock="Bottom" Content="Reset this knob…" Click="Reset_Click" HorizontalAlignment="Left"
                         Background="Transparent" BorderThickness="0" Padding="0" Height="Auto" MinHeight="0" Foreground="{DynamicResource BrushMuted}"
-                        ToolTip="Removes this knob's calibration, dead zones and curve. Asks first." />
+                        ToolTip="Removes this knob's calibration, middle, dead zones and curve. Asks first." />
                 <StackPanel>
                     <TextBlock Text="Feel" Style="{StaticResource SectionTitle}" />
 
@@ -194,7 +206,7 @@
                                            ValueChanged="Settings_Changed" />
                     </StackPanel>
 
-                    <local:SectionHeader Title="RESPONSE CURVE" Info="Left: more sensitive at the start. Right: finer at the start. 1.00 is linear." />
+                    <local:SectionHeader Title="RESPONSE CURVE" Info="Left: more sensitive at the start. Right: finer at the start. 1.00 is linear. Any other value also moves the middle away from 50%." />
                     <local:ValueSlider x:Name="Curve" Minimum="0.5" Maximum="2" TickFrequency="0.05" Decimals="2" SliderWidth="160"
                                        ValueChanged="Settings_Changed" />
                 </StackPanel>
@@ -217,4 +229,6 @@
         </DockPanel>
     </Grid>
     </ScrollViewer>
+    </Grid>
+    </DockPanel>
 </UserControl>

@@ -40,7 +40,7 @@ Use 3.3 V, never 5 V: more than 3.3 V on a pin can damage the board.
 1. Plug in the box and start MAVC-NG.
 2. Open **Settings > Hardware** and click **Flash firmware…** It takes about half a minute. The first time, the app downloads Espressif's flashing tool (about 65 MB).
 3. Turn each knob. The table on the same page shows how each one moves.
-4. Click **Calibrate knobs…** if a knob does not reach 0% or 100%.
+4. Click **Calibrate knobs…** and press **Start**. You turn every knob from end to end once, then point them all at the middle.
 
 You can change all of this on the same page later. It is stored in the box or the app, so the code stays as it is.
 
@@ -52,6 +52,7 @@ You can change all of this on the same page later. It is stored in the box or th
 | A knob turns the wrong way                 | Switch on **Reverse** for it.                                                                                                       |
 | The knobs are numbered from the wrong side | Switch on **Number the knobs from the right**.                                                                                      |
 | A knob stops below 100%                    | Calibrate it. The ESP32 reads less exactly near 3.3 V, so this is normal.                                                           |
+| A knob in the middle does not show 50%     | Calibrate it and press **Set the middle** while the knob points where its middle should be.                                         |
 | A knob jumps around by itself              | Nothing is wired to its pin, or a wire is loose. Set the number of knobs to what the box really has.                                |
 | You do not know which pin a knob is on     | Open its pin list and turn the knob. A dot shows the pin that moves.                                                                |
 

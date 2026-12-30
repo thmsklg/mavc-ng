@@ -679,8 +679,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>Raised on the UI thread with the knob index and its level, for the on-screen overlay.</summary>
     public event EventHandler<(int Knob, int Level)>? LevelShown;
 
-    /// <summary>Raised when a knob's calibrate button is pressed. The window opens the calibration tool.</summary>
-    public event EventHandler<KnobViewModel>? CalibrationRequested;
+    /// <summary>Asks the window to open the calibration page.</summary>
+    public event EventHandler? CalibrationRequested;
 
     public ObservableCollection<KnobViewModel> Knobs { get; } = new();
 
@@ -1074,10 +1074,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         SelectedAppEntry = AppEntries.FirstOrDefault(a => string.Equals(a.Name, n, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>Opens the calibration tool from the settings, on the first knob.</summary>
+    /// <summary>Opens the calibration page, for all knobs.</summary>
     public void OpenCalibration()
     {
-        if (Knobs.Count > 0) CalibrationRequested?.Invoke(this, Knobs[0]);
+        if (Knobs.Count > 0) CalibrationRequested?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>One row per app: the switch decides whether it appears in the target lists.</summary>
@@ -1226,7 +1226,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             };
             knob.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName == nameof(KnobViewModel.Reverse)) UseReadingAgain(knob.Index);
+                if (e.PropertyName is nameof(KnobViewModel.Reverse) or nameof(KnobViewModel.Calibration)) UseReadingAgain(knob.Index);
                 if (e.PropertyName == nameof(KnobViewModel.Name))
                     foreach (PresetViewModel p in Presets) p.RefreshTargetsText();
             };
@@ -1236,7 +1236,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>
-    /// Handles a knob's last reading once more, as if the knob box had just sent it: after a change such as Reverse the
+    /// Handles a knob's last reading once more, as if the knob box had just sent it: after a change of Reverse or the calibration the
     /// slider and the volume follow at once, not only when the knob is turned. Nothing happens before a first reading.
     /// </summary>
     private void UseReadingAgain(int index)

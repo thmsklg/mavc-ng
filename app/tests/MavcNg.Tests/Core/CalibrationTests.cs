@@ -207,4 +207,53 @@ public class CalibrationTests
         Assert.False(loaded.Knobs[2].Calibration.DeadZonesLinked);
         Assert.True(loaded.Knobs[3].Calibration.DeadZonesLinked);
     }
+
+    [Theory]
+    [InlineData(0, 100, 41, 0)]
+    [InlineData(4, 96, 58, 0)]
+    [InlineData(4, 96, 45, 5)]
+    public void TheMiddleGivesFiftyAndTheEndsStay(int min, int max, int mid, int deadZone)
+    {
+        var c = new Calibration(min, max, DeadZonePercent: deadZone, Mid: mid);
+        Assert.Equal(0, c.Apply(min));
+        Assert.Equal(50, c.Apply(mid));
+        Assert.Equal(100, c.Apply(max));
+        int last = -1;
+        for (int raw = 0; raw <= 100; raw++)
+        {
+            int v = c.Apply(raw);
+            Assert.True(v >= last, $"raw {raw} gave {v}, below {last}");
+            last = v;
+        }
+    }
+
+    [Fact]
+    public void AMiddleAtAnEndIsNotUsed()
+    {
+        var c = new Calibration(0, 100, Mid: 3);
+        Assert.False(c.HasMiddle);
+        Assert.Equal(60, c.Apply(60));
+        Assert.Null(c.Clamped().Mid);
+        Assert.False(c.IsCustomized);
+    }
+
+    [Fact]
+    public void AMiddleWorksWithTheLargestDeadZone()
+    {
+        int edge = Calibration.MidMarginPercent;
+        var c = new Calibration(0, 100, DeadZonePercent: Calibration.MaxDeadZonePercent, Mid: edge);
+        Assert.True(c.HasMiddle);
+        Assert.Equal(50, c.Apply(edge));
+        Assert.Equal(0, c.Apply(Calibration.MaxDeadZonePercent));
+    }
+
+    [Fact]
+    public void TheMiddleIsSaved()
+    {
+        var source = new MavcNg.Core.Config.AppConfig();
+        source.Knobs[0].Calibration = new Calibration(2, 97, Measured: true, Mid: 46);
+        var loaded = MavcNg.Core.Config.AppConfig.FromJson(source.ToJson());
+        Assert.Equal(46, loaded.Knobs[0].Calibration.Mid);
+        Assert.Null(loaded.Knobs[1].Calibration.Mid);
+    }
 }

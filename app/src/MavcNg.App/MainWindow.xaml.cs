@@ -20,7 +20,7 @@ public partial class MainWindow : Window
         DataContext = _viewModel;
         _calibration = new CalibrationView(_viewModel);
         CalibrationPage.Children.Add(_calibration);
-        _viewModel.CalibrationRequested += (_, knob) => OpenCalibration(knob);
+        _viewModel.CalibrationRequested += (_, _) => OpenCalibration();
         _viewModel.AppsRefreshed += (_, _) => Dropdown.Rebuild();
 
         _overlay = new OverlayWindow();
@@ -823,8 +823,7 @@ public partial class MainWindow : Window
         SettingsScroll.ScrollToTop();   // each section starts at its top
     }
 
-    /// <summary>The sidebar's Calibrate button: opens the calibration window from anywhere.</summary>
-    /// <summary>Opens the calibration. Pressing it while it is open does nothing (it would only jump back to knob 1).</summary>
+    /// <summary>The sidebar's Calibrate button. Pressing it while the page is open does nothing (it would break off a calibration).</summary>
     private void Calibrate_Click(object sender, RoutedEventArgs e)
     {
         if (CalibrationPage.Visibility != Visibility.Visible) _viewModel.OpenCalibration();
@@ -1007,9 +1006,8 @@ public partial class MainWindow : Window
         NewAppBox.Clear();
     }
 
-    /// <summary>Opens the calibration tool for one knob, or brings it forward if it is already open.</summary>
-    /// <summary>Shows the calibration page for a knob. It replaces the knob cards, like presets and settings.</summary>
-    private void OpenCalibration(KnobViewModel knob)
+    /// <summary>Shows the calibration page, for one knob or for all. It replaces the knob cards, like presets and settings.</summary>
+    private void OpenCalibration(KnobViewModel? knob = null)
     {
         Dropdown.Close();
         _viewModel.SettingsOpen = false;
@@ -1017,7 +1015,8 @@ public partial class MainWindow : Window
         PresetsView.Visibility = Visibility.Collapsed;
         SettingsView.Visibility = Visibility.Collapsed;
         CalibrationPage.Visibility = Visibility.Visible;
-        _calibration.ShowFor(knob);
+        if (knob is null) _calibration.ShowAll();
+        else _calibration.ShowFor(knob);
         MarkView();
     }
 

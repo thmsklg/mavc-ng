@@ -1360,7 +1360,7 @@
                                     </TextBlock.Style>
                                 </TextBlock>
                                 <WrapPanel Margin="0,8,0,0">
-                                    <Button Content="Calibrate knobs…" Margin="0,4,8,0" Click="CalibrateFromSettings_Click" ToolTip="Makes the knobs reach exactly 0 and 100%. Open it, press Start, and turn each knob all the way down and up; it stops by itself." />
+                                    <Button Content="Calibrate knobs…" Margin="0,4,8,0" Click="CalibrateFromSettings_Click" ToolTip="Makes the knobs reach exactly 0% and 100%, with 50% in the middle. It tells you what to do." />
                                     <Button Content="Standard pins" Margin="0,4,0,0" Click="ResetPins_Click" IsEnabled="{Binding PinsAvailable}"
                                             ToolTip="Puts the pins back to the ones this knob box normally uses" />
                                 </WrapPanel>

@@ -155,6 +155,8 @@ preset can set everything on a knob. Targets are grouped Functions, Input, Outpu
 **`NavMenu`** (`NavMenu.xaml`): the side menu used by Settings and Presets. Give it `ItemsSource`, an
 `ItemTemplate` built on `NavButton`, and optionally a `Footer` (for example "+ New preset").
 
+**`Meter`** (`Meter.cs`): a thin bar for a level that is only read (`Value` 0 to 1), drawn without animation, so it never flickers.
+
 **`Busy`** (`Busy.cs`): `await Busy.Run(button, work)` spins a button's icon while the work runs and always finishes the turn, so a
 quick click shows too. Use it for refresh buttons.
 
@@ -251,8 +253,7 @@ installed app before starting a debug build.
   a `Style` setter. Put such templates in the window's resources with a key and point the style at them.
 - **Window resources in a UserControl.** A `UserControl` does not see the window's resources. Shared styles go in
   `App.xaml`.
-- **Progress bars flicker.** The themed `ProgressBar` animates. For live bars use a plain `Border` whose width is
-  set from code (overlay, calibration window).
+- **Progress bars flicker.** The themed `ProgressBar` animates. For live bars use `Meter`.
 - **Text cursor invisible.** WPF can choose a dark caret on a dark field. The shared text box style sets
   `CaretBrush` to the text colour; keep it.
 - **Icons not lining up.** A `ContentPresenter` of fixed width left-aligns a glyph. Centre the presenter in a
