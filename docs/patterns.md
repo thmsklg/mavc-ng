@@ -111,6 +111,7 @@ people can drag or type.
 ```
 
 `SliderWidth` narrows it for tight spaces; the `ValueChanged` event fires for slider, typed and code changes alike.
+The mouse wheel over it scrolls the page and never changes the value.
 
 **`ChoiceButton`** (`ChoiceButton.cs`): a settings choice that shows the current value and opens a menu of every
 option. Use it instead of a ComboBox, so all menus look and behave the same.
@@ -158,8 +159,8 @@ preset can set everything on a knob. Targets are grouped Functions, Input, Outpu
 **`Busy`** (`Busy.cs`): `await Busy.Run(button, work)` spins a button's icon while the work runs and always finishes the turn, so a
 quick click shows too. Use it for refresh buttons.
 
-**`SliderWheel`** (`SliderWheel.cs`): the mouse wheel over any slider moves it by its
-`SmallChange` a notch. The page scrolls only when the mouse is beside the slider.
+**`SliderWheel`** (`SliderWheel.cs`): the mouse wheel over a knob's volume slider moves it by its
+`SmallChange` a notch, unless the page was already scrolling when the slider came under the mouse (`SmoothScroll`).
 
 **`ScrollFade`** (`ScrollFade.cs`): fades at the top and bottom of a scroll area that only show where there is more
 to scroll. Set `local:ScrollFade.Top` and `local:ScrollFade.Bottom` on a `ScrollViewer` to two rectangles placed
