@@ -76,6 +76,8 @@ public sealed class PresetViewModel : INotifyPropertyChanged, ITargetHolder, IKn
         set => Edit(ref _name, value, nameof(Name));
     }
 
+    public int DefaultPercent { get; } = new PresetConfig().Percent;
+
     public int Percent
     {
         get => _percent;

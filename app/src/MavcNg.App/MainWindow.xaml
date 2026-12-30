@@ -920,7 +920,7 @@
 
                                                     <local:SectionHeader Title="LEVEL" Info="Its knobs are turned to this level, and its other targets are set to it." />
                                                     <local:ValueSlider Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="%"
-                                                                       Value="{Binding Percent, Mode=TwoWay}" HorizontalAlignment="Left" />
+                                                                       Value="{Binding Percent, Mode=TwoWay}" DefaultValue="{Binding DefaultPercent, Mode=OneWay}" HorizontalAlignment="Left" />
                                                     <local:SectionHeader Title="HOTKEY" Info="Press it once to switch the preset on, and again to put everything back where it was. Works while MAVC-NG is in the background. Use a combination no program needs, such as Ctrl+Alt+Shift+E." />
                                                     <TextBox Text="{Binding HotkeyText, Mode=OneWay}" IsReadOnly="True" Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource CapWidth}, ConverterParameter=260}" HorizontalAlignment="Left"
                                                              PreviewKeyDown="Hotkey_PreviewKeyDown" Cursor="Hand"
@@ -1090,7 +1090,7 @@
                                 <Button Content="{Binding FontLabel}" MaxWidth="320" HorizontalAlignment="Left" Click="FontPicker_Click" ToolTip="Choose the font of all text" />
 
                                 <local:SectionHeader Title="SCALE" Info="Makes everything in the window bigger or smaller. 100 is the normal size." />
-                                <local:ValueSlider Minimum="75" Maximum="150" TickFrequency="5" Decimals="0" Unit="%" Value="{Binding UiScale, Mode=TwoWay}" HorizontalAlignment="Left" />
+                                <local:ValueSlider Minimum="75" Maximum="150" TickFrequency="5" Decimals="0" Unit="%" Value="{Binding UiScale, Mode=TwoWay}" DefaultValue="{Binding Defaults.UiScale, Mode=OneWay}" HorizontalAlignment="Left" />
 
                                 <local:SectionHeader Title="LOGO" Info="The icon of the window, in the taskbar and by the clock. Legacy is the logo on the enclosure. A pinned taskbar button, a shortcut and the program file keep the knob." />
                                 <local:ChoiceButton ItemsSource="{Binding LogoOptions}" SelectedItem="{Binding SelectedLogo, Mode=TwoWay}" DisplayMemberPath="DisplayName"
@@ -1131,7 +1131,7 @@
                                 <ToggleButton Style="{StaticResource Switch}" Content="Clickable (a click opens the window)" IsChecked="{Binding OverlayClickable}"
                                               ToolTip="Off: clicks go through the overlay to what is underneath. On: a click opens MAVC-NG." Margin="0,8,0,0" HorizontalAlignment="Left" />
                                 <local:SectionHeader Title="TIMING" Info="How long the overlay stays on screen after the last knob movement." />
-                                <local:ValueSlider Minimum="0.5" Maximum="5" TickFrequency="0.5" Decimals="1" Unit="s" Value="{Binding OverlayHideSeconds, Mode=TwoWay}" HorizontalAlignment="Left" />
+                                <local:ValueSlider Minimum="0.5" Maximum="5" TickFrequency="0.5" Decimals="1" Unit="s" Value="{Binding OverlayHideSeconds, Mode=TwoWay}" DefaultValue="{Binding Defaults.OverlayHideSeconds, Mode=OneWay}" HorizontalAlignment="Left" />
                                 <local:GroupHeader Title="Where it shows" />
                                 <local:SectionHeader Title="POSITION" Info="Pick a quick spot, or move it anywhere with X and Y: 0 is the left or top edge, 100 the right or bottom edge. It shows while you adjust." />
                                 <local:ChoiceButton ItemsSource="{Binding OverlayPositions}" SelectedValue="{Binding OverlayPosition, Mode=TwoWay}" SelectedValuePath="Name"
@@ -1146,15 +1146,15 @@
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
                                     <TextBlock Text="Left · right" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
-                                    <local:ValueSlider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="" Value="{Binding OverlayX, Mode=TwoWay}"
+                                    <local:ValueSlider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="" Value="{Binding OverlayX, Mode=TwoWay}" DefaultValue="{Binding Defaults.OverlayX, Mode=OneWay}"
                                                        ToolTip="Left to right" />
                                     <TextBlock Grid.Row="1" Text="Top · bottom" VerticalAlignment="Center" Margin="0,8,12,0" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
-                                    <local:ValueSlider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="" Value="{Binding OverlayY, Mode=TwoWay}"
+                                    <local:ValueSlider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" Decimals="0" Unit="" Value="{Binding OverlayY, Mode=TwoWay}" DefaultValue="{Binding Defaults.OverlayY, Mode=OneWay}"
                                                        ToolTip="Top to bottom" Margin="0,8,0,0" />
                                 </Grid>
 
                                 <local:SectionHeader Title="OVERLAY SIZE" Info="How big the overlay is, in percent of its full size." />
-                                <local:ValueSlider Minimum="50" Maximum="200" TickFrequency="1" Decimals="0" Unit="%" Value="{Binding OverlayScale, Mode=TwoWay}" HorizontalAlignment="Left" />
+                                <local:ValueSlider Minimum="50" Maximum="200" TickFrequency="1" Decimals="0" Unit="%" Value="{Binding OverlayScale, Mode=TwoWay}" DefaultValue="{Binding Defaults.OverlayScale, Mode=OneWay}" HorizontalAlignment="Left" />
                                 <local:GroupHeader Title="What it shows" />
                                 <local:SectionHeader Title="LAYOUT" Info="How the overlay draws a knob." />
                                 <local:ChoiceButton ItemsSource="{Binding OverlayStyles}" SelectedValue="{Binding OverlayStyle, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
@@ -1203,7 +1203,7 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="Opacity" VerticalAlignment="Center" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
-                                    <local:ValueSlider Grid.Column="1" Minimum="0" Maximum="100" Decimals="0" Unit="%" Value="{Binding OverlayOpacityPercent, Mode=TwoWay}" HorizontalAlignment="Left" />
+                                    <local:ValueSlider Grid.Column="1" Minimum="0" Maximum="100" Decimals="0" Unit="%" Value="{Binding OverlayOpacityPercent, Mode=TwoWay}" DefaultValue="{Binding DefaultOpacityPercent, Mode=OneWay}" HorizontalAlignment="Left" />
                                 </Grid>
                                 </StackPanel>
                                 <local:SectionHeader Title="HALO" Info="A soft glow around the text, or around the shapes too. It keeps the overlay readable when there is no background." />
@@ -1223,7 +1223,7 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="Size" VerticalAlignment="Center" Foreground="{DynamicResource BrushMuted}" FontWeight="SemiBold" />
-                                    <local:ValueSlider Grid.Column="1" Minimum="1" Maximum="20" TickFrequency="1" Decimals="0" Unit="px" Value="{Binding OverlayHaloSize, Mode=TwoWay}" HorizontalAlignment="Left" />
+                                    <local:ValueSlider Grid.Column="1" Minimum="1" Maximum="20" TickFrequency="1" Decimals="0" Unit="px" Value="{Binding OverlayHaloSize, Mode=TwoWay}" DefaultValue="{Binding Defaults.OverlayHaloSize, Mode=OneWay}" HorizontalAlignment="Left" />
                                 </Grid>
                                 </StackPanel>
                                 <Button Content="Reset the look…" HorizontalAlignment="Left" Margin="0,24,0,0" Background="Transparent" Foreground="{DynamicResource BrushMuted}" Click="ResetOverlayLook_Click"

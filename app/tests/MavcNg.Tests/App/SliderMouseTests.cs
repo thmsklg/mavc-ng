@@ -7,10 +7,13 @@ using MavcNg.App;
 
 namespace MavcNg.Tests.App;
 
-/// <summary>What the mouse wheel does over a slider: a setting stays as it is, a volume moves, unless the page is scrolling.</summary>
-public class SliderScrollTests
+/// <summary>
+/// What the mouse does to a slider. The wheel: a setting stays as it is, a volume moves, unless the page is scrolling.
+/// A double-click: a setting goes back to its default.
+/// </summary>
+public class SliderMouseTests
 {
-    static SliderScrollTests()
+    static SliderMouseTests()
     {
         SmoothScroll.Register();
         SliderWheel.Register();
@@ -57,6 +60,19 @@ public class SliderScrollTests
         Page(filler, setting);
         Assert.True(Turn(SliderIn(setting)));
         Assert.Equal(50, setting.Value);
+    });
+
+    [Theory]
+    [InlineData(1, 1.05)]
+    [InlineData(2, 1.0)]
+    public void OnlyADoubleClickPutsASettingBack(int clicks, double expected) => Sta.Run(() =>
+    {
+        var setting = new ValueSlider { Minimum = 0.5, Maximum = 2, TickFrequency = 0.05, Decimals = 2, Value = 1.05, DefaultValue = 1.0 };
+        Page(0, setting);
+        var click = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.PreviewMouseDownEvent };
+        typeof(MouseButtonEventArgs).GetProperty(nameof(click.ClickCount))!.SetValue(click, clicks);   // only Windows' own clicks set it
+        SliderIn(setting).RaiseEvent(click);
+        Assert.Equal(expected, setting.Value, 3);
     });
 
     [Fact]

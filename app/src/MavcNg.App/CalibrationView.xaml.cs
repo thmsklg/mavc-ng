@@ -31,6 +31,8 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
     public CalibrationView(MainViewModel viewModel)
     {
         InitializeComponent();
+        DeadStart.DefaultValue = DeadEnd.DefaultValue = Calibration.Identity.DeadZonePercent;
+        Curve.DefaultValue = Calibration.Identity.Curve;
         _viewModel = viewModel;
         DataContext = viewModel;
 
@@ -242,10 +244,10 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
         if (!Dialog.Ask(Window.GetWindow(this), $"Reset {_knob.LongTitle}?",
             "Its calibration, middle, dead zones and response curve are removed. This cannot be undone.", "Reset")) return;
         _loading = true;
-        DeadStart.Value = 0;
-        DeadEnd.Value = 0;
-        LinkToggle.IsChecked = true;
-        Curve.Value = 1.0;
+        DeadStart.Reset();
+        DeadEnd.Reset();
+        LinkToggle.IsChecked = Calibration.Identity.DeadZonesLinked;
+        Curve.Reset();
         _loading = false;
         ShowLink();
         _knob.ResetCalibration();

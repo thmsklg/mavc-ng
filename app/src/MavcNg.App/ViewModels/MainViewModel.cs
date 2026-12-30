@@ -991,6 +991,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovHaloColor = ThemePalettes.NormalHex(_config.OverlayHaloColor) ?? "#000000";
     }
 
+    /// <summary>The settings of a new config: what a double-click on a slider goes back to.</summary>
+    public AppConfig Defaults { get; } = AppConfig.FromJson("{}");
+
     /// <summary>Puts the overlay's parts, colours, background and halo back to the defaults. Size, position and timing stay.</summary>
     public void ResetOverlayLook()
     {
@@ -1002,12 +1005,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         OverlayIndicator = true;
         OverlayShowAll = false;
         OverlayBackground = true;
-        OverlayOpacity = 0.75;
+        OverlayOpacity = Defaults.OverlayOpacity;
         OverlayTextColor = "#FFFFFF";
         OverlayBackgroundColor = "#202020";
         OverlayBarColor = "";
         OverlayHalo = "text";
-        OverlayHaloSize = 6;
+        OverlayHaloSize = Defaults.OverlayHaloSize;
         OverlayHaloColor = "#000000";
     }
 
@@ -1069,8 +1072,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>Opacity of the overlay's dark background.</summary>
     public double OverlayOpacity { get => _ovOpacity; set { if (Math.Abs(value - _ovOpacity) < 0.005) return; _ovOpacity = value; Changed(nameof(OverlayOpacity), nameof(OverlayOpacityPercent)); MarkDirty(); } }
 
+    private static int WholePercent(double share) => (int)Math.Round(share * 100);
+
+    public int DefaultOpacityPercent => WholePercent(Defaults.OverlayOpacity);
+
     /// <summary>The background opacity as a whole percentage, for the slider and its value box.</summary>
-    public int OverlayOpacityPercent { get => (int)Math.Round(_ovOpacity * 100); set => OverlayOpacity = Math.Clamp(value, 0, 100) / 100.0; }
+    public int OverlayOpacityPercent { get => WholePercent(_ovOpacity); set => OverlayOpacity = Math.Clamp(value, 0, 100) / 100.0; }
 
     /// <summary>Which page the settings drawer shows: "main" or "overlay". Opening a page slides it in from the drawer.</summary>
     public string SettingsPage
