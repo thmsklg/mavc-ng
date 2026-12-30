@@ -18,7 +18,6 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     private readonly ObservableCollection<KnobTarget> _chosen = new();
     private Calibration _calibration = Calibration.Identity;
     private CalibrationRecorder? _recorder;
-    private RestWatch _rest = new();
 
     public KnobViewModel(int index, KnobSettings settings, ObservableCollection<KnobTarget> options)
     {
@@ -242,13 +241,11 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
 
     public bool IsRecording => _recorder is not null;
 
-    /// <summary>Lowest and highest values seen so far in the current sweep, or null when nothing has been recorded yet.</summary>
-    public (int Min, int Max)? SweepRange => _recorder is { HasSamples: true } r ? (r.Min, r.Max) : null;
+    /// <summary>Lowest and highest values seen so far while calibrating, or null when it is not.</summary>
+    public (int Min, int Max)? MeasuredRange => _recorder is { } r ? (r.Min, r.Max) : null;
 
-    /// <summary>True while sweeping, once the sweep is complete (see CalibrationRecorder.IsDone).</summary>
-    public bool SweepIsDone(DateTime now) => _recorder is { } r && r.IsDone(Raw, _rest.IsResting(Raw, now));
-
-    public string CalibrateButtonText => IsRecording ? "Stop" : "Calibrate";
+    /// <summary>True while calibrating, when the knob is turned away from its middle to the side this step asks for.</summary>
+    public bool IsTurned => _recorder?.IsTurned(Raw) == true;
 
     /// <summary>Called from the physical-input path. Updates the bar and the level, without re-sending to audio.</summary>
     public void SetPhysical(int raw)
@@ -279,33 +276,33 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
         OnPropertyChanged(nameof(HardwareText));
     }
 
+    /// <summary>Starts measuring. The knob stands at its middle now.</summary>
     public void StartCalibration()
     {
-        _recorder = new CalibrationRecorder();
-        _rest = new RestWatch();
+        _recorder = new CalibrationRecorder(Raw);
         OnPropertyChanged(nameof(IsRecording));
-        OnPropertyChanged(nameof(CalibrateButtonText));
     }
 
-    /// <summary>Stops recording. Keeps the range only when the sweep was wide enough.</summary>
-    public bool StopCalibration()
+    /// <summary>The knob is all the way down now.</summary>
+    public void MarkDown() => _recorder?.MarkDown(Raw);
+
+    /// <summary>The knob is all the way up now: takes over what was measured. False, with everything as before, when it was not turned to both sides.</summary>
+    public bool FinishCalibration()
     {
-        if (_recorder is null) return false;
-        Calibration result = _recorder.Result();
+        var measured = _recorder?.Finish(Raw);
         CancelCalibration();
-        if (!result.IsValid) return false;
-        // Only the measured range changes. The dead zone, curve and middle stay, the middle only if it still fits.
-        Calibration = (Calibration with { Min = result.Min, Max = result.Max, Measured = true, Off = false }).Clamped();
+        if (measured is not var (min, max, middle)) return false;
+        // Only what was measured changes; the dead zones and the curve stay.
+        Calibration = (Calibration with { Min = min, Max = max, Mid = middle, Measured = true, Off = false }).Clamped();
         SetPhysical(Raw);   // the level now follows the new range
         return true;
     }
 
-    /// <summary>Stops recording and keeps the calibration as it was.</summary>
+    /// <summary>Stops measuring and keeps the calibration as it was.</summary>
     public void CancelCalibration()
     {
         _recorder = null;
         OnPropertyChanged(nameof(IsRecording));
-        OnPropertyChanged(nameof(CalibrateButtonText));
     }
 
     /// <summary>True when the knob stands where its middle can be: well away from both ends.</summary>

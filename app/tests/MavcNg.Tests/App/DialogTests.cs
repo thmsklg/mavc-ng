@@ -6,7 +6,7 @@ using HouseStyle.Controls;
 
 namespace MavcNg.Tests.App;
 
-/// <summary>The app's own question box (Themes/Dialog.cs): what each way of leaving it answers.</summary>
+/// <summary>The app's own question box (Kit/Dialog.cs): what each way of leaving it answers.</summary>
 public class DialogTests
 {
     /// <summary>Opens the save question over a window, does <paramref name="act"/> to it, and returns the answer.</summary>

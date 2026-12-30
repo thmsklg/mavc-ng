@@ -10,14 +10,13 @@
             <TextBlock DockPanel.Dock="Top" x:Name="StepText" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0" MinHeight="38" />
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,12,0,16">
                 <Button x:Name="MainButton" Style="{StaticResource PrimaryButton}" MinWidth="130" Margin="0,0,8,0" Click="Main_Click" />
-                <Button x:Name="SkipButton" Content="Skip" Margin="0,0,8,0" Click="Skip_Click" ToolTip="Keeps the ends you just measured and leaves the middle as it was" />
-                <Button x:Name="CancelButton" Content="Cancel" Click="Cancel_Click" ToolTip="Puts every knob back to how it was before" />
+                <Button x:Name="CancelButton" Content="Cancel" Click="Cancel_Click" ToolTip="Leaves every knob as it was" />
             </StackPanel>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Grid Height="32">
+                            <Grid Height="{DynamicResource ControlHeight}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="140" />
                                     <ColumnDefinition Width="*" />

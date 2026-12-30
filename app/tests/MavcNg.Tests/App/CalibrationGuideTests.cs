@@ -8,8 +8,6 @@ namespace MavcNg.Tests.App;
 /// <summary>The guided calibration of all knobs, played through with made-up readings.</summary>
 public class CalibrationGuideTests
 {
-    private static readonly DateTime Start = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
-
     private static KnobViewModel Knob(int index, KnobSettings? settings = null) =>
         new(index, settings ?? new KnobSettings(), new ObservableCollection<KnobTarget>());
 
@@ -17,87 +15,84 @@ public class CalibrationGuideTests
     {
         var guide = new CalibrationGuide();
         guide.Show(knobs);
-        guide.Start();
+        guide.Next();
         return guide;
     }
 
-    /// <summary>Turns a knob from one end to the other and back towards the middle.</summary>
-    private static void Sweep(KnobViewModel knob, int low, int high, int then)
+    /// <summary>Turns the knobs to these places and presses the main button.</summary>
+    private static void Confirm(CalibrationGuide guide, KnobViewModel[] knobs, params int[] raw)
     {
-        foreach (int raw in new[] { low, 50, high, then }) knob.SetPhysical(raw);
+        for (int i = 0; i < knobs.Length; i++) knobs[i].SetPhysical(raw[i]);
+        guide.Refresh();
+        guide.Next();
     }
 
     [Fact]
-    public void AllKnobsAreCalibratedInTwoSteps()
+    public void MiddleThenDownThenUp()
     {
         var knobs = new[] { Knob(0), Knob(1) };
         CalibrationGuide guide = Started(knobs);
-
-        Sweep(knobs[1], 2, 96, then: 60);
-        guide.Tick(Start);
-        Assert.Equal(GuideStep.Ends, guide.Step);       // the first knob was not turned yet
-        Sweep(knobs[0], 0, 100, then: 40);
-        guide.Tick(Start);
-        Assert.Equal(GuideStep.Middle, guide.Step);     // goes on by itself
-
-        knobs[0].SetPhysical(44);
-        knobs[1].SetPhysical(53);
-        Assert.Empty(guide.SetMiddles());
+        Assert.Equal(GuideStep.Middle, guide.Step);
+        Confirm(guide, knobs, 44, 53);
+        Assert.Equal(GuideStep.Down, guide.Step);
+        Confirm(guide, knobs, 0, 2);
+        Assert.Equal(GuideStep.Up, guide.Step);
+        Confirm(guide, knobs, 100, 95);
         Assert.Equal(GuideStep.Finished, guide.Step);
-        Assert.All(knobs, k => Assert.Equal(50, k.Level));
-        Assert.Equal((2, 96, 53), (knobs[1].Calibration.Min, knobs[1].Calibration.Max, knobs[1].Calibration.Mid));
+        Assert.Empty(guide.LeftOut);
+        Assert.Equal((2, 95, 53), (knobs[1].Calibration.Min, knobs[1].Calibration.Max, knobs[1].Calibration.Mid));
+        Assert.All(knobs, k => Assert.Equal(100, k.Level));
+        knobs[1].SetPhysical(53);
+        Assert.Equal(50, knobs[1].Level);
+    }
+
+    // A pot that reads 95 may be at its end or not: only the user knows, so no reading may end a step or tick a knob.
+    [Fact]
+    public void NoReadingEndsAStep()
+    {
+        var knob = Knob(0);
+        CalibrationGuide guide = Started(knob);
+        Confirm(guide, new[] { knob }, 50);
+        foreach (int raw in new[] { 0, 50, 100, 50 })
+        {
+            knob.SetPhysical(raw);
+            guide.Refresh();
+            Assert.Equal(GuideStep.Down, guide.Step);
+            Assert.False(guide.Rows[0].Done);
+        }
+        knob.SetPhysical(95);
+        guide.Refresh();
+        Assert.Equal("Reads 95%", guide.Rows[0].Status);
     }
 
     [Fact]
-    public void AKnobLeftAtAnEndKeepsItsMiddle()
+    public void AKnobThatWasNotTurnedKeepsItsCalibration()
     {
-        var knobs = new[] { Knob(0), Knob(1) };
-        CalibrationGuide guide = Started(knobs);
-        foreach (KnobViewModel knob in knobs) Sweep(knob, 0, 100, then: 50);
-        guide.Tick(Start);
-        knobs[1].SetPhysical(100);
-
-        Assert.Equal(new[] { knobs[1] }, guide.SetMiddles());
-        Assert.Null(knobs[1].Calibration.Mid);
-        Assert.True(knobs[1].IsCalibrated);             // its ends are still good
-    }
-
-    [Fact]
-    public void GoingOnLeavesOutKnobsThatWereNotTurned()
-    {
-        var before = new Calibration(5, 95, Measured: true, Mid: 47);
+        var before = new Calibration(5, 95, DeadZonePercent: 2, Measured: true, Mid: 47);
         var knobs = new[] { Knob(0), Knob(1, new KnobSettings { Calibration = before }) };
         CalibrationGuide guide = Started(knobs);
-        guide.GoOn();
-        Assert.Equal(GuideStep.Ends, guide.Step);       // nothing to go on with yet
-
-        Sweep(knobs[0], 0, 100, then: 50);
-        guide.Tick(Start);
-        guide.GoOn();
-        Assert.Equal(GuideStep.Middle, guide.Step);
-        Assert.Equal(knobs[0], Assert.Single(guide.Rows).Knob);
-        guide.SetMiddles();
+        Confirm(guide, knobs, 50, 50);
+        Confirm(guide, knobs, 0, 50);
+        Confirm(guide, knobs, 100, 100);
+        Assert.Equal(new[] { knobs[1] }, guide.LeftOut);
         Assert.Equal(before, knobs[1].Calibration);
         Assert.False(knobs[1].IsRecording);
+        Assert.True(knobs[0].IsCalibrated);
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void CancellingPutsEverythingBack(bool inTheSecondStep)
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void CancellingLeavesEverythingAsItWas(int confirmed)
     {
         var before = new Calibration(5, 95, DeadZonePercent: 2, Measured: true, Mid: 47);
-        var knob = Knob(0, new KnobSettings { Calibration = before });
-        CalibrationGuide guide = Started(knob);
-        if (inTheSecondStep)
-        {
-            Sweep(knob, 0, 100, then: 50);
-            guide.Tick(Start);
-            Assert.NotEqual(before, knob.Calibration);
-        }
+        var knobs = new[] { Knob(0, new KnobSettings { Calibration = before }) };
+        CalibrationGuide guide = Started(knobs);
+        foreach (int raw in new[] { 50, 0 }.Take(confirmed)) Confirm(guide, knobs, raw);
         guide.Cancel();
-        Assert.Equal(before, knob.Calibration);
-        Assert.False(knob.IsRecording);
+        Assert.Equal(before, knobs[0].Calibration);
+        Assert.False(knobs[0].IsRecording);
         Assert.Equal(GuideStep.Ready, guide.Step);
     }
 
@@ -107,18 +102,5 @@ public class CalibrationGuideTests
         var guide = new CalibrationGuide();
         guide.Show(new[] { Knob(0), Knob(1, new KnobSettings { UseHardware = false }) });
         Assert.Equal(0, Assert.Single(guide.Rows).Knob.Index);
-    }
-
-    [Fact]
-    public void SkippingTheMiddleKeepsTheMeasuredEnds()
-    {
-        var knob = Knob(0);
-        CalibrationGuide guide = Started(knob);
-        Sweep(knob, 3, 97, then: 50);
-        guide.Tick(Start);
-        guide.SkipMiddles();
-        Assert.Equal(GuideStep.Finished, guide.Step);
-        Assert.Equal((3, 97), (knob.Calibration.Min, knob.Calibration.Max));
-        Assert.Null(knob.Calibration.Mid);
     }
 }

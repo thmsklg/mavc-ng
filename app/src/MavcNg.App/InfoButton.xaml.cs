@@ -33,7 +33,8 @@ public partial class InfoButton : UserControl
         }
         var text = new TextBlock { Text = Text, TextWrapping = TextWrapping.Wrap, MaxWidth = 340, FontSize = 12.5 };
         text.SetResourceReference(TextBlock.ForegroundProperty, "BrushText");
-        var tip = new Border { Padding = new Thickness(12, 10, 12, 10), CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Child = text };
+        var tip = new Border { Padding = new Thickness(12, 10, 12, 10), BorderThickness = new Thickness(1), Child = text };
+        tip.SetResourceReference(Border.CornerRadiusProperty, "RadiusPopup");
         tip.SetResourceReference(Border.BackgroundProperty, "BrushSurface");
         tip.SetResourceReference(Border.BorderBrushProperty, "BrushLine");
         Icon.ToolTip = new ToolTip { Content = tip, Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(0), HasDropShadow = false };

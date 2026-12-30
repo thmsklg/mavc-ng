@@ -12,8 +12,8 @@ The app lives in `app/`:
 | `MavcNg.App`         | The WPF app: windows, view models, the shared controls described below.                                                              |
 | `tests/MavcNg.Tests` | Unit tests for Core and the testable parts of Audio.                                                                                 |
 
-If a piece of logic can be written without WPF, put it in Core and test it there. The calibration sweep's
-"is it done?" rule, the knob count limits and the preset config all started in the app and moved to Core so they
+If a piece of logic can be written without WPF, put it in Core and test it there. The calibration's
+measuring steps, the knob count limits and the preset config all started in the app and moved to Core so they
 could be tested.
 
 ---
@@ -35,12 +35,17 @@ could be tested.
 - Base unit: 4 px. Common gaps are 6, 8 and 12 px.
 - The sidebar lies on top of the window (`SidePanel`): it has the round corners, on the side facing the content. The content is
   flat and square, and gets narrower when the sidebar opens. No line between them, and never round corners on the content.
+- Where the keyboard is: one thin grey ring on everything (`FocusRing`), set by the shared styles, never per control. It marks the
+  thing Enter or Space acts on, so a container (`ItemsControl`, `ContentControl`) gets `Focusable="False"`.
 - The focus ring sits 4 px outside a button. A scroll area cuts it off, so leave a 4 px margin inside.
-- Cards and panels: `CardStyle`, with corner radius `RadiusCard` (12) and a 1 px border.
-- Buttons, text boxes, bubbles: `ControlHeight` (32) high, corner radius `RadiusControl` (6). Menus use `RadiusPopup` (10).
-- Sidebar icons: each sits centred in a 32 px square, 8 px apart. Every icon uses the same square, so they line up.
+- Cards and panels: `CardStyle`, with corner radius `RadiusCard` and a 1 px border.
+- Buttons, text boxes, bubbles: `ControlHeight` high, corner radius `RadiusControl`. Menus use `RadiusPopup`.
+- The user picks the style in the settings (`ThemeStyles`: Soft, Classic, Panels, ...). It sets corners, heights, edges and the lines
+  between the areas, so use these resources, always as `{DynamicResource ...}`, and never a number.
+  The areas are marked with `SidePanel` and `ContentArea`, and the style draws them.
+- Sidebar icons: each sits centred in a square as high as a control, 8 px apart. Every icon uses the same square, so they line up.
 - Settings pages: a grey section heading with an info icon for the explanation (`SectionHeader`), then the control.
-- What is chosen or on is a lighter grey (`BrushActive`), never green. Green is for the main button, switches, sliders and focus.
+- What is chosen or on is a lighter grey (`BrushActive`), never green. Green is for the main button, switches and sliders.
 - Home answers first: what each knob controls, how loud it is, and whether the knob box works. A number sits where its slider
   ends, "+" sits behind the things it adds to, and what is seldom used (add a knob, delete a preset) is quiet or last.
 - Something that is normally off (a closed game) is grey. Red is only for what needs fixing.
@@ -59,18 +64,19 @@ Use the theme brushes, never fixed colours, so light and dark themes and the acc
 | `BrushActive`, `BrushActiveHover`                                     | What is chosen or on                                 |
 | `BrushLine`, `BrushEdge`                                              | Borders and rules                                    |
 | `BrushText`, `BrushMuted`                                             | Text, and quieter text                               |
-| `BrushAccent`, `BrushAccentText`, `BrushAccentDim`, `BrushAccentLine` | Sliders, switches, focus and accent text             |
+| `BrushAccent`, `BrushAccentText`, `BrushAccentDim`, `BrushAccentLine` | Sliders, switches and accent text                    |
 | `BrushTint`, `BrushTintHover`                                         | The fill of the main button                          |
 | `BrushDanger`, `BrushDangerLine`, `BrushDangerTint`                   | Errors and deleting                                  |
 
-They are set in `Themes/ThemePalettes.cs`. Reference them with `{DynamicResource ...}` so a theme change applies
+They are set in `Kit/ThemePalettes.cs`. The files in `Kit` are shared with other apps and
+stay as they are; what only this app needs goes elsewhere. Reference the brushes with `{DynamicResource ...}` so a theme change applies
 straight away.
 
 ---
 
 ## 2. Shared controls and styles
 
-Shared styles live in `Themes/Theme.xaml` (the basic look) and `App.xaml` (what only this app needs), not in a window's resources. A `UserControl` cannot see its parent window's
+Shared styles live in `Kit/Theme.xaml` (the basic look) and `App.xaml` (what only this app needs), not in a window's resources. A `UserControl` cannot see its parent window's
 resources, so a style that a shared control needs must be app-wide.
 
 ### Styles (Theme.xaml and App.xaml)

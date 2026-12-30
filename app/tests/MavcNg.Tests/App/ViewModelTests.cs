@@ -104,21 +104,6 @@ public class ViewModelTests
     }
 
     [Fact]
-    public void SweepFinishesAfterBothEnds()
-    {
-        var knob = Knob(0);
-        knob.StartCalibration();
-        foreach (int v in new[] { 50, 20, 3, 40, 80, 97 }) knob.SetPhysical(v);
-        var now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
-        Assert.False(knob.SweepIsDone(now));                    // just got there
-        Assert.True(knob.SweepIsDone(now.AddSeconds(1)));       // rests at the end
-        Assert.True(knob.StopCalibration());
-        Assert.True(knob.IsCalibrated);
-        Assert.Equal(3, knob.Calibration.Min);
-        Assert.Equal(97, knob.Calibration.Max);
-    }
-
-    [Fact]
     public void PresetListsItsKnobsAndTargets()
     {
         var knobs = new[] { Knob(0), Knob(1) };
@@ -202,10 +187,10 @@ public class ViewModelTests
         string dir = AppContext.BaseDirectory;
         while (!System.IO.Directory.Exists(System.IO.Path.Combine(dir, "src", "MavcNg.App", "Resources")))
             dir = System.IO.Path.GetDirectoryName(dir.TrimEnd('\\', '/'))!;
-        foreach (var mode in MavcNg.App.Themes.ThemePalettes.Modes)
-            foreach (var accent in MavcNg.App.Themes.ThemePalettes.Accents)
+        foreach (var mode in HouseStyle.Themes.ThemePalettes.Modes)
+            foreach (var accent in HouseStyle.Themes.ThemePalettes.Accents)
             {
-                var uri = MavcNg.App.Themes.ThemePalettes.IconUri(MavcNg.App.Themes.ThemePalettes.Resolve(mode), accent);
+                var uri = HouseStyle.Themes.ThemePalettes.IconUri(HouseStyle.Themes.ThemePalettes.Resolve(mode), accent);
                 string file = System.IO.Path.Combine(dir, "src", "MavcNg.App", "Resources", System.IO.Path.GetFileName(uri.LocalPath));
                 Assert.True(System.IO.File.Exists(file), $"{mode.Name}/{accent.Name}: {file}");
             }
@@ -241,7 +226,7 @@ public class ViewModelTests
     [InlineData(500, 7, 7 * 160)]                        // does not fit: 160 px per card, the row scrolls
     public void ColumnsFillOrKeepTheirMinimum(double visible, int cards, double expected)
     {
-        object width = new FillOrMinimumWidth().Convert(new object[] { visible, cards }, typeof(double), "160,48", CultureInfo.InvariantCulture);
+        object width = new FillOrMinimumWidth().Convert(new object[] { visible, cards, 32.0 }, typeof(double), "160,16", CultureInfo.InvariantCulture);
         Assert.Equal(expected, (double)width);
     }
 
@@ -290,7 +275,7 @@ public class ViewModelTests
     [InlineData("", null)]
     public void CustomColoursAreReadFromHexText(string text, string? expected)
     {
-        Assert.Equal(expected, MavcNg.App.Themes.ThemePalettes.NormalHex(text));
+        Assert.Equal(expected, HouseStyle.Themes.ThemePalettes.NormalHex(text));
     }
 
     [Fact]
@@ -299,7 +284,7 @@ public class ViewModelTests
         AppConfig config = AppConfig.FromJson("""{ "accent": "violet" }""");
         Assert.Equal("violet", config.Accent);
         Assert.Equal("", config.FontFamily);
-        Assert.NotNull(MavcNg.App.Themes.ThemePalettes.NormalHex(config.AccentCustom));
+        Assert.NotNull(HouseStyle.Themes.ThemePalettes.NormalHex(config.AccentCustom));
     }
 
     [Fact]

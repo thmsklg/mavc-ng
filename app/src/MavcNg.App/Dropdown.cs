@@ -100,7 +100,7 @@ public static class Dropdown
             Background = (Brush)owner.FindResource("BrushSurface"),
             BorderBrush = (Brush)owner.FindResource("BrushLine"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
+            CornerRadius = (CornerRadius)owner.FindResource("RadiusPopup"),
             Margin = new Thickness(0, 4, 0, 0),
             Child = root,
         };

@@ -276,6 +276,12 @@ public sealed class AppConfig
     /// <summary>The colour (#RRGGBB) used when the accent is "custom". Older files do not have it.</summary>
     public string AccentCustom { get; set; } = "#E8590C";
 
+    /// <summary>Name of the style: how the parts look, apart from the colours. Older files do not have it.</summary>
+    public string Style { get; set; } = "soft";
+
+    /// <summary>The parts of the style the user changed, such as "corners": "round". Empty: the style as it is.</summary>
+    public Dictionary<string, string> StyleParts { get; set; } = new();
+
     /// <summary>The font of all text. Empty means the default, Segoe UI Variable. Older files do not have it.</summary>
     public string FontFamily { get; set; } = "";
 
@@ -294,6 +300,7 @@ public sealed class AppConfig
     {
         var config = JsonSerializer.Deserialize<AppConfig>(json, Options) ?? new AppConfig();
         config.Knobs ??= new List<KnobSettings>();
+        config.StyleParts ??= new Dictionary<string, string>();
         config.KnobCount = Math.Clamp(config.KnobCount, 1, MaxKnobCount);
         while (config.Knobs.Count < config.KnobCount)
             config.Knobs.Add(new KnobSettings());

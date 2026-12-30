@@ -8,7 +8,7 @@ Outputs:
   assets/icon-<base>-<accent>-32.png and -256.png        preview images
   assets/logo.png                                         dark logo with wordmark (README)
 
-The colours here must match app/src/MavcNg.App/Themes/ThemePalettes.cs.
+The colours here must match app/src/MavcNg.App/Kit/ThemePalettes.cs.
 """
 import math
 from pathlib import Path

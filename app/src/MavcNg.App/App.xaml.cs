@@ -1,5 +1,6 @@
 using HouseStyle.Controls;
 using System.Windows;
+using HouseStyle.Themes;
 using MavcNg.App.Themes;
 using Microsoft.Win32;
 using WinForms = System.Windows.Forms;
@@ -184,6 +185,15 @@ public partial class App : System.Windows.Application
         CurrentMode = mode;
         CurrentAccent = accent;
         Refresh();
+    }
+
+    /// <summary>Sets how the parts look: corners, sizes, edges. The colours stay.</summary>
+    public static void SetStyle(StyleChoice choice)
+    {
+        ThemeStyles.Apply(choice.Style.Name, choice.Changes);
+        // The coloured edge of a target lies inside its bubble's 1 px border, so its corners are that much smaller.
+        double inner = ((CornerRadius)Current.Resources["RadiusControl"]).TopLeft - 1;
+        Current.Resources["RadiusTargetEdge"] = new CornerRadius(inner, 0, 0, inner);
     }
 
     private static void Refresh()

@@ -16,7 +16,7 @@
     <!-- All knobs: the guided way, for most people all they need. One knob: every setting of a single knob. -->
     <ItemsControl DockPanel.Dock="Top" Style="{StaticResource Segmented}" Margin="0,0,0,12">
         <RadioButton x:Name="AllMode" Style="{StaticResource Segment}" GroupName="CalibrationMode" Content="All knobs" IsChecked="True"
-                     Click="Mode_Click" ToolTip="Calibrate every knob in two steps" />
+                     Click="Mode_Click" ToolTip="Calibrate every knob in three steps" />
         <RadioButton x:Name="OneMode" Style="{StaticResource Segment}" GroupName="CalibrationMode" Content="One knob"
                      Click="Mode_Click" ToolTip="Calibrate a single knob again, and set its dead zones and response curve" />
     </ItemsControl>
@@ -52,7 +52,7 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Bd" CornerRadius="{StaticResource RadiusControl}" Padding="{TemplateBinding Padding}" Background="Transparent"
+                                        <Border x:Name="Bd" CornerRadius="{DynamicResource RadiusControl}" Padding="{TemplateBinding Padding}" Background="Transparent"
                                                 BorderBrush="Transparent" BorderThickness="1">
                                             <ContentPresenter />
                                         </Border>
@@ -62,7 +62,7 @@
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
                                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushActive}" />
-                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushEdge}" />
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushButtonEdge}" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -134,7 +134,8 @@
         <Border x:Name="StepsCard" Grid.Column="1" Style="{StaticResource CardStyle}" Margin="0,0,12,0">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Top" x:Name="HeadingText" Style="{StaticResource SectionTitle}" />
-                <TextBlock DockPanel.Dock="Top" x:Name="StepText" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,14" />
+                <!-- Room for two lines in every step, so the button never moves -->
+                <TextBlock DockPanel.Dock="Top" x:Name="StepText" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,14" MinHeight="38" />
 
                 <!-- Where the knob is, and the volume that comes out: one line each, so the two are easy to compare -->
                 <Grid DockPanel.Dock="Top">
@@ -161,10 +162,11 @@
                     <TextBlock Grid.Row="1" Grid.Column="2" x:Name="OutText" VerticalAlignment="Center" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
                 </Grid>
 
-                <!-- Sweep controls -->
+                <!-- The steps, or only the middle -->
                 <WrapPanel DockPanel.Dock="Top" Margin="0,8,0,0">
-                    <Button x:Name="SweepButton" Style="{StaticResource PrimaryButton}" Content="Start" MinWidth="130" Margin="0,4,8,0" Click="Sweep_Click" />
+                    <Button x:Name="StepsButton" Style="{StaticResource PrimaryButton}" Content="Start" MinWidth="130" Margin="0,4,8,0" Click="Steps_Click" />
                     <Button x:Name="MiddleButton" Content="Set the middle" Margin="0,4,0,0" Click="Middle_Click" ToolTipService.ShowOnDisabled="True" />
+                    <Button x:Name="CancelButton" Content="Cancel" Margin="0,4,0,0" Click="CancelSteps_Click" ToolTip="Leaves the knob as it was" />
                 </WrapPanel>
                 <TextBlock DockPanel.Dock="Top" x:Name="RangeText" Style="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap" />
 
@@ -175,7 +177,7 @@
                         <!-- Grows with the window up to a size that still reads as a small chart -->
                         <RowDefinition Height="*" MinHeight="110" MaxHeight="320" />
                     </Grid.RowDefinitions>
-                    <Border Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusControl}" Padding="8">
+                    <Border Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushLine}" BorderThickness="1" CornerRadius="{DynamicResource RadiusControl}" Padding="8">
                         <Canvas x:Name="PreviewCanvas" SizeChanged="Preview_SizeChanged" />
                     </Border>
                 </Grid>

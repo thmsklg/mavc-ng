@@ -1,0 +1,13 @@
+{
+  "house-style": "5a4c565",
+  "files": {
+    "Busy.cs": "bb5b585ff35d28b0686bb3dbd8d9c38fafc84d993e498f845a86215fe62c59f4",
+    "Dialog.cs": "78a5f3cb169430fe9d9025a852c3183605684bf7321d7f38984395abaf47932b",
+    "Meter.cs": "1c064d777128b93ecc6006d523b73f6d5f89ab72152547929cd58c5949a14072",
+    "SliderWheel.cs": "7e45e05d34ae315cfa5595f6eec7019c246c4edb34b33264618c58dc11c61aed",
+    "Theme.xaml": "06b589d40e14ce741da137ea911545b51352c4c16d72ce640f32e5a3c8caf549",
+    "ThemePalettes.cs": "36714e52f95bc0ac5510671b0cb86f684ae0b0abccfa780917f34379ae184ce0",
+    "ThemeStyles.cs": "8c734782a2248c08c2c8da8c147a9c300ca847d6e00fa4f812c116b4de2789ae",
+    "ToastHost.cs": "50fd8f96f37de2a9e628893736190afc6a72ba507c42984135586b4f7fbf417d"
+  }
+}

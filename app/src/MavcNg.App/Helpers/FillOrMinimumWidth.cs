@@ -6,8 +6,8 @@ namespace MavcNg.App.Helpers;
 /// <summary>
 /// Width for the row of knob cards: the visible width when the cards fit, otherwise enough for every card at its
 /// smallest, so the row scrolls sideways instead of squeezing cards until their text is cut off.
-/// Values: the visible width and the number of cards. Parameter: "smallest card width,space kept free after the
-/// cards", for example "160,48".
+/// Values: the visible width, the number of cards, and the width of the button after them. Parameter: "smallest card
+/// width,space round that button", for example "160,16".
 /// </summary>
 public sealed class FillOrMinimumWidth : IMultiValueConverter
 {
@@ -17,7 +17,8 @@ public sealed class FillOrMinimumWidth : IMultiValueConverter
         int count = values.Length > 1 && values[1] is int c ? c : 0;
         string[] parts = (parameter as string ?? "160").Split(',');
         double perCard = Number(parts[0], 160);
-        double reserved = parts.Length > 1 ? Number(parts[1], 0) : 0;
+        double button = values.Length > 2 && values[2] is double b ? b : 0;
+        double reserved = button + (parts.Length > 1 ? Number(parts[1], 0) : 0);
         return Math.Max(visible - reserved, count * perCard);
     }
 

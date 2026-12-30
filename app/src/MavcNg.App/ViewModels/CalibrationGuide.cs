@@ -5,15 +5,17 @@ using MavcNg.Core.Knobs;
 
 namespace MavcNg.App.ViewModels;
 
-/// <summary>Where the guided calibration of all knobs is.</summary>
-public enum GuideStep { Ready, Ends, Middle, Finished }
+/// <summary>Where a guided calibration is. The steps come in this order.</summary>
+public enum GuideStep { Ready, Middle, Down, Up, Finished }
 
 /// <summary>
-/// Calibrates every knob in one go: first turn them all from end to end, in any order, then point them all at their
-/// middle and confirm once. Cancelling at any point puts every knob's calibration back.
+/// Calibrates knobs, all together or a single one: point them at their middle, turn them all the way down, then all the way up.
+/// The user ends every step; the app cannot see whether a knob is really at its end. Nothing changes before the last
+/// step is done, so cancelling leaves every knob as it was.
 /// </summary>
 public sealed class CalibrationGuide : INotifyPropertyChanged
 {
+    private const int StepCount = 3;
     private GuideStep _step = GuideStep.Ready;
 
     public GuideStep Step
@@ -29,134 +31,95 @@ public sealed class CalibrationGuide : INotifyPropertyChanged
 
     public ObservableCollection<GuideRow> Rows { get; } = new();
 
-    public bool IsRunning => Step is GuideStep.Ends or GuideStep.Middle;
+    public bool IsRunning => Step is GuideStep.Middle or GuideStep.Down or GuideStep.Up;
 
-    /// <summary>At least one knob was turned from end to end, so there is something to go on with.</summary>
-    public bool CanGoOn => Rows.Any(r => r.HasBothEnds);
+    /// <summary>The knobs that kept their old calibration, because they were not turned to both sides of their middle.</summary>
+    public IReadOnlyList<KnobViewModel> LeftOut { get; private set; } = Array.Empty<KnobViewModel>();
 
     /// <summary>Lists the knobs that follow the knob box; the others have nothing to turn.</summary>
     public void Show(IEnumerable<KnobViewModel> knobs)
     {
+        Cancel();
         Rows.Clear();
         foreach (KnobViewModel knob in knobs.Where(k => k.UseHardware)) Rows.Add(new GuideRow(knob));
+        LeftOut = Array.Empty<KnobViewModel>();
         Step = GuideStep.Ready;
     }
 
-    public void Start()
+    /// <summary>The main button: starts, or takes the knobs as they stand now and goes to the next step.</summary>
+    public void Next()
     {
-        foreach (GuideRow row in Rows) row.Start();
-        Step = GuideStep.Ends;
-    }
-
-    /// <summary>Follows the knobs; called regularly while the page is shown. Goes on by itself once every knob has seen both ends.</summary>
-    public void Tick(DateTime now)
-    {
-        foreach (GuideRow row in Rows) row.Watch(Step, now);
-        if (Step == GuideStep.Ends && Rows.Count > 0 && Rows.All(r => r.HasBothEnds)) GoOn();
-    }
-
-    /// <summary>To the second step. A knob that was not turned from end to end keeps its calibration as it was.</summary>
-    public void GoOn()
-    {
-        if (Step != GuideStep.Ends || !CanGoOn) return;
-        foreach (GuideRow row in Rows.ToList())
+        switch (Step)
         {
-            if (row.HasBothEnds) row.Knob.StopCalibration();
-            else
-            {
-                row.Knob.CancelCalibration();
-                Rows.Remove(row);
-            }
+            case GuideStep.Middle:
+                foreach (GuideRow row in Rows) row.Knob.StartCalibration();
+                break;
+            case GuideStep.Down:
+                foreach (GuideRow row in Rows) row.Knob.MarkDown();
+                break;
+            case GuideStep.Up:
+                LeftOut = Rows.Select(r => r.Knob).Where(k => !k.FinishCalibration()).ToList();
+                break;
+            case GuideStep.Finished:
+                LeftOut = Array.Empty<KnobViewModel>();
+                break;
         }
-        Step = GuideStep.Middle;
+        Step = Step == GuideStep.Finished ? GuideStep.Middle : Step + 1;
     }
 
-    /// <summary>Where the knobs stand now becomes 50%. Returns the knobs left out because they stand too close to an end.</summary>
-    public IReadOnlyList<KnobViewModel> SetMiddles()
+    /// <summary>Shows where the knobs are; called regularly while the page is shown.</summary>
+    public void Refresh()
     {
-        if (Step != GuideStep.Middle) return Array.Empty<KnobViewModel>();
-        var leftOut = Rows.Select(r => r.Knob).Where(k => !k.SetMiddle()).ToList();
-        Step = GuideStep.Finished;
-        return leftOut;
-    }
-
-    /// <summary>Finishes with the measured ends only.</summary>
-    public void SkipMiddles()
-    {
-        if (Step == GuideStep.Middle) Step = GuideStep.Finished;
+        foreach (GuideRow row in Rows) row.Refresh(Step);
     }
 
     public void Cancel()
     {
         if (!IsRunning) return;
-        foreach (GuideRow row in Rows) row.Restore();
+        foreach (GuideRow row in Rows) row.Knob.CancelCalibration();
         Step = GuideStep.Ready;
     }
+
+    /// <summary>What a running step asks for: a heading, a line of help and the main button. Knobs is "every knob" or "the knob".</summary>
+    public (string Heading, string Text, string Button) Instructions(string knobs) => Step switch
+    {
+        GuideStep.Middle => (Numbered("the middle"), $"Point {knobs} at its middle. Look at the box, not at the screen.", "Next"),
+        GuideStep.Down => (Numbered("all the way down"), $"Turn {knobs} down as far as it goes. Then press Next.", "Next"),
+        GuideStep.Up => (Numbered("all the way up"), $"Turn {knobs} up as far as it goes. Then press Finish.", "Finish"),
+        _ => ("", "", ""),
+    };
+
+    private string Numbered(string what) => $"Step {(int)Step} of {StepCount}: {what}";
 
     public event PropertyChangedEventHandler? PropertyChanged;
 }
 
-/// <summary>One knob in the guided calibration: where it is, and what is still to do.</summary>
+/// <summary>One knob in the guided calibration: where it is, and what is known about it.</summary>
 public sealed class GuideRow : INotifyPropertyChanged
 {
-    private Calibration _before;
-
-    public GuideRow(KnobViewModel knob)
-    {
-        Knob = knob;
-        _before = knob.Calibration;
-    }
+    public GuideRow(KnobViewModel knob) => Knob = knob;
 
     public KnobViewModel Knob { get; }
 
     /// <summary>The knob's place on its bar, 0 to 1.</summary>
     public double Position { get; private set; }
 
-    public bool HasBothEnds { get; private set; }
-
-    /// <summary>Nothing left to do for this knob in this step.</summary>
+    /// <summary>The knob uses a calibration. Never ticked during the steps: only the user knows whether a knob is at its end.</summary>
     public bool Done { get; private set; }
 
+    /// <summary>During the steps the reading itself, so it can be compared with the knob.</summary>
     public string Status { get; private set; } = "";
-
-    internal void Start()
-    {
-        _before = Knob.Calibration;
-        HasBothEnds = false;
-        Knob.StartCalibration();
-    }
-
-    internal void Restore()
-    {
-        Knob.CancelCalibration();
-        Knob.ApplyCalibration(_before);
-    }
-
-    internal void Watch(GuideStep step, DateTime now)
-    {
-        if (step == GuideStep.Ends && !HasBothEnds) HasBothEnds = Knob.SweepIsDone(now);
-        Refresh(step);
-    }
 
     internal void Refresh(GuideStep step)
     {
         Position = KnobMath.ToVolume(Knob.Raw);
         (Done, Status) = step switch
         {
-            GuideStep.Ends => (HasBothEnds, EndsText()),
-            GuideStep.Middle => (Knob.IsNearMiddle, Knob.IsNearMiddle ? "Ready" : "Turn it to the middle"),
-            GuideStep.Finished => (true, Capital(Knob.CalibrationBadge)),
+            GuideStep.Middle => (false, $"Reads {Knob.RawText}"),
+            GuideStep.Down or GuideStep.Up => (false, Knob.IsTurned ? $"Reads {Knob.RawText}" : "Not turned yet"),
             _ => (Knob.CalibrationOn, Capital(Knob.CalibrationBadge)),
         };
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));   // all of it
-    }
-
-    private string EndsText()
-    {
-        if (HasBothEnds) return "Both ends reached";
-        if (Knob.SweepRange is not { } sweep) return "Not turned yet";
-        bool low = sweep.Min <= CalibrationRecorder.EndZone, high = sweep.Max >= KnobMath.RawMax - CalibrationRecorder.EndZone;
-        return low && high ? "Almost done" : low || high ? "One end reached" : "Not turned yet";
     }
 
     private static string Capital(string text) => text.Length == 0 ? text : char.ToUpper(text[0], CultureInfo.InvariantCulture) + text[1..];

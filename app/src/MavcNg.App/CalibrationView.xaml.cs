@@ -17,8 +17,8 @@ using Point = System.Windows.Point;
 namespace MavcNg.App;
 
 /// <summary>
-/// The calibration page. All knobs: the guided way (<see cref="CalibrationGuideView"/>). One knob: sweep to measure the
-/// real range, set the middle, then choose the dead zone and response curve while watching the bars and the preview.
+/// The calibration page. All knobs: the guided way (<see cref="CalibrationGuideView"/>). One knob: the same steps for
+/// a single knob, and its dead zones and response curve, with the bars and the preview.
 /// </summary>
 public partial class CalibrationView : System.Windows.Controls.UserControl
 {
@@ -44,6 +44,7 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
             {
                 _timer.Stop();
                 Guide.Leave();
+                _one.Cancel();
             }
         };
     }
@@ -58,8 +59,7 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
     {
         if (all)
         {
-            if (_sweeping is { IsRecording: true } knob) knob.CancelCalibration();
-            _sweeping = null;
+            _one.Cancel();
             if (!Guide.IsRunning) Guide.Show(_viewModel);
         }
         else Guide.Leave();
@@ -135,6 +135,7 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
 
     private void LoadKnob(KnobViewModel knob)
     {
+        if (!ReferenceEquals(knob, _knob)) _one.Show(new[] { knob });   // breaks off the steps of the other knob
         _knob = knob;
         _loading = true;
         DeadStart.Value = knob.Calibration.DeadZonePercent;
@@ -189,37 +190,24 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
         return (_knob.Calibration with { DeadZonePercent = (int)DeadStart.Value, Curve = Curve.Value, DeadZoneEndPercent = end, Off = false }).Clamped();
     }
 
-    private void Sweep_Click(object sender, RoutedEventArgs e)
+    /// <summary>The steps of the knob on the page.</summary>
+    private readonly CalibrationGuide _one = new();
+
+    private void Steps_Click(object sender, RoutedEventArgs e)
     {
         if (_knob is null) return;
-        if (_knob.IsRecording) FinishSweep();
-        else StartSweep();
-    }
-
-    /// <summary>The knob being swept. It stays the same even when another knob is picked in the list meanwhile.</summary>
-    private KnobViewModel? _sweeping;
-
-    private void StartSweep()
-    {
-        if (_knob is null) return;
-        if (_sweeping is { IsRecording: true } other && !ReferenceEquals(other, _knob)) other.StopCalibration();
-        _sweeping = _knob;
-        _knob.StartCalibration();
-        HintText.Text = "Turn the knob all the way down and all the way up. It stops by itself.";
-        Refresh();
-    }
-
-    private void FinishSweep()
-    {
-        KnobViewModel? knob = _sweeping is { IsRecording: true } ? _sweeping : _knob;
-        if (knob is not { IsRecording: true }) return;
-        bool kept = knob.StopCalibration();
-        _sweeping = null;
-        HintText.Text = kept
-            ? $"Done: {knob.LongTitle} goes from {knob.Calibration.Min}% to {knob.Calibration.Max}%. Now point it at its middle and press Set the middle."
-            : "That was too short to use. Press Start and turn the knob all the way down and all the way up.";
+        _one.Next();
+        HintText.Text = _one.Step != GuideStep.Finished ? ""
+            : _one.LeftOut.Count > 0 ? "The knob was not turned all the way down and up, so nothing changed."
+            : $"Done: {_knob.LongTitle} goes from {_knob.Calibration.Min}% to {_knob.Calibration.Max}%. Press Save in the sidebar to keep it.";
         Refresh();
         DrawPreview();
+    }
+
+    private void CancelSteps_Click(object sender, RoutedEventArgs e)
+    {
+        _one.Cancel();
+        Refresh();
     }
 
     /// <summary>
@@ -229,20 +217,9 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
     private void CalibrationToggle_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not ToggleButton toggle || toggle.DataContext is not KnobViewModel knob || knob.IsCalibrated) return;
-        toggle.GetBindingExpression(ToggleButton.IsCheckedProperty)?.UpdateTarget();   // stays empty until the sweep is done
+        toggle.GetBindingExpression(ToggleButton.IsCheckedProperty)?.UpdateTarget();   // stays empty until the steps are done
         ShowFor(knob);
-        if (!knob.IsRecording) StartSweep();
-    }
-
-    private const int EndZone = CalibrationRecorder.EndZone;
-
-    /// <summary>
-    /// The sweep stops by itself once the knob has been near both ends and then either rests for a moment or is
-    /// turned back towards the middle.
-    /// </summary>
-    private void CheckSweepDone()
-    {
-        if (_sweeping is { IsRecording: true } knob && knob.SweepIsDone(DateTime.UtcNow)) FinishSweep();
+        if (!_one.IsRunning && _viewModel.Connected) Steps_Click(sender, e);
     }
 
     private void Middle_Click(object sender, RoutedEventArgs e)
@@ -271,7 +248,7 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
     }
 
 
-    /// <summary>Refreshes the bars, the sweep range and the step text. Runs on a timer while the window is open.</summary>
+    /// <summary>Refreshes the bars, the measured range and the step text. Runs on a timer while the window is open.</summary>
     private void Refresh()
     {
         if (_knob is null) return;
@@ -281,15 +258,16 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
             return;
         }
 
-        CheckSweepDone();
-        HeadingText.Text = _knob.LongTitle;
-        bool recording = _knob.IsRecording;
-        StepText.Text = recording
-            ? "Turn the knob all the way down and all the way up. It stops by itself once it has seen both ends."
-            : "Press Start and turn the knob all the way down and up. Then point it at its middle and press Set the middle.";
-        SweepButton.Content = recording ? "Stop" : "Start";
-        MiddleButton.IsEnabled = !recording && _knob.IsNearMiddle;
-        MiddleButton.ToolTip = MiddleButton.IsEnabled || recording
+        bool running = _one.IsRunning;
+        var step = _one.Instructions("the knob");
+        HeadingText.Text = running ? step.Heading : _knob.LongTitle;
+        StepText.Text = running ? step.Text : "Press Start for the three steps: middle, down, up. Set the middle changes only the middle.";
+        StepsButton.Content = running ? step.Button : "Start";
+        StepsButton.IsEnabled = running || (_viewModel.Connected && _one.Rows.Count > 0);
+        CancelButton.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+        MiddleButton.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
+        MiddleButton.IsEnabled = _knob.IsNearMiddle;
+        MiddleButton.ToolTip = MiddleButton.IsEnabled
             ? "Makes the place where the knob stands now its 50%"
             : "The knob is too close to one of its ends. Turn it to the middle first.";
 
@@ -298,15 +276,11 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
         OutFill.Width = OutTrack.ActualWidth * Math.Clamp(_knob.Level, 0, 100) / 100.0;
         OutText.Text = $"{_knob.Level}%";
 
-        var sweep = _knob.SweepRange;
-        RangeText.Text = sweep is { } r
-            ? $"Bottom {(r.Min <= EndZone ? "✓ reached" : "not yet")}   ·   Top {(r.Max >= 100 - EndZone ? "✓ reached" : "not yet")}   ({r.Min}% to {r.Max}%)"
-            : recording
-                ? "Bottom not yet   ·   Top not yet"
-                : _knob.IsCalibrated
-                    ? $"Measured range: {_knob.Calibration.Min}% to {_knob.Calibration.Max}%   ·   " +
-                      (_knob.Calibration.HasMiddle ? $"Middle at {_knob.Calibration.Mid}%" : "Middle not set")
-                    : "Not calibrated yet";
+        RangeText.Text = _knob.MeasuredRange is { } r ? $"Measured so far: {r.Min}% to {r.Max}%"
+            : _knob.IsCalibrated
+                ? $"Measured range: {_knob.Calibration.Min}% to {_knob.Calibration.Max}%   ·   " +
+                  (_knob.Calibration.HasMiddle ? $"Middle at {_knob.Calibration.Mid}%" : "Middle not set")
+                : "Not calibrated yet";
     }
 
     private void Preview_SizeChanged(object sender, SizeChangedEventArgs e) => DrawPreview();

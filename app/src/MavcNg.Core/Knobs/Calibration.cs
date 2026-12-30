@@ -102,61 +102,65 @@ public readonly record struct Calibration(int Min, int Max, int DeadZonePercent 
     }
 }
 
-/// <summary>Collects the lowest and highest values a knob reaches while the user sweeps it.</summary>
+/// <summary>
+/// Measures one knob: first its middle, then all the way down, then all the way up. The user says when each step is done.
+/// Nothing here guesses that an end was reached: a pot that stops at 95 looks the same as one that is not turned fully yet.
+/// The middle is known first, so what can be told is whether the knob was turned to both sides of it.
+/// </summary>
 public sealed class CalibrationRecorder
 {
-    private int _min = int.MaxValue;
-    private int _max = int.MinValue;
+    /// <summary>How far from the middle, in steps of the reading, counts as turned at all.</summary>
+    public const int MinTurn = 10;
 
-    public bool HasSamples => _max >= _min;
+    private int? _down;
 
-    public int Min => HasSamples ? _min : KnobMath.RawMin;
+    /// <summary>Starts with the knob at its middle.</summary>
+    public CalibrationRecorder(int middle)
+    {
+        Middle = Min = Max = Clamp(middle);
+    }
 
-    public int Max => HasSamples ? _max : KnobMath.RawMax;
+    public int Middle { get; }
 
+    /// <summary>The lowest reading so far.</summary>
+    public int Min { get; private set; }
+
+    /// <summary>The highest reading so far.</summary>
+    public int Max { get; private set; }
+
+    /// <summary>Takes a reading while the knob is turned.</summary>
     public void Add(int raw)
     {
-        int v = Math.Clamp(raw, KnobMath.RawMin, KnobMath.RawMax);
-        if (v < _min) _min = v;
-        if (v > _max) _max = v;
+        Min = Math.Min(Min, Clamp(raw));
+        Max = Math.Max(Max, Clamp(raw));
     }
 
-    public Calibration Result() => new(Min, Max);
-
-    /// <summary>How close to 0 or 100 counts as "an end": real pots often stop a little short.</summary>
-    public const int EndZone = 20;
-
-    /// <summary>True once the sweep has been near the bottom and near the top.</summary>
-    public bool ReachedBothEnds => HasSamples && Min <= EndZone && Max >= KnobMath.RawMax - EndZone;
-
-    /// <summary>True when the knob is at the lowest or highest point the sweep has seen.</summary>
-    public bool IsAtAnEnd(int raw) => HasSamples && (raw <= Min + 2 || raw >= Max - 2);
-
-    /// <summary>True when the knob has been turned back well away from both ends, as people do after a sweep.</summary>
-    public bool IsBackInTheMiddle(int raw) => HasSamples && raw >= Min + 10 && raw <= Max - 10;
+    /// <summary>The user says the knob is all the way down.</summary>
+    public void MarkDown(int raw)
+    {
+        Add(raw);
+        _down = Clamp(raw);
+    }
 
     /// <summary>
-    /// True when a sweep is complete: the knob has been near both ends, and now either rests (still for a moment,
-    /// <paramref name="resting"/>) or has been turned back towards the middle.
+    /// True when the knob is clearly off its middle, and after <see cref="MarkDown"/> on the other side of it than it was then.
+    /// "Down" can be the high readings: the pot may be wired the other way round.
     /// </summary>
-    public bool IsDone(int raw, bool resting) => ReachedBothEnds && (resting || IsBackInTheMiddle(raw));
-}
-
-/// <summary>Tells when a knob has come to rest. A wobble of one step does not count as moving.</summary>
-public sealed class RestWatch
-{
-    private static readonly TimeSpan RestTime = TimeSpan.FromMilliseconds(700);
-    private int? _raw;
-    private DateTime _since;
-
-    /// <summary>Takes the knob's reading at this moment; true once it has been still long enough.</summary>
-    public bool IsResting(int raw, DateTime now)
+    public bool IsTurned(int raw)
     {
-        if (_raw is not int last || Math.Abs(raw - last) > 1)
-        {
-            _raw = raw;
-            _since = now;
-        }
-        return now - _since >= RestTime;
+        int side = Side(raw);
+        return side != 0 && (_down is not int down || side == -Side(down));
     }
+
+    /// <summary>The user says the knob is all the way up. Null when it was not turned to both sides of its middle.</summary>
+    public (int Min, int Max, int Middle)? Finish(int raw)
+    {
+        Add(raw);
+        return _down is int down && Side(down) != 0 && IsTurned(raw) && new Calibration(Min, Max).CanBeMiddle(Middle) ? (Min, Max, Middle) : null;
+    }
+
+    /// <summary>-1 below the middle, 1 above it, 0 about there.</summary>
+    private int Side(int raw) => Math.Abs(raw - Middle) < MinTurn ? 0 : Math.Sign(raw - Middle);
+
+    private static int Clamp(int raw) => Math.Clamp(raw, KnobMath.RawMin, KnobMath.RawMax);
 }
