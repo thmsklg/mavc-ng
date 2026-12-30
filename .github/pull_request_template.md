@@ -1,3 +1,3 @@
-<!-- What changed and why, in a sentence or a few bullets. If it fixes an issue: Fixes #123 -->
+## What changed
 
-**Tested:** <!-- What you tried, and on which box if it touches the hardware. For a visible change, add a screenshot. -->
+<!-- One or two sentences: what and why. Add a screenshot if the UI changed. -->
