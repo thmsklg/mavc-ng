@@ -544,10 +544,10 @@ public partial class MainWindow : Window
         {
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, null);
-            PlugLight.BeginAnimation(UIElement.OpacityProperty, null);
+            PlugSeam.BeginAnimation(UIElement.OpacityProperty, null);
             PlugMove.Y = connected ? 0 : Out;
             PlugGroup.Opacity = connected ? 1 : 0;
-            PlugLight.Opacity = connected ? 1 : 0;
+            PlugSeam.Opacity = connected ? 1 : 0;
             return;
         }
 
@@ -561,15 +561,15 @@ public partial class MainWindow : Window
 
         if (connected)
         {
-            // Plugging in: the plug appears at the top, speeds up into the socket, and stops flush. Then its light comes on.
+            // Plugging in: the plug appears at the top, speeds up into the socket, and stops flush. Then the seam lights.
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 120));
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(Out, 0, 420, 0, System.Windows.Media.Animation.EasingMode.EaseIn));
-            PlugLight.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 200, 420));
+            PlugSeam.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 200, 420));
         }
         else
         {
-            // Unplugging: the light goes out, then the plug pulls out upward and fades.
-            PlugLight.BeginAnimation(UIElement.OpacityProperty, Anim(1, 0, 100));
+            // Unplugging: the seam goes dark, then the plug pulls out upward and fades.
+            PlugSeam.BeginAnimation(UIElement.OpacityProperty, Anim(1, 0, 100));
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(0, Out, 380, 80, System.Windows.Media.Animation.EasingMode.EaseOut));
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, Anim(1, 0, 160, 300));
         }
@@ -1019,7 +1019,7 @@ public partial class MainWindow : Window
         NewAppBox.Clear();
     }
 
-    /// <summary>Shows the calibration page, for one knob or for all. It replaces the knob cards, like presets and settings.</summary>
+    /// <summary>Shows the calibration page, for this knob or the one chosen last. It replaces the knob cards, like presets and settings.</summary>
     private void OpenCalibration(KnobViewModel? knob = null)
     {
         Dropdown.Close();
@@ -1028,7 +1028,7 @@ public partial class MainWindow : Window
         PresetsView.Visibility = Visibility.Collapsed;
         SettingsView.Visibility = Visibility.Collapsed;
         CalibrationPage.Visibility = Visibility.Visible;
-        if (knob is null) _calibration.ShowAll();
+        if (knob is null) _calibration.ShowKnobs();
         else _calibration.ShowFor(knob);
         MarkView();
     }

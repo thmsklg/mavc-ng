@@ -628,9 +628,9 @@
                                     <Rectangle Canvas.Left="6" Canvas.Top="8.6" Width="12" Height="5.4" RadiusX="2" RadiusY="2" Fill="{DynamicResource BrushText}" />
                                     <Rectangle Canvas.Left="7" Canvas.Top="13.4" Width="10" Height="6" RadiusX="2" RadiusY="2" Fill="{DynamicResource BrushMuted}" />
                                 </Canvas>
-                                <!-- Fully in: a light on the plug, centred where the cable goes into it -->
-                                <Ellipse x:Name="PlugLight" Canvas.Left="8.5" Canvas.Top="7.8" Width="7" Height="7"
-                                         Fill="{DynamicResource BrushAccent}" Opacity="0" />
+                                <!-- Fully in: a thin line of light where the housing meets the socket shows they are together -->
+                                <Rectangle x:Name="PlugSeam" Canvas.Left="6.4" Canvas.Top="13.6" Width="11.2" Height="0.8" RadiusX="0.4" RadiusY="0.4"
+                                           Fill="{DynamicResource BrushAccent}" Opacity="0" />
                             </Canvas>
                         </Grid>
                     </Border>

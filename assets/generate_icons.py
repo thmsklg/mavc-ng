@@ -21,7 +21,6 @@ SUPER = 8  # supersampling factor for smooth edges
 SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
 
 LEGACY_LETTERS = Image.open(ROOT / "assets" / "legacy-letters.png").convert("L")  # white letters on black
-LEGACY_FRAME_FROM = 32  # smaller icons leave the frame out, so the letters have room and stay readable
 
 
 def hex_rgb(h: str):
@@ -93,13 +92,11 @@ def draw_legacy_icon(size: int, base: str, accent: str) -> Image.Image:
     d = ImageDraw.Draw(img)
     background = hex_rgb(BASES[base]["background"])
 
-    if size >= LEGACY_FRAME_FROM:
-        d.rounded_rectangle([0, 0, s - 1, s - 1], radius=int(s * 0.16), fill=background,
-                            outline=accent_colour, width=int(s * (0.06 if size < 64 else 0.035)))
-        letters = int(s * (0.72 if size < 64 else 0.64))
-    else:
-        d.rounded_rectangle([0, 0, s - 1, s - 1], radius=int(s * 0.16), fill=background)
-        letters = int(s * 0.88)
+    # Whole pixels in the small sizes, so the frame is a sharp line and the letters get the rest
+    frame = max(1, round(size * 0.035))
+    gap = max(1, round(size * (0.06 if size < 64 else 0.145)))
+    d.rounded_rectangle([0, 0, s - 1, s - 1], radius=int(s * 0.16), fill=background, outline=accent_colour, width=frame * SUPER)
+    letters = s - 2 * (frame + gap) * SUPER
 
     mask = LEGACY_LETTERS.resize((letters, letters), Image.LANCZOS)
     offset = (s - letters) // 2
