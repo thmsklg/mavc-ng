@@ -13,7 +13,7 @@ public sealed class StillCountdown
     public static readonly TimeSpan Length = TimeSpan.FromSeconds(1.5);
 
     /// <summary>A reading this far from where the knob came to rest is a movement; less is the pot's own wobble.</summary>
-    public const int MinMove = 2;
+    public const int MinMove = 2 * KnobMath.RawPerPercent;
 
     private int[] _rest = Array.Empty<int>();
     private TimeSpan? _since;

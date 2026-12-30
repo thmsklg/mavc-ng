@@ -25,8 +25,8 @@ public readonly record struct Calibration(int Min, int Max, int DeadZonePercent 
 
     public static Calibration Identity { get; } = new(KnobMath.RawMin, KnobMath.RawMax);
 
-    /// <summary>True when the measured range is at least 10 steps wide and inside 0..100.</summary>
-    public bool IsValid => Min >= KnobMath.RawMin && Max <= KnobMath.RawMax && Max - Min >= 10;
+    /// <summary>True when the measured range is at least about 10% of the travel wide and inside 0..4095.</summary>
+    public bool IsValid => Min >= KnobMath.RawMin && Max <= KnobMath.RawMax && Max - Min >= 10 * KnobMath.RawPerPercent;
 
     /// <summary>True when a reading can be this knob's middle: well inside its range, not at one of the ends.</summary>
     public bool CanBeMiddle(int raw)
@@ -57,14 +57,17 @@ public readonly record struct Calibration(int Min, int Max, int DeadZonePercent 
         Mid = HasMiddle ? Mid : null,
     };
 
-    /// <summary>Maps a measured value to 0..100 after range, dead zone, middle and curve.</summary>
-    public int Apply(int raw) => (int)Math.Round(Map(raw) * KnobMath.RawMax);
+    /// <summary>True when readings are used as they come: not calibrated, switched off or not usable.</summary>
+    private bool PassesThrough => Off || !IsValid || !IsCustomized;
+
+    /// <summary>Maps a raw reading to 0..100 after range, dead zone, middle and curve.</summary>
+    public int Apply(int raw) => PassesThrough ? KnobMath.ToPercent(raw) : (int)Math.Round(Map(raw) * KnobMath.LevelMax);
 
     /// <summary>The same as <see cref="Apply"/>, not rounded: 0 to 1.</summary>
     private double Map(double raw)
     {
-        if (!IsValid || Off)
-            return Math.Clamp(raw / KnobMath.RawMax, 0.0, 1.0);
+        if (PassesThrough)
+            return Math.Clamp(raw / KnobMath.RawFull, 0.0, 1.0);
 
         double t = Travel(raw);
         if (HasMiddle)
@@ -83,7 +86,8 @@ public readonly record struct Calibration(int Min, int Max, int DeadZonePercent 
     /// <summary>How far along its travel a reading is, 0 to 1: the range stretched, the dead zones taken off.</summary>
     private double Travel(double raw)
     {
-        double t = Math.Clamp((raw - Min) / (double)(Max - Min), 0.0, 1.0);
+        // A range that ends at full scale still reaches 100% where an uncalibrated knob does.
+        double t = Math.Clamp((raw - Min) / (double)(Math.Min(Max, KnobMath.RawFull) - Min), 0.0, 1.0);
         double start = Math.Clamp(DeadZonePercent, 0, MaxDeadZonePercent) / 100.0;
         double end = EndDeadZone / 100.0;
         return Math.Clamp((t - start) / (1.0 - start - end), 0.0, 1.0);
@@ -111,7 +115,7 @@ public readonly record struct Calibration(int Min, int Max, int DeadZonePercent 
 public sealed class CalibrationRecorder
 {
     /// <summary>How far from the middle, in steps of the reading, counts as turned at all.</summary>
-    public const int MinTurn = 10;
+    public const int MinTurn = 10 * KnobMath.RawPerPercent;
 
     private int? _down;
 
