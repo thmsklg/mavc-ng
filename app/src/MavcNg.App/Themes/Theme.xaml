@@ -10,6 +10,7 @@
        SectionLabel, Hint, PageTitle, CardTitle    text styles
        BigNumber         a figure to read at a glance: display font, 40, light, tabular digits
        CardStyle         a Border for cards
+       SidePanel         a Border for a sidebar: on top of the window, round towards the content, which is flat beside it
        Sheet             a Border for the content, on a window in BrushSurface: no lines between bars, sidebar and content
      Brushes below are defaults; ThemePalettes.Apply replaces them at runtime, so always use DynamicResource. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -423,6 +424,14 @@
         <Setter Property="Background" Value="{DynamicResource BrushRaised}" />
         <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}" />
         <Setter Property="Padding" Value="16" />
+    </Style>
+
+    <!-- A sidebar: it lies on top of the window (BrushBackground) and has the round corners, on the side facing the content.
+         The content is flat and square beside it, and gets narrower when the sidebar opens. No line between them.
+         For a panel on the right set CornerRadius to 12,0,0,12. -->
+    <Style x:Key="SidePanel" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource BrushSurface}" />
+        <Setter Property="CornerRadius" Value="0,12,12,0" />
     </Style>
 
     <!-- The content, as a rounded sheet on the frame. Give the window the BrushSurface background and its bars and sidebar

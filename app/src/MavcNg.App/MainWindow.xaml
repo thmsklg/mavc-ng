@@ -471,8 +471,8 @@
         </Style>
     </Window.Resources>
 
-    <!-- One frame (title bar, sidebar) in the surface colour; the content lies on it as a rounded sheet. No lines between them. -->
-    <Grid Background="{DynamicResource BrushSurface}">
+    <!-- The sidebar lies on top, with round corners towards the content. The content is flat, and gets narrower when the sidebar opens. -->
+    <Grid Background="{DynamicResource BrushBackground}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition x:Name="SidebarColumn" Width="42" />
             <ColumnDefinition Width="*" />
@@ -480,8 +480,8 @@
 
         <!-- Sidebar: the expand button at the top, then the pages, save and discard while something is unsaved, and
              settings and the connection at the bottom. The tools of the Home page are on that page. Every icon sits in the same 32 px square, 8 px apart.
-             Part of the frame: no fill of its own, no line. -->
-        <Border x:Name="Sidebar" Grid.Column="0" Panel.ZIndex="2">
+             The round corners are the sidebar's, never the content's. -->
+        <Border x:Name="Sidebar" Grid.Column="0" Style="{StaticResource SidePanel}" Panel.ZIndex="2">
             <Grid Margin="0,4,0,4">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -651,9 +651,7 @@
             </Grid>
         </Border>
 
-        <!-- The sheet does not clip: every page keeps 12 px from its corners -->
-        <Border Grid.Column="1" Style="{StaticResource Sheet}">
-        <Grid>
+        <Grid Grid.Column="1">
             <Grid.RowDefinitions><RowDefinition Height="*" />
             </Grid.RowDefinitions>
             <!-- Cards: the knobs. Columns (side by side) or rows (stacked), switched at the top right. -->
@@ -1456,6 +1454,5 @@
                 </Border>
             </Grid>
         </Grid>
-        </Border>
     </Grid>
 </Window>
