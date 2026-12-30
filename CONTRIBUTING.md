@@ -2,6 +2,8 @@
 
 Thanks for helping with MAVC-NG. Read [docs/patterns.md](docs/patterns.md) before changing the app: it describes how the app is built, its shared controls and its rules.
 
+Coding agents start at [AGENTS.md](AGENTS.md). Its table of what belongs together is worth a look for people too.
+
 ## Branches
 
 `main` is always working, and nobody pushes to it directly. Every change goes through a pull request:
