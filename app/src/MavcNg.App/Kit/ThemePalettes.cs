@@ -197,6 +197,7 @@ public static partial class ThemePalettes
         res["BrushLine"] = Brush(b.Line);
         res["BrushActive"] = Brush(Mix(b.Text, b.Surface, 0.20));        // what is on or chosen: a lighter grey, never the accent
         res["BrushActiveHover"] = Brush(Mix(b.Text, b.Surface, 0.25));
+        res["BrushIcon"] = Brush(Mix(b.Text, b.Surface, 0.78));          // an icon button that is not on
         res["BrushText"] = Brush(b.Text);
         res["BrushMuted"] = Brush(b.Muted);
         res["BrushRing"] = res["BrushMuted"];   // where the keyboard is

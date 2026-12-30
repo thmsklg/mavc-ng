@@ -29,6 +29,7 @@
     <SolidColorBrush x:Key="BrushEdge" Color="#414141" />
     <SolidColorBrush x:Key="BrushActive" Color="#494949" />
     <SolidColorBrush x:Key="BrushActiveHover" Color="#535353" />
+    <SolidColorBrush x:Key="BrushIcon" Color="#BEBEBE" />
     <SolidColorBrush x:Key="BrushText" Color="#EAEAEA" />
     <SolidColorBrush x:Key="BrushMuted" Color="#969696" />
     <SolidColorBrush x:Key="BrushRing" Color="#969696" />
@@ -207,10 +208,19 @@
             </Trigger>
         </Style.Triggers>
     </Style>
-    <!-- A single icon, centred in a square. Needs ToolTip and AutomationProperties.Name. -->
+    <!-- A single icon, centred in a square, no fill until hovered. Needs ToolTip and AutomationProperties.Name. -->
     <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
         <Setter Property="Width" Value="{DynamicResource ControlHeight}" />
         <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource BrushIcon}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource BrushButtonHover}" />
+                <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- Segmented: 2 to 4 options, all visible. An ItemsControl with this style holding RadioButtons with the Segment
