@@ -61,18 +61,11 @@ Only one program can read the knob box. To test with the box, close the installe
 
 ## Releases
 
-For maintainers. When the pull requests are merged and CI on `main` is green, tag it:
+Every merge into `main` is released on its own once CI has passed, so try a change on a real box before you merge it.
 
-```powershell
-git checkout main
-git pull
-git tag v2026.1220.0
-git push origin v2026.1220.0
-```
+The name is the date (UTC) and a number for that day: `v<year>.<month and day>.<number>`. `v2026.1220.1` is the second release of 20 December 2026.
 
-The name is the date and a number for that day: `v<year>.<month and day>.<number>`. `v2026.1220.1` is the second release of 20 December 2026. It has exactly three numbers and must be newer than the last one, or nobody is offered it.
-
-The release workflow builds the zip, publishes it with generated notes and adds its checksum. Installed copies then find it under **Settings > General > Updates**.
+The release workflow builds the zip, publishes it with generated notes and adds its checksum. Installed copies then find it under **Settings > General > Updates**. If several pull requests are merged quickly, the newest one is released with all of them in it.
 
 ## Reporting a problem
 
