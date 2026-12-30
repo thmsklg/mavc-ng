@@ -16,25 +16,27 @@
     <Grid>
     <!-- Quick setup takes the page while it runs -->
     <local:CalibrationGuideView x:Name="Guide" Visibility="Collapsed" />
-    <!-- Wide: three panels side by side. Narrow: the same panels stacked, and the page scrolls (see Arrange). -->
+    <!-- Wide: three parts side by side. Narrow: the same parts stacked, and the page scrolls (see Arrange). -->
     <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
     <Grid x:Name="Layout">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="180" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="320" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- Knob picker: a tick marks knobs that have their own calibration -->
-        <Border x:Name="KnobsCard" Style="{StaticResource CardStyle}" Margin="0,0,12,0">
-            <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="Knobs" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
+        <Border x:Name="KnobsPart" Style="{StaticResource PagePart}" Padding="4,6">
+            <DockPanel Margin="4">
                 <Button DockPanel.Dock="Bottom" x:Name="QuickButton" Content="Quick setup" Margin="0,12,0,0" Click="Quick_Click" ToolTipService.ShowOnDisabled="True" />
                 <ListBox x:Name="KnobList" Background="Transparent" BorderThickness="0"
                          SelectionChanged="KnobList_SelectionChanged" ItemsSource="{Binding Knobs}"
@@ -42,7 +44,7 @@
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
                             <Setter Property="Padding" Value="10,8" />
-                            <Setter Property="Margin" Value="0,2" />
+                            <Setter Property="Margin" Value="0,0,0,4" />
                             <Setter Property="Cursor" Value="Hand" />
                             <Setter Property="Template">
                                 <Setter.Value>
@@ -126,9 +128,10 @@
         </Border>
 
         <!-- Guided steps, live bars and preview -->
-        <Border x:Name="StepsCard" Grid.Column="1" Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+        <Border x:Name="StepsLine" Style="{StaticResource PartLine}" />
+        <Border x:Name="StepsPart" Style="{StaticResource PagePart}">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Top" x:Name="HeadingText" Style="{StaticResource SectionTitle}" />
+                <TextBlock DockPanel.Dock="Top" x:Name="HeadingText" Style="{StaticResource PageTitle}" />
                 <!-- Room for two lines in every step, so the button never moves -->
                 <TextBlock DockPanel.Dock="Top" x:Name="StepText" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,14" MinHeight="38" />
 
@@ -183,14 +186,17 @@
         </Border>
 
         <!-- Feel settings and actions -->
-        <Border x:Name="FeelCard" Grid.Column="2" Style="{StaticResource CardStyle}" Margin="0">
+        <Border x:Name="FeelLine" Style="{StaticResource PartLine}" />
+        <Border x:Name="FeelPart" Style="{StaticResource PagePart}">
             <DockPanel>
                 <!-- Quiet on purpose: it throws away this knob's calibration, so it asks first -->
                 <Button x:Name="ResetButton" DockPanel.Dock="Bottom" Content="Reset this knob…" Click="Reset_Click" HorizontalAlignment="Left"
                         Background="Transparent" BorderThickness="0" Padding="0" Height="Auto" MinHeight="0" Foreground="{DynamicResource BrushMuted}"
                         ToolTip="Removes this knob's calibration, middle, dead zones and curve. Asks first." />
+                <!-- What just happened to this knob -->
+                <TextBlock DockPanel.Dock="Bottom" x:Name="HintText" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,16,0,12" />
                 <StackPanel>
-                    <TextBlock Text="Feel" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="Feel" Style="{StaticResource PageTitle}" />
 
                     <local:SectionHeader x:Name="DeadStartHeader" Title="DEAD ZONE" Info="Lets the knob reach 0% and 100% a little before its physical ends." />
                     <local:ValueSlider x:Name="DeadStart" Minimum="0" Maximum="10" TickFrequency="1" Decimals="0" Unit="%" SliderWidth="160"
@@ -212,21 +218,6 @@
                 </StackPanel>
             </DockPanel>
         </Border>
-
-        <!-- Status on the left, actions on the right -->
-        <DockPanel x:Name="Actions" Grid.Row="3" Grid.ColumnSpan="3" Margin="0,12,0,0">
-            <!-- No empty strip under the panels while there is nothing to say -->
-            <DockPanel.Style>
-                <Style TargetType="DockPanel">
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding Text, ElementName=HintText}" Value="">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </DockPanel.Style>
-            <TextBlock x:Name="HintText" Style="{StaticResource Muted}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
-        </DockPanel>
     </Grid>
     </ScrollViewer>
     </Grid>

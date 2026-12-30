@@ -76,8 +76,9 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
         if (_viewModel.Knobs.Count > 0) SelectKnob(_viewModel.Knobs[0]);
     }
 
-    /// <summary>Below this width the three panels are stacked and the page scrolls; it never makes the window bigger.</summary>
-    private const double NarrowBelow = 760;
+    /// <summary>Below this width the three parts are stacked and the page scrolls; it never makes the window bigger.</summary>
+    private const double NarrowBelow = 784;
+    private const double FeelWidth = 320;
     private bool? _narrow;
     private int _knobColumns;
 
@@ -85,7 +86,7 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
     private void Arrange()
     {
         bool narrow = ActualWidth > 0 && ActualWidth < NarrowBelow;
-        int columns = !narrow ? 1 : ActualWidth < 440 ? 2 : 3;
+        int columns = !narrow ? 1 : ActualWidth < 464 ? 2 : 3;
         if (_knobColumns != columns)
         {
             _knobColumns = columns;
@@ -94,23 +95,10 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
         if (_narrow == narrow) return;
         _narrow = narrow;
         Scroller.VerticalScrollBarVisibility = narrow ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
-        Layout.ColumnDefinitions[0].Width = narrow ? new GridLength(1, GridUnitType.Star) : new GridLength(180);
-        Layout.ColumnDefinitions[1].Width = narrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-        Layout.ColumnDefinitions[2].Width = narrow ? new GridLength(0) : new GridLength(320);
-        Layout.RowDefinitions[0].Height = narrow ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
-        Layout.Margin = new Thickness(0, 0, narrow ? 12 : 0, 0);   // keeps the panels clear of the scrollbar
-        ResetButton.Margin = new Thickness(0, narrow ? 20 : 0, 0, 0);
-        Place(KnobsCard, 0, 0, 12);
-        Place(StepsCard, 1, 1, 12);
-        Place(FeelCard, 2, 2, 0);
-
-        void Place(FrameworkElement card, int stackedRow, int column, double gap)
-        {
-            Grid.SetRow(card, narrow ? stackedRow : 0);
-            Grid.SetColumn(card, narrow ? 0 : column);
-            Grid.SetColumnSpan(card, narrow ? 3 : 1);
-            card.Margin = narrow ? new Thickness(0, 0, 0, 12) : new Thickness(0, 0, gap, 0);
-        }
+        Scroller.Margin = narrow ? new Thickness(0, 8, 0, 8) : default;   // keeps the scroll bar out of the round corners
+        FeelPart.Width = narrow ? double.NaN : FeelWidth;
+        StepsPart.Padding = FeelPart.Padding = narrow ? new Thickness(12) : new Thickness(24, 20, 24, 20);
+        PageParts.Arrange(narrow, KnobsPart, StepsLine, StepsPart, FeelLine, FeelPart);
     }
 
     /// <summary>Opens the page for one knob.</summary>
