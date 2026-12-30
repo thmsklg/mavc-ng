@@ -1019,7 +1019,7 @@
                                                 </Style.Triggers>
                                             </Style>
                                         </StackPanel.Style>
-                                        <Button Content="Download and install" Margin="8,0,0,0" Click="InstallUpdate_Click" IsEnabled="{Binding UpdateIdle}"
+                                        <Button Content="Download and install" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Click="InstallUpdate_Click" IsEnabled="{Binding UpdateIdle}"
                                                 ToolTip="Downloads the new version, checks it, then restarts MAVC-NG. Your settings stay." />
                                         <Button Content="What's new" Margin="8,0,0,0" Click="ReleaseNotes_Click" ToolTip="Opens the release page on GitHub" />
                                     </StackPanel>
