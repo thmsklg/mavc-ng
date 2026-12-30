@@ -254,14 +254,18 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     {
         Raw = raw;
         _recorder?.Add(raw);
-        SetLevelFromHardware(Calibration.Apply(raw));
+        SetLevelFromHardware(LevelAt(raw));
     }
+
+    /// <summary>The level a reading gives: calibrated, and turned around for a reversed knob.</summary>
+    public int LevelAt(int raw) => KnobMath.ToLevel(Calibration.Apply(raw), Reverse);
 
     /// <summary>Takes over another card's reading and level, so rebuilding the cards does not show 0% until the knob moves.</summary>
     public void CopyReadingFrom(KnobViewModel other)
     {
         Raw = other.Raw;
-        SetLevelFromHardware(other.Level);
+        // The knob stands where it stood; only its direction may be another one now (changes were discarded).
+        SetLevelFromHardware(UseHardware && Reverse != other.Reverse ? KnobMath.ToLevel(other.Level, reverse: true) : other.Level);
     }
 
     private void SetLevelFromHardware(int level)

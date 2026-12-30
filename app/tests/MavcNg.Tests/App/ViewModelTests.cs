@@ -55,6 +55,35 @@ public class ViewModelTests
         Assert.True(knob.CalibrationOn);
     }
 
+    /// <summary>A reversed knob once changed only the volume, while its slider and percentage still showed the knob's position.</summary>
+    [Fact]
+    public void AReversedKnobShowsTheReversedLevel()
+    {
+        var knob = Knob(0, new KnobSettings { Reverse = true });
+        knob.SetPhysical(80);
+        Assert.Equal(80, knob.Raw);
+        Assert.Equal(20, knob.Level);
+        Assert.Equal("80%  →  20%", knob.HardwareText);
+    }
+
+    [Fact]
+    public void ReverseCountsFromTheCalibratedPosition()
+    {
+        var knob = Knob(0, new KnobSettings { Reverse = true, Calibration = new Calibration(0, 80, Measured: true) });
+        knob.SetPhysical(80);
+        Assert.Equal(0, knob.Level);
+    }
+
+    [Fact]
+    public void DiscardingReverseTurnsTheShownLevelBack()
+    {
+        var reversed = Knob(0, new KnobSettings { Reverse = true });
+        reversed.SetPhysical(80);
+        var rebuilt = Knob(0);
+        rebuilt.CopyReadingFrom(reversed);
+        Assert.Equal(80, rebuilt.Level);
+    }
+
     [Fact]
     public void CalibrationSwitchDoesNothingOnAnUncalibratedKnob()
     {
