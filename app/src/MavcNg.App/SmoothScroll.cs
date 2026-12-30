@@ -24,6 +24,7 @@ public static class SmoothScroll
     private static void OnWheel(object sender, MouseWheelEventArgs e)
     {
         if (e.Handled || sender is not ScrollViewer viewer) return;
+        if (HouseStyle.Controls.SliderWheel.Takes(e.OriginalSource as DependencyObject)) return;   // the slider moves, the page stays
         // Only the innermost area under the mouse that can still move this way scrolls.
         if (!ReferenceEquals(Innermost(e.OriginalSource as DependencyObject, e.Delta), viewer)) return;
         if (viewer.CanContentScroll) return;   // item-by-item lists: leave them to WPF

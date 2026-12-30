@@ -153,6 +153,7 @@ public partial class App : System.Windows.Application
         WatchForErrors();
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         SmoothScroll.Register();
+        HouseStyle.Controls.SliderWheel.Register();
 
         // --config <file> uses another config file, so development never touches the real settings.
         int configArg = Array.IndexOf(e.Args, "--config");

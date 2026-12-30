@@ -141,6 +141,9 @@ preset can set everything on a knob. Targets are grouped Functions, Input, Outpu
 **`NavMenu`** (`NavMenu.xaml`): the side menu used by Settings and Presets. Give it `ItemsSource`, an
 `ItemTemplate` built on `NavButton`, and optionally a `Footer` (for example "+ New preset"). It raises `BackClick`.
 
+**`SliderWheel`** (`SliderWheel.cs`, a house-style copy): the mouse wheel over any slider moves it by its
+`SmallChange` a notch. The page scrolls only when the mouse is beside the slider.
+
 **`ScrollFade`** (`ScrollFade.cs`): fades at the top and bottom of a scroll area that only show where there is more
 to scroll. Set `local:ScrollFade.Top` and `local:ScrollFade.Bottom` on a `ScrollViewer` to two rectangles placed
 over it (see the settings and preset pages).

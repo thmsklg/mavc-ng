@@ -197,8 +197,10 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- An arrow key or a notch of the mouse wheel (SliderWheel.cs) moves it by SmallChange -->
     <Style TargetType="Slider">
         <Setter Property="Focusable" Value="True" />
+        <Setter Property="SmallChange" Value="1" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">
