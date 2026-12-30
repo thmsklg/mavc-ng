@@ -23,6 +23,10 @@ public partial class ValueSlider : UserControl
     public static readonly DependencyProperty UnitProperty = DependencyProperty.Register(nameof(Unit), typeof(string), typeof(ValueSlider), new PropertyMetadata(""));
     public static readonly DependencyProperty SliderWidthProperty = DependencyProperty.Register(nameof(SliderWidth), typeof(double), typeof(ValueSlider), new FrameworkPropertyMetadata(240.0, FrameworkPropertyMetadataOptions.AffectsMeasure));
 
+    /// <summary>The value a double-click on the slider goes back to. Not set: a double-click does nothing.</summary>
+    public static readonly DependencyProperty DefaultValueProperty = DependencyProperty.Register(nameof(DefaultValue), typeof(double?), typeof(ValueSlider),
+        new PropertyMetadata(null, (d, _) => ((ValueSlider)d).ShowTip()));
+
     /// <summary>
     /// The slider is SliderWidth wide when there is room for it, and shorter (never under 60 px) when there is not, so
     /// the control fits a narrow page. The box beside it always keeps its size.
@@ -52,13 +56,14 @@ public partial class ValueSlider : UserControl
     public double TickFrequency { get => (double)GetValue(TickFrequencyProperty); set => SetValue(TickFrequencyProperty, value); }
     public int Decimals { get => (int)GetValue(DecimalsProperty); set => SetValue(DecimalsProperty, value); }
     public string Unit { get => (string)GetValue(UnitProperty); set => SetValue(UnitProperty, value); }
+    public double? DefaultValue { get => (double?)GetValue(DefaultValueProperty); set => SetValue(DefaultValueProperty, value); }
 
     private bool _writing;
 
     public ValueSlider()
     {
         InitializeComponent();
-        Loaded += (_, _) => ShowValue();
+        Loaded += (_, _) => { ShowValue(); ShowTip(); };
     }
 
     private static void OnValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -72,7 +77,24 @@ public partial class ValueSlider : UserControl
     private void ShowValue()
     {
         if (!IsLoaded || Entry.IsKeyboardFocusWithin) return;
-        Entry.Text = Value.ToString("F" + Decimals, CultureInfo.CurrentCulture);
+        Entry.Text = Text(Value);
+    }
+
+    private string Text(double value) => value.ToString("F" + Decimals, CultureInfo.CurrentCulture);
+
+    private void ShowTip() => Bar.ToolTip = DefaultValue is { } value ? $"Double-click to go back to {Text(value)}{(Unit is "" or "%" ? "" : " ")}{Unit}" : null;
+
+    /// <summary>Puts the value back to its default, if it has one.</summary>
+    public void Reset()
+    {
+        if (DefaultValue is { } value) Value = value;
+    }
+
+    private void Bar_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (e.ClickCount != 2 || DefaultValue is null) return;
+        e.Handled = true;   // or the second click would start to drag the slider away again
+        Reset();
     }
 
     private void Bar_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)

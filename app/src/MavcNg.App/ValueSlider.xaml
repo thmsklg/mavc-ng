@@ -7,7 +7,8 @@
              MinWidth 0: Windows' own slider style asks for 104 px, which would push the box off a narrow page. -->
         <Slider x:Name="Bar" MinWidth="0" VerticalAlignment="Center" Minimum="{Binding Minimum, ElementName=Root}"
                 Maximum="{Binding Maximum, ElementName=Root}" Value="{Binding Value, ElementName=Root, Mode=TwoWay}"
-                TickFrequency="{Binding TickFrequency, ElementName=Root}" SmallChange="{Binding TickFrequency, ElementName=Root}" IsSnapToTickEnabled="True" ValueChanged="Bar_ValueChanged" />
+                TickFrequency="{Binding TickFrequency, ElementName=Root}" SmallChange="{Binding TickFrequency, ElementName=Root}" IsSnapToTickEnabled="True" ValueChanged="Bar_ValueChanged"
+                PreviewMouseLeftButtonDown="Bar_MouseDown" />
         <!-- The same text box as everywhere else in the app. Type a number and press Enter or Tab. -->
         <TextBox x:Name="Entry" Width="78" Margin="12,0,0,0" TextAlignment="Right" VerticalAlignment="Center"
                  KeyDown="Entry_KeyDown" LostFocus="Entry_LostFocus" />

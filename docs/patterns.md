@@ -120,7 +120,8 @@ people can drag or type.
 ```
 
 `SliderWidth` narrows it for tight spaces; the `ValueChanged` event fires for slider, typed and code changes alike.
-The mouse wheel over it scrolls the page and never changes the value.
+The mouse wheel over it scrolls the page and never changes the value. `DefaultValue` is what a double-click on the slider
+goes back to; bind it to where the default lives (`Defaults`, a new config), never to a number.
 
 **`ChoiceButton`** (`ChoiceButton.cs`): a settings choice that shows the current value and opens a menu of every
 option. Use it instead of a ComboBox, so all menus look and behave the same.
