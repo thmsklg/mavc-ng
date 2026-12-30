@@ -234,6 +234,9 @@ public sealed class AppConfig
     /// <summary>The size of the whole window's contents, in percent (75..150). 100 is the normal size.</summary>
     public int UiScale { get; set; } = 100;
 
+    /// <summary>The logo of the window, the taskbar and the tray: "knob" or "legacy" (the MAVC letters on the enclosure).</summary>
+    public string Logo { get; set; } = "knob";
+
     /// <summary>How the connection is shown in the sidebar: "plug" (animated when it changes) or "dot".</summary>
     public string ConnectionIndicator { get; set; } = "dot";
 

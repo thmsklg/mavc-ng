@@ -711,8 +711,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         ThemePalettes.ApplyFont(_font);
         _accent = ResolveAccent(_config.Accent);
         _style = StyleChoice.Read(_config.Style, _config.StyleParts);
+        _logo = Themes.Logo.ByName(_config.Logo);
         App.SetStyle(_style);
         App.SetTheme(_mode, _accent);
+        App.SetLogo(_logo);
     }
 
     /// <summary>True while the accent is the custom colour, which is when its colour box is shown.</summary>
@@ -1049,6 +1051,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     private void RefreshMicListening() => MicListening = _monitor.AnyListening;
+
+    /// <summary>The logo of the window, the taskbar and the tray. Applied straight away.</summary>
+    public Themes.Logo SelectedLogo { get => _logo; set { if (value is null || value == _logo) return; _logo = value; App.SetLogo(value); Changed(nameof(SelectedLogo)); MarkDirty(); } }
+    private Themes.Logo _logo = Themes.Logo.Knob;
+
+    public IReadOnlyList<Themes.Logo> LogoOptions => Themes.Logo.All;
 
     public string ConnectionIndicator { get => _connIndicator; set { if (value == _connIndicator) return; _connIndicator = value; Changed(nameof(ConnectionIndicator)); MarkDirty(); } }
 
@@ -1994,6 +2002,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.OverlayScale = _ovScale;
         _config.UiScale = _uiScale;
         _config.ConnectionIndicator = _connIndicator;
+        _config.Logo = _logo.Name;
         _config.OverlayOpacity = _ovOpacity;
         _config.OverlayIndex = _ovIndex;
         _config.CheckForUpdates = _checkUpdates;

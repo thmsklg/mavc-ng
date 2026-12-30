@@ -77,6 +77,8 @@ public partial class App : System.Windows.Application
 
     public static ThemePalettes.Accent CurrentAccent { get; private set; } = ThemePalettes.Green;
 
+    public static Themes.Logo CurrentLogo { get; private set; } = Themes.Logo.Knob;
+
     /// <summary>
     /// An unexpected error goes to the log (%LOCALAPPDATA%\MAVC-NG\mixer.log). Once the window is up the app keeps
     /// running, so the knobs and hotkeys keep working; an error while starting still ends it, so it never hangs on
@@ -187,6 +189,13 @@ public partial class App : System.Windows.Application
         Refresh();
     }
 
+    /// <summary>Sets the logo of the window, the taskbar and the tray.</summary>
+    public static void SetLogo(Themes.Logo logo)
+    {
+        CurrentLogo = logo;
+        (Current as App)?.ApplyIcons(ThemePalettes.Resolve(CurrentMode), CurrentAccent);
+    }
+
     /// <summary>Sets how the parts look: corners, sizes, edges. The colours stay.</summary>
     public static void SetStyle(StyleChoice choice)
     {
@@ -221,9 +230,9 @@ public partial class App : System.Windows.Application
 
     private void ApplyIcons(ThemePalettes.Base b, ThemePalettes.Accent accent)
     {
-        var uri = ThemePalettes.IconUri(b, accent);
+        var uri = ThemePalettes.IconUri(CurrentLogo, b, accent);
         if (_window is not null)
-            _window.Icon = new System.Windows.Media.Imaging.BitmapImage(uri);
+            _window.Icon = System.Windows.Media.Imaging.BitmapFrame.Create(uri);   // a frame brings every size in the file, so Windows gets the one it needs
 
         if (_tray is null)
             return;
@@ -232,7 +241,7 @@ public partial class App : System.Windows.Application
         if (stream is null)
             return;
 
-        var newIcon = new Drawing.Icon(stream, 32, 32);
+        var newIcon = new Drawing.Icon(stream, WinForms.SystemInformation.SmallIconSize);
         _tray.Icon = newIcon;
         _trayIcon?.Dispose();
         _trayIcon = newIcon;

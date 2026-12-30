@@ -179,22 +179,30 @@ public class ViewModelTests
         Assert.Equal((5, "39"), chosen);
     }
 
-    // Every theme and accent needs an icon file; a missing one would stop the app when that theme is picked.
+    // Every logo needs an icon file for every theme and accent; a missing one would stop the app when that theme is picked.
     [Fact]
-    public void EveryThemeAndAccentHasAnIcon()
+    public void EveryLogoHasAnIconForEveryThemeAndAccent()
     {
         _ = System.IO.Packaging.PackUriHelper.UriSchemePack;   // makes "pack:" addresses known, as a running app does
         string dir = AppContext.BaseDirectory;
         while (!System.IO.Directory.Exists(System.IO.Path.Combine(dir, "src", "MavcNg.App", "Resources")))
             dir = System.IO.Path.GetDirectoryName(dir.TrimEnd('\\', '/'))!;
-        foreach (var mode in HouseStyle.Themes.ThemePalettes.Modes)
-            foreach (var accent in HouseStyle.Themes.ThemePalettes.Accents)
-            {
-                var uri = HouseStyle.Themes.ThemePalettes.IconUri(HouseStyle.Themes.ThemePalettes.Resolve(mode), accent);
-                string file = System.IO.Path.Combine(dir, "src", "MavcNg.App", "Resources", System.IO.Path.GetFileName(uri.LocalPath));
-                Assert.True(System.IO.File.Exists(file), $"{mode.Name}/{accent.Name}: {file}");
-            }
+        foreach (var logo in MavcNg.App.Themes.Logo.All)
+            foreach (var mode in HouseStyle.Themes.ThemePalettes.Modes)
+                foreach (var accent in HouseStyle.Themes.ThemePalettes.Accents)
+                {
+                    var uri = HouseStyle.Themes.ThemePalettes.IconUri(logo, HouseStyle.Themes.ThemePalettes.Resolve(mode), accent);
+                    string file = System.IO.Path.Combine(dir, "src", "MavcNg.App", "Resources", System.IO.Path.GetFileName(uri.LocalPath));
+                    Assert.True(System.IO.File.Exists(file), $"{logo.Name}/{mode.Name}/{accent.Name}: {file}");
+                }
     }
+
+    [Theory]
+    [InlineData("{}", "knob")]
+    [InlineData("{ \"logo\": \"legacy\" }", "legacy")]
+    [InlineData("{ \"logo\": \"no such logo\" }", "knob")]
+    public void TheLogoComesFromTheSettings(string json, string expected) =>
+        Assert.Equal(expected, MavcNg.App.Themes.Logo.ByName(MavcNg.Core.Config.AppConfig.FromJson(json).Logo).Name);
 
     [Fact]
     public void ABusyPortIsExplainedInPlainWords() =>
