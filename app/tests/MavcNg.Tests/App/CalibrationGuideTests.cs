@@ -8,6 +8,9 @@ namespace MavcNg.Tests.App;
 /// <summary>The guided calibration of all knobs, played through with made-up readings.</summary>
 public class CalibrationGuideTests
 {
+    /// <summary>The raw reading a knob gives at this position.</summary>
+    private static int Raw(int percent) => KnobMath.FromPercent(percent);
+
     private static KnobViewModel Knob(int index, KnobSettings? settings = null) =>
         new(index, settings ?? new KnobSettings(), new ObservableCollection<KnobTarget>());
 
@@ -20,9 +23,9 @@ public class CalibrationGuideTests
     }
 
     /// <summary>Turns the knobs to these places and presses the main button.</summary>
-    private static void Confirm(CalibrationGuide guide, KnobViewModel[] knobs, params int[] raw)
+    private static void Confirm(CalibrationGuide guide, KnobViewModel[] knobs, params int[] percent)
     {
-        for (int i = 0; i < knobs.Length; i++) knobs[i].SetPhysical(raw[i]);
+        for (int i = 0; i < knobs.Length; i++) knobs[i].SetPhysical(Raw(percent[i]));
         guide.Refresh();
         guide.Next();
     }
@@ -40,9 +43,9 @@ public class CalibrationGuideTests
         Confirm(guide, knobs, 100, 95);
         Assert.Equal(GuideStep.Finished, guide.Step);
         Assert.Empty(guide.LeftOut);
-        Assert.Equal((2, 95, 53), (knobs[1].Calibration.Min, knobs[1].Calibration.Max, knobs[1].Calibration.Mid));
+        Assert.Equal((Raw(2), Raw(95), (int?)Raw(53)), (knobs[1].Calibration.Min, knobs[1].Calibration.Max, knobs[1].Calibration.Mid));
         Assert.All(knobs, k => Assert.Equal(100, k.Level));
-        knobs[1].SetPhysical(53);
+        knobs[1].SetPhysical(Raw(53));
         Assert.Equal(50, knobs[1].Level);
     }
 
@@ -69,9 +72,9 @@ public class CalibrationGuideTests
     }
 
     /// <summary>The knob stands here for so long, with a refresh at the start and at the end.</summary>
-    private static void Rest(CalibrationGuide guide, HandClock clock, KnobViewModel knob, int raw, TimeSpan time)
+    private static void Rest(CalibrationGuide guide, HandClock clock, KnobViewModel knob, int percent, TimeSpan time)
     {
-        knob.SetPhysical(raw);
+        knob.SetPhysical(Raw(percent));
         guide.Refresh();
         clock.Add(time);
         guide.Refresh();
@@ -93,7 +96,7 @@ public class CalibrationGuideTests
         Assert.Null(guide.CountdownLeft);
         Rest(guide, clock, knob, 95, Whole);
         Assert.Equal(GuideStep.Finished, guide.Step);
-        Assert.Equal((3, 95, 50), (knob.Calibration.Min, knob.Calibration.Max, knob.Calibration.Mid));
+        Assert.Equal((Raw(3), Raw(95), (int?)Raw(50)), (knob.Calibration.Min, knob.Calibration.Max, knob.Calibration.Mid));
     }
 
     [Fact]
@@ -145,15 +148,15 @@ public class CalibrationGuideTests
         var (guide, clock) = AtDown(knob);
         Rest(guide, clock, knob, 8, Whole);
         Assert.Equal(GuideStep.Up, guide.Step);
-        knob.SetPhysical(1);
+        knob.SetPhysical(Raw(1));
         Rest(guide, clock, knob, 98, Whole);
-        Assert.Equal((1, 98), (knob.Calibration.Min, knob.Calibration.Max));
+        Assert.Equal((Raw(1), Raw(98)), (knob.Calibration.Min, knob.Calibration.Max));
     }
 
     [Fact]
     public void AKnobThatWasNotTurnedKeepsItsCalibration()
     {
-        var before = new Calibration(5, 95, DeadZonePercent: 2, Measured: true, Mid: 47);
+        var before = new Calibration(Raw(5), Raw(95), DeadZonePercent: 2, Measured: true, Mid: Raw(47));
         var knobs = new[] { Knob(0), Knob(1, new KnobSettings { Calibration = before }) };
         CalibrationGuide guide = Started(knobs);
         Confirm(guide, knobs, 50, 50);
@@ -171,7 +174,7 @@ public class CalibrationGuideTests
     [InlineData(2)]
     public void CancellingLeavesEverythingAsItWas(int confirmed)
     {
-        var before = new Calibration(5, 95, DeadZonePercent: 2, Measured: true, Mid: 47);
+        var before = new Calibration(Raw(5), Raw(95), DeadZonePercent: 2, Measured: true, Mid: Raw(47));
         var knobs = new[] { Knob(0, new KnobSettings { Calibration = before }) };
         CalibrationGuide guide = Started(knobs);
         foreach (int raw in new[] { 50, 0 }.Take(confirmed)) Confirm(guide, knobs, raw);

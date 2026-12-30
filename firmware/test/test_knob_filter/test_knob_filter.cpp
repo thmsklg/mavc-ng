@@ -68,22 +68,22 @@ void test_resting_knob_does_not_flicker() {
 void test_frame_encoding() {
     char buf[12];
     protocol::encodeFrame(buf, 0, 57);
-    TEST_ASSERT_EQUAL_STRING("A,57#", buf);
+    TEST_ASSERT_EQUAL_STRING("a,57#", buf);
 
     protocol::encodeFrame(buf, 4, 0);
-    TEST_ASSERT_EQUAL_STRING("E,0#", buf);
+    TEST_ASSERT_EQUAL_STRING("e,0#", buf);
 
     protocol::encodeFrame(buf, 1, 100);
-    TEST_ASSERT_EQUAL_STRING("B,100#", buf);
+    TEST_ASSERT_EQUAL_STRING("b,100#", buf);
 
     protocol::encodeFrame(buf, 2, 9);
-    TEST_ASSERT_EQUAL_STRING("C,9#", buf);
+    TEST_ASSERT_EQUAL_STRING("c,9#", buf);
 
     protocol::encodeFrame(buf, 3, 4095);
-    TEST_ASSERT_EQUAL_STRING("D,4095#", buf);
+    TEST_ASSERT_EQUAL_STRING("d,4095#", buf);
 
     protocol::encodeFrame(buf, 15, 1005);
-    TEST_ASSERT_EQUAL_STRING("P,1005#", buf);
+    TEST_ASSERT_EQUAL_STRING("p,1005#", buf);
 }
 
 void test_raw_output_is_the_reading_behind_the_percentage() {

@@ -5,18 +5,19 @@
  * Wire protocol between the knob box and the desktop app.
  *
  * Frames are ASCII and '#'-terminated:   <letter>,<value>#
- *   letter : 'A' + knob index  (A = knob 0, B = knob 1, ...)
+ *   letter : 'a' + knob index  (a = knob 0, b = knob 1, ...)
  *   value  : 0..4095           (the filtered 12-bit ADC reading, decimal, no padding)
- * Example stream:  A,2314#B,0#C,4095#
+ * Example stream:  a,2314#b,0#c,4095#
  *
- * The frames look like those of the original MAVC firmware, which sends 0..100 instead (as did versions 1 to 3 here).
+ * The frames look like those of the original MAVC firmware, which sends 0..100 with uppercase letters
+ * (as did versions 1 to 3 here). The lowercase letters keep an app that expects percent from misreading raw readings.
  */
 namespace protocol {
 
 constexpr char FRAME_END = '#';
 constexpr char SEPARATOR = ',';
-constexpr char FIRST_KNOB = 'A';
-constexpr int MAX_KNOBS = 16;  // 'A'..'P'
+constexpr char FIRST_KNOB = 'a';
+constexpr int MAX_KNOBS = 16;  // 'a'..'p'
 
 /// Identity query sent by the app ("?#") and the reply the firmware sends back.
 /// "V" is not a knob letter, so older tools ignore the reply.
@@ -24,7 +25,7 @@ constexpr char QUERY_IDENTITY = '?';
 constexpr const char* IDENTITY_REPLY = "V,4#";
 constexpr int PROTOCOL_VERSION = 4;
 
-/// Version 4 sends the raw ADC reading in knob frames instead of percent. The app tells the two apart by this version.
+/// Version 4 sends the raw ADC reading in knob frames instead of percent, with lowercase knob letters.
 
 /// Version 2 adds the pin map: the reply to "?#" is followed by "W,36,39,34,35,32#", and the app can send the same
 /// kind of frame to set the pins (see pin_config.h). "W" is not a knob letter, so older tools ignore it.

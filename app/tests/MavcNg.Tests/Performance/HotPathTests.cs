@@ -12,6 +12,9 @@ namespace MavcNg.Tests.Performance;
 /// </summary>
 public class HotPathTests
 {
+    /// <summary>The raw reading a knob gives at this position.</summary>
+    private static int Raw(int percent) => KnobMath.FromPercent(percent);
+
     private static TimeSpan Time(Action work)
     {
         work();                                          // warm up: the first run includes compiling
@@ -25,7 +28,7 @@ public class HotPathTests
     {
         // 100,000 frames: about half an hour of all five knobs turning at the firmware's 50 frames per second.
         var stream = new System.Text.StringBuilder();
-        for (int i = 0; i < 100_000; i++) stream.Append((char)('A' + i % 5)).Append(',').Append(i % 101).Append('#');
+        for (int i = 0; i < 100_000; i++) stream.Append((char)('a' + i % 5)).Append(',').Append(i % 4096).Append('#');
         string text = stream.ToString();
 
         int frames = 0;
@@ -38,9 +41,9 @@ public class HotPathTests
     [Fact]
     public void CalibratingAReadingIsFast()
     {
-        var c = new Calibration(4, 96, DeadZonePercent: 3, Curve: 1.4, DeadZoneEndPercent: 5);
+        var c = new Calibration(Raw(4), Raw(96), DeadZonePercent: 3, Curve: 1.4, DeadZoneEndPercent: 5);
         long sum = 0;
-        TimeSpan took = Time(() => { for (int i = 0; i < 1_000_000; i++) sum += c.Apply(i % 101); });
+        TimeSpan took = Time(() => { for (int i = 0; i < 1_000_000; i++) sum += c.Apply(i % 4096); });
         Assert.True(sum > 0);
         Assert.True(took < TimeSpan.FromMilliseconds(300), $"one million readings took {took.TotalMilliseconds:0} ms");
     }
@@ -53,7 +56,7 @@ public class HotPathTests
         {
             config.Knobs[k].SetTargets(Enumerable.Range(0, 6).Select(i => KnobTarget.ForApplication($"app{k}-{i}")));
             config.Knobs[k].Name = $"Knob name {k}";
-            config.Knobs[k].Calibration = new Calibration(3, 97, 2, 1.2, 4, Measured: true);
+            config.Knobs[k].Calibration = new Calibration(Raw(3), Raw(97), 2, 1.2, 4, Measured: true);
         }
         for (int p = 0; p < 40; p++)
             config.Presets.Add(new PresetConfig { Name = $"Preset {p}", Knobs = { p % 16 }, Hotkey = $"Ctrl+Alt+F{p % 12 + 1}" });

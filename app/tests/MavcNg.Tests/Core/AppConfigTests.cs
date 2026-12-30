@@ -98,4 +98,18 @@ public class AppConfigTests : IDisposable
         Assert.Equal("COM9", loaded.SerialPort);
         Assert.Equal(KnobTarget.Master, loaded.Knobs[3].ResolvedTargets.Single());
     }
+
+    [Fact]
+    public void ACalibrationSavedInPercentBecomesRawReadings()
+    {
+        var config = AppConfig.FromJson("{ \"knobs\": [ { \"calibrationMin\": 4, \"calibrationMax\": 96, \"calibrationMid\": 50 } ] }");
+        var expected = (KnobMath.FromPercent(4), KnobMath.FromPercent(96), (int?)KnobMath.FromPercent(50));
+
+        var c = config.Knobs[0].Calibration;
+        Assert.Equal(expected, (c.Min, c.Max, c.Mid));
+
+        // Saved once in raw readings, it is not converted again.
+        var again = AppConfig.FromJson(config.ToJson()).Knobs[0].Calibration;
+        Assert.Equal(expected, (again.Min, again.Max, again.Mid));
+    }
 }

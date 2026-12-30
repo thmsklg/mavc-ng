@@ -8,15 +8,15 @@ The knob box streams ASCII frames over USB serial at 115200 baud.
 
 | Part     | Meaning                                               |
 | -------- | ----------------------------------------------------- |
-| `letter` | Knob index: `A` = knob 1, `B` = knob 2, ... up to `P` |
+| `letter` | Knob index: `a` = knob 1, `b` = knob 2, ... up to `p` |
 | `,`      | Separator                                             |
 | `value`  | Raw ADC reading 0–4095, no padding, no sign           |
 | `#`      | Frame end                                             |
 
-Example stream: `A,2314#B,0#C,4095#`
+Example stream: `a,2314#b,0#c,4095#`
 
-Before protocol version 4 the value was a percentage, 0–100. The two look alike, so the app goes by the version in the
-answer to `?#`: it ignores knob frames until it has that answer, and reads them as percent if none comes.
+Before protocol version 4 the letters were uppercase and the value was a percentage, 0–100 (`A,57#`). The app reads both.
+An app from before version 4 ignores the lowercase frames, so it does not mistake a raw reading for a percentage.
 
 ## Behaviour
 
@@ -28,7 +28,7 @@ answer to `?#`: it ignores knob frames until it has that answer, and reads them 
 ## Commands and replies (protocol version 4)
 
 The app can also write to the knob box. Commands are ASCII and end with `#`; the box ignores anything it does not know, and
-the app ignores replies it does not know, so an older box works with a newer app. An app from before version 4 cannot read the knob frames of a version 4 box.
+the app ignores replies it does not know, so an older box works with a newer app. An app from before version 4 ignores the knob frames of a version 4 box.
 
 | App sends          | Box answers                                  | Meaning                                                                                                                                                                                      |
 | ------------------ | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -55,5 +55,5 @@ Firmware older than version 2 answers `?#` with `V,1#` only; the app then shows 
 
 ## Compatibility
 
-The knob frames look like those of the original MAVC firmware, but that one sends percentages at 9600 baud. A MAVC box therefore has
+The original MAVC firmware sends uppercase frames with percentages, at 9600 baud. A MAVC box therefore has
 to be flashed once (see [Coming from MAVC](from-mavc.md)).

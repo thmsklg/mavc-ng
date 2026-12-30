@@ -42,14 +42,14 @@ public class ViewModelTests
     [Fact]
     public void CalibrationSwitchKeepsTheValues()
     {
-        var settings = new KnobSettings { Calibration = new Calibration(10, 90, Measured: true) };
+        var settings = new KnobSettings { Calibration = new Calibration(KnobMath.FromPercent(10), KnobMath.FromPercent(90), Measured: true) };
         var knob = Knob(0, settings);
         Assert.True(knob.CalibrationOn);
 
         knob.CalibrationOn = false;
         Assert.False(knob.CalibrationOn);
         Assert.True(knob.IsCalibrated);                 // still calibrated, just not used
-        Assert.Equal(10, knob.Calibration.Min);
+        Assert.Equal(KnobMath.FromPercent(10), knob.Calibration.Min);
 
         knob.CalibrationOn = true;
         Assert.True(knob.CalibrationOn);
@@ -60,8 +60,8 @@ public class ViewModelTests
     public void AReversedKnobShowsTheReversedLevel()
     {
         var knob = Knob(0, new KnobSettings { Reverse = true });
-        knob.SetPhysical(80);
-        Assert.Equal(80, knob.Raw);
+        knob.SetPhysical(KnobMath.FromPercent(80));
+        Assert.Equal(KnobMath.FromPercent(80), knob.Raw);
         Assert.Equal(20, knob.Level);
         Assert.Equal("80%  →  20%", knob.HardwareText);
     }
@@ -69,8 +69,8 @@ public class ViewModelTests
     [Fact]
     public void ReverseCountsFromTheCalibratedPosition()
     {
-        var knob = Knob(0, new KnobSettings { Reverse = true, Calibration = new Calibration(0, 80, Measured: true) });
-        knob.SetPhysical(80);
+        var knob = Knob(0, new KnobSettings { Reverse = true, Calibration = new Calibration(KnobMath.FromPercent(0), KnobMath.FromPercent(80), Measured: true) });
+        knob.SetPhysical(KnobMath.FromPercent(80));
         Assert.Equal(0, knob.Level);
     }
 
@@ -78,7 +78,7 @@ public class ViewModelTests
     public void DiscardingReverseTurnsTheShownLevelBack()
     {
         var reversed = Knob(0, new KnobSettings { Reverse = true });
-        reversed.SetPhysical(80);
+        reversed.SetPhysical(KnobMath.FromPercent(80));
         var rebuilt = Knob(0);
         rebuilt.CopyReadingFrom(reversed);
         Assert.Equal(80, rebuilt.Level);
@@ -96,10 +96,10 @@ public class ViewModelTests
     public void RebuiltCardKeepsTheReading()
     {
         var old = Knob(0);
-        old.SetPhysical(64);
+        old.SetPhysical(KnobMath.FromPercent(64));
         var rebuilt = Knob(0);
         rebuilt.CopyReadingFrom(old);
-        Assert.Equal(64, rebuilt.Raw);
+        Assert.Equal(KnobMath.FromPercent(64), rebuilt.Raw);
         Assert.Equal(64, rebuilt.Level);
     }
 

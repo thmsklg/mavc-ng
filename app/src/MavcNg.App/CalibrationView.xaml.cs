@@ -206,7 +206,7 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
         if (_knob is null) return;
         HintText.Text = _one.Step != GuideStep.Finished ? ""
             : _one.LeftOut.Count > 0 ? "The knob was not turned all the way down and up, so nothing changed."
-            : $"Done: {_knob.LongTitle} goes from {_knob.Calibration.Min} to {_knob.Calibration.Max}. Press Save in the sidebar to keep it.";
+            : $"Done: {_knob.LongTitle} goes from {Percent(_knob.Calibration.Min)} to {Percent(_knob.Calibration.Max)}. Press Save in the sidebar to keep it.";
         DrawPreview();
     }
 
@@ -287,10 +287,10 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
         OutFill.Width = OutTrack.ActualWidth * Math.Clamp(_knob.Level, 0, 100) / 100.0;
         OutText.Text = $"{_knob.Level}%";
 
-        RangeText.Text = _knob.MeasuredRange is { } r ? $"Measured so far: {r.Min} to {r.Max}"
+        RangeText.Text = _knob.MeasuredRange is { } r ? $"Measured so far: {Percent(r.Min)} to {Percent(r.Max)}"
             : _knob.IsCalibrated
-                ? $"Measured range: {_knob.Calibration.Min} to {_knob.Calibration.Max}   ·   " +
-                  (_knob.Calibration.HasMiddle ? $"Middle at {_knob.Calibration.Mid}" : "Middle not set")
+                ? $"Measured range: {Percent(_knob.Calibration.Min)} to {Percent(_knob.Calibration.Max)}   ·   " +
+                  (_knob.Calibration.HasMiddle ? $"Middle at {Percent(_knob.Calibration.Mid!.Value)}" : "Middle not set")
                 : "Not calibrated yet";
     }
 
@@ -342,4 +342,7 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
             line.Points.Add(new Point(x * w, h - y * h));
         PreviewCanvas.Children.Add(line);
     }
+
+    /// <summary>A raw reading as the percentage the user sees.</summary>
+    private static string Percent(int raw) => $"{KnobMath.ToPercent(raw)}%";
 }

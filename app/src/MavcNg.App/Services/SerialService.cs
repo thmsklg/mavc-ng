@@ -15,7 +15,7 @@ public sealed class SerialService : IDisposable
 
     private readonly string _configuredPort;
     private readonly int _baudRate;
-    private FrameParser _parser = new();   // a new one for every connection
+    private readonly FrameParser _parser = new();
     private readonly CancellationTokenSource _cts = new();
     private readonly Thread _thread;
 
@@ -149,7 +149,6 @@ public sealed class SerialService : IDisposable
     {
         // Opening the port can restart the board, and a query sent while it boots is lost. Ask again until it answers.
         _identified = false;
-        _parser = new FrameParser();
         var lastAsk = DateTime.UtcNow;
         int asks = 1;
         while (serial.IsOpen && !_cts.IsCancellationRequested)
@@ -162,9 +161,6 @@ public sealed class SerialService : IDisposable
                     lastAsk = DateTime.UtcNow;
                     asks++;
                 }
-                // Never answered: not our firmware, which would send percent as the original MAVC did.
-                else if (!_identified && asks >= 5 && DateTime.UtcNow - lastAsk > TimeSpan.FromMilliseconds(700))
-                    _parser.AssumePercent();
                 string chunk = serial.ReadExisting();
                 if (chunk.Length == 0)
                 {

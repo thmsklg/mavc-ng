@@ -6,35 +6,27 @@ namespace MavcNg.Tests.Core;
 
 public class FrameParserTests
 {
-    /// <summary>A parser that has heard from a box that sends raw readings.</summary>
-    private static FrameParser Parser()
-    {
-        var parser = new FrameParser();
-        parser.Feed("V,4#");
-        return parser;
-    }
-
     [Fact]
     public void ParsesSingleFrame()
     {
-        var parser = Parser();
-        var frames = parser.Feed("A,57#");
+        var parser = new FrameParser();
+        var frames = parser.Feed("a,57#");
         Assert.Equal(new[] { new KnobFrame(0, 57) }, frames);
     }
 
     [Fact]
     public void ParsesStreamOfFrames()
     {
-        var parser = Parser();
-        var frames = parser.Feed("A,57#B,0#C,100#");
+        var parser = new FrameParser();
+        var frames = parser.Feed("a,57#b,0#c,100#");
         Assert.Equal(new[] { new KnobFrame(0, 57), new KnobFrame(1, 0), new KnobFrame(2, 100) }, frames);
     }
 
     [Fact]
     public void AssemblesFrameSplitAcrossChunks()
     {
-        var parser = Parser();
-        Assert.Empty(parser.Feed("A,5"));
+        var parser = new FrameParser();
+        Assert.Empty(parser.Feed("a,5"));
         Assert.Equal(new[] { new KnobFrame(0, 57) }, parser.Feed("7#"));
     }
 
@@ -43,10 +35,10 @@ public class FrameParserTests
     [InlineData("A")]
     [InlineData("A57")]      // missing separator
     [InlineData("Z,10")]     // unknown knob letter
-    [InlineData("a,10")]     // lower case is not a knob
+    [InlineData("q,10")]     // unknown knob letter
     [InlineData("A,abc")]    // not a number
     [InlineData("A,-1")]     // negative
-    [InlineData("A,4096")]   // out of range
+    [InlineData("a,4096")]   // out of range
     [InlineData("A,+5")]     // signs are not accepted
     public void RejectsInvalidFrames(string body)
     {
@@ -56,31 +48,31 @@ public class FrameParserTests
     [Fact]
     public void GarbageBeforeFrameDoesNotBreakNextFrame()
     {
-        var parser = Parser();
-        var frames = parser.Feed("\u0001ÿ??,,,#B,42#");
+        var parser = new FrameParser();
+        var frames = parser.Feed("\u0001ÿ??,,,#b,42#");
         Assert.Equal(new[] { new KnobFrame(1, 42) }, frames);
     }
 
     [Fact]
     public void OverlongFrameIsDiscardedAndParserResynchronises()
     {
-        var parser = Parser();
+        var parser = new FrameParser();
         string noise = new string('x', 100);
-        var frames = parser.Feed(noise + "#C,7#");
+        var frames = parser.Feed(noise + "#c,7#");
         Assert.Equal(new[] { new KnobFrame(2, 7) }, frames);
     }
 
     [Fact]
     public void FrameWithoutEndMarkerIsNotEmittedUntilTerminated()
     {
-        var parser = Parser();
-        Assert.Empty(parser.Feed("D,99"));
+        var parser = new FrameParser();
+        Assert.Empty(parser.Feed("d,99"));
         Assert.Equal(new[] { new KnobFrame(3, 99) }, parser.Feed("#"));
     }
 
     [Fact]
     public void AcceptsTheWholeRawRange() =>
-        Assert.Equal(new[] { new KnobFrame(0, 0), new KnobFrame(1, 4095) }, Parser().Feed("A,0#B,4095#"));
+        Assert.Equal(new[] { new KnobFrame(0, 0), new KnobFrame(15, 4095) }, new FrameParser().Feed("a,0#p,4095#"));
 
     [Fact]
     public void OlderFirmwarePercentagesBecomeRawReadings()
@@ -93,25 +85,6 @@ public class FrameParserTests
     }
 
     [Fact]
-    public void FramesBeforeTheVersionAreIgnored()
-    {
-        var parser = new FrameParser();
-        Assert.Empty(parser.Feed("A,57#"));
-        Assert.Equal(new[] { new KnobFrame(0, 57) }, parser.Feed("V,4#A,57#"));
-    }
-
-    [Fact]
-    public void VersionIsFoundAfterNoise()
-    {
-        var parser = new FrameParser();
-        Assert.Equal(new[] { new KnobFrame(0, 57) }, parser.Feed(new string('x', 100) + "V,4#A,57#"));
-    }
-
-    [Fact]
-    public void ABoxThatNeverAnswersIsReadAsPercent()
-    {
-        var parser = new FrameParser();
-        parser.AssumePercent();
-        Assert.Equal(2048, Assert.Single(parser.Feed("A,50#")).Value);
-    }
+    public void ALowRawReadingIsNotReadAsPercent() =>
+        Assert.Equal(new[] { new KnobFrame(0, 95) }, new FrameParser().Feed("a,95#"));
 }
