@@ -40,8 +40,8 @@ public static class ThemeStyles
     /// <summary>The first one is the default in every app.</summary>
     public static IReadOnlyList<Style> Styles { get; } = new Style[]
     {
-        new("panels", "Panels", "Every area is its own rounded panel, and fields are sunk in.",
-            new Dictionary<string, string> { ["window"] = "panels", ["fields"] = "sunk", ["buttons"] = "flat" }),
+        new("panels", "Panels", "Every area is its own rounded panel.",
+            new Dictionary<string, string> { ["window"] = "panels", ["buttons"] = "flat" }),
         new("soft", "Soft", "Soft edges, no lines, the sidebar on top.", new Dictionary<string, string>()),
         new("classic", "Classic", "Thin lines between the areas, sharper corners.",
             new Dictionary<string, string> { ["window"] = "lines", ["corners"] = "sharp" }),
