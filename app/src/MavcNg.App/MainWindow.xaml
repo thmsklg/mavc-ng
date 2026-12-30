@@ -578,8 +578,12 @@
                                     <Geometry x:Key="PlugTip">M8,13 H16 V17.5 A1.5,1.5 0 0 1 14.5,19 H9.5 A1.5,1.5 0 0 1 8,17.5 Z</Geometry>
                                 </Canvas.Resources>
 
-                                <!-- The socket on the board, seen from the front: the USB-C oval with its tongue inside -->
+                                <!-- The socket on the board, seen from the front: the USB-C oval with its tongue inside. Alone it sits in the
+                                     middle, level with its text; it goes down to make room for the plug. -->
                                 <Canvas>
+                                    <Canvas.RenderTransform>
+                                        <TranslateTransform x:Name="SocketMove" Y="-5" />
+                                    </Canvas.RenderTransform>
                                     <Canvas.Resources>
                                         <Style x:Key="SocketPart" TargetType="Rectangle">
                                             <Setter Property="Stroke" Value="{DynamicResource BrushDanger}" />
