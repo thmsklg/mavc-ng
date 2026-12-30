@@ -1288,19 +1288,19 @@
                                     </Grid.Style>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" MinWidth="70" MaxWidth="180" />
-                                        <ColumnDefinition Width="112" />
                                         <ColumnDefinition Width="80" />
+                                        <ColumnDefinition Width="112" />
                                         <ColumnDefinition Width="92" />
                                         <ColumnDefinition Width="160" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="KNOB" Style="{StaticResource SectionLabel}" Margin="0" VerticalAlignment="Center" />
                                     <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                        <TextBlock Text="POSITION" Style="{StaticResource SectionLabel}" Margin="0" VerticalAlignment="Center" />
-                                        <local:InfoButton Margin="6,0,0,0" VerticalAlignment="Center" Text="Where each knob is right now, and the volume it sends to Windows." />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
                                         <TextBlock Text="RAW" Style="{StaticResource SectionLabel}" Margin="0" VerticalAlignment="Center" />
                                         <local:InfoButton Margin="6,0,0,0" VerticalAlignment="Center" Text="The reading the knob box sends for each knob right now, 0 to 4095. With older firmware it is worked out from the percentage." />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                        <TextBlock Text="POSITION" Style="{StaticResource SectionLabel}" Margin="0" VerticalAlignment="Center" />
+                                        <local:InfoButton Margin="6,0,0,0" VerticalAlignment="Center" Text="Where each knob is right now, and the volume it sends to Windows." />
                                     </StackPanel>
                                     <StackPanel Grid.Column="3" Orientation="Horizontal">
                                         <TextBlock Text="REVERSE" Style="{StaticResource SectionLabel}" Margin="0" VerticalAlignment="Center" />
@@ -1318,14 +1318,14 @@
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" MinWidth="70" MaxWidth="180" />
-                                                        <ColumnDefinition Width="112" />
                                                         <ColumnDefinition Width="80" />
+                                                        <ColumnDefinition Width="112" />
                                                         <ColumnDefinition Width="92" />
                                                         <ColumnDefinition Width="160" />
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Text="{Binding Knob.LongTitle}" VerticalAlignment="Center" Margin="0,0,12,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Knob.LongTitle}" />
-                                                    <TextBlock Grid.Column="1" Text="{Binding Knob.HardwareText}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding Knob.Raw}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Knob.Raw}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Knob.HardwareText}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
                                                     <ToggleButton Grid.Column="3" Style="{StaticResource Switch}" IsChecked="{Binding Knob.Reverse}" HorizontalAlignment="Left" VerticalAlignment="Center"
                                                                   ToolTip="Turns this knob's direction around: up becomes down" AutomationProperties.Name="{Binding Knob.LongTitle, StringFormat='Reverse {0}'}" />
                                                     <local:ChoiceButton Grid.Column="4" ItemsSource="{Binding DataContext.PinChoices, RelativeSource={RelativeSource AncestorType=Window}}"
