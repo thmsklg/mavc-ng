@@ -632,7 +632,7 @@ public partial class MainWindow : Window
         Grid.SetRowSpan(body, narrow ? 1 : 2);
         Grid.SetColumn(body, narrow ? 0 : 1);
         Grid.SetColumnSpan(body, narrow ? 2 : 1);
-        body.Padding = narrow ? new Thickness(12, 12, 4, 12) : new Thickness(24, 20, 12, 20);
+        body.Padding = narrow ? new Thickness(8, 8, 4, 8) : new Thickness(20, 16, 12, 16);
     }
 
     private void Home_Click(object sender, RoutedEventArgs e) => GoHome();
@@ -970,7 +970,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Opens a link from the settings in the default browser.</summary>
-    private async void CheckUpdates_Click(object sender, RoutedEventArgs e) => await _viewModel.CheckForUpdatesAsync(quiet: false);
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e) =>
+        await HouseStyle.Controls.Busy.Run((System.Windows.Controls.Button)sender, () => _viewModel.CheckForUpdatesAsync(quiet: false));
 
     private async void InstallUpdate_Click(object sender, RoutedEventArgs e) => await _viewModel.InstallUpdateAsync();
 

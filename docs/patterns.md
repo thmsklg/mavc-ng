@@ -33,6 +33,9 @@ could be tested.
 ### Spacing and shape
 
 - Base unit: 4 px. Common gaps are 6, 8 and 12 px.
+- The sidebar lies on top of the window (`SidePanel`): it has the round corners, on the side facing the content. The content is
+  flat and square, and gets narrower when the sidebar opens. No line between them, and never round corners on the content.
+- The focus ring sits 4 px outside a button. A scroll area cuts it off, so leave a 4 px margin inside.
 - Cards and panels: `CardStyle`, with corner radius `RadiusCard` (12) and a 1 px border.
 - Buttons, text boxes, bubbles: `ControlHeight` (32) high, corner radius `RadiusControl` (6). Menus use `RadiusPopup` (10).
 - Sidebar icons: each sits centred in a 32 px square, 8 px apart. Every icon uses the same square, so they line up.
@@ -48,16 +51,17 @@ could be tested.
 
 Use the theme brushes, never fixed colours, so light and dark themes and the accent choice keep working:
 
-| Brush                                                                 | For                                            |
-| --------------------------------------------------------------------- | ---------------------------------------------- |
-| `BrushBackground`, `BrushSurface`, `BrushRaised`                      | The window, cards on it, and what floats above |
-| `BrushControl`, `BrushControlHover`                                   | Buttons and text boxes                         |
-| `BrushActive`, `BrushActiveHover`                                     | What is chosen or on                           |
-| `BrushLine`, `BrushEdge`                                              | Borders and rules                              |
-| `BrushText`, `BrushMuted`                                             | Text, and quieter text                         |
-| `BrushAccent`, `BrushAccentText`, `BrushAccentDim`, `BrushAccentLine` | Sliders, switches, focus and accent text       |
-| `BrushTint`, `BrushTintHover`                                         | The fill of the main button                    |
-| `BrushDanger`, `BrushDangerLine`, `BrushDangerTint`                   | Errors and deleting                            |
+| Brush                                                                 | For                                                  |
+| --------------------------------------------------------------------- | ---------------------------------------------------- |
+| `BrushBackground`, `BrushSurface`, `BrushRaised`                      | The content, the sidebar and panels, cards and menus |
+| `BrushButton`, `BrushButtonHover`                                     | Buttons                                              |
+| `BrushControl`, `BrushControlHover`                                   | Text boxes and other fields                          |
+| `BrushActive`, `BrushActiveHover`                                     | What is chosen or on                                 |
+| `BrushLine`, `BrushEdge`                                              | Borders and rules                                    |
+| `BrushText`, `BrushMuted`                                             | Text, and quieter text                               |
+| `BrushAccent`, `BrushAccentText`, `BrushAccentDim`, `BrushAccentLine` | Sliders, switches, focus and accent text             |
+| `BrushTint`, `BrushTintHover`                                         | The fill of the main button                          |
+| `BrushDanger`, `BrushDangerLine`, `BrushDangerTint`                   | Errors and deleting                                  |
 
 They are set in `Themes/ThemePalettes.cs`. Reference them with `{DynamicResource ...}` so a theme change applies
 straight away.
@@ -71,16 +75,17 @@ resources, so a style that a shared control needs must be app-wide.
 
 ### Styles (Theme.xaml and App.xaml)
 
-| Style                                          | Use it for                                                                                                          |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `ButtonBase` (also the default `Button` style) | Every ordinary button.                                                                                              |
-| `PrimaryButton`                                | The one main action of a view (Apply, Start).                                                                       |
-| `Switch`                                       | Every on/off setting. Put the label in `Content`.                                                                   |
-| `NavButton`                                    | Items in a side menu (settings sections, presets). Uses `local:NavState.IsSelected` for the lighter grey fill.      |
-| `PageTitle`, `SectionLabel`, `Hint`            | Page title, grey section heading, grey explanation.                                                                 |
-| `CardStyle`, `SectionTitle`, `Muted`, `Label`  | Cards and captions in the calibration window. `Label` is the small grey capitals used under big numbers ("VOLUME"). |
-| Default `TextBox`                              | Every text box. Put placeholder text in `Tag`; it shows while the box is empty.                                     |
-| Default `ScrollViewer`                         | No dotted focus box around whole pages.                                                                             |
+| Style                                          | Use it for                                                                                                                   |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `ButtonBase` (also the default `Button` style) | Every ordinary button.                                                                                                       |
+| `PrimaryButton`                                | The one main action of a view (Apply, Start).                                                                                |
+| `Switch`                                       | Every on/off setting. Put the label in `Content`.                                                                            |
+| `RowButton`                                    | A row of a menu, dropdown or side menu. It lights up under the mouse but never moves: only a real button sinks when pressed. |
+| `NavButton`                                    | Items in a side menu (settings sections, presets). Uses `local:NavState.IsSelected` for the lighter grey fill.               |
+| `PageTitle`, `SectionLabel`, `Hint`            | Page title, grey section heading, grey explanation.                                                                          |
+| `CardStyle`, `SectionTitle`, `Muted`, `Label`  | Cards and captions in the calibration window. `Label` is the small grey capitals used under big numbers ("VOLUME").          |
+| Default `TextBox`                              | Every text box. Put placeholder text in `Tag`; it shows while the box is empty.                                              |
+| Default `ScrollViewer`                         | No dotted focus box around whole pages.                                                                                      |
 
 ### Styles (MainWindow.xaml)
 
@@ -149,6 +154,9 @@ preset can set everything on a knob. Targets are grouped Functions, Input, Outpu
 
 **`NavMenu`** (`NavMenu.xaml`): the side menu used by Settings and Presets. Give it `ItemsSource`, an
 `ItemTemplate` built on `NavButton`, and optionally a `Footer` (for example "+ New preset").
+
+**`Busy`** (`Busy.cs`): `await Busy.Run(button, work)` spins a button's icon while the work runs and always finishes the turn, so a
+quick click shows too. Use it for refresh buttons.
 
 **`SliderWheel`** (`SliderWheel.cs`): the mouse wheel over any slider moves it by its
 `SmallChange` a notch. The page scrolls only when the mouse is beside the slider.

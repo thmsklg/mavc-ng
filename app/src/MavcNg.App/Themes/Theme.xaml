@@ -2,13 +2,15 @@
      <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="Theme.xaml" /></ResourceDictionary.MergedDictionaries>
 
      Catalog
-       Button (default) / PrimaryButton / DangerButton / IconButton   filled, 1px edge, no shadow, sinks 1px when pressed
+       Button (default) / PrimaryButton / DangerButton / IconButton   filled, soft 1px edge, no shadow, sinks 1px when pressed
+       RowButton         a row of a menu, dropdown or side menu: no fill until hovered, never moves when pressed
        Switch            on/off that applies straight away, label in Content
        Slider (default)  horizontal; grey track, dim accent fill, accent thumb (never the Windows accent)
        TextBox (default) placeholder in Tag, accent border while focused, caret in text colour
        SectionLabel, Hint, PageTitle, CardTitle    text styles
        BigNumber         a figure to read at a glance: display font, 40, light, tabular digits
        CardStyle         a Border for cards
+       SidePanel         a Border for a sidebar: on top of the window, round towards the content, which is flat beside it
      Brushes below are defaults; ThemePalettes.Apply replaces them at runtime, so always use DynamicResource. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -18,22 +20,24 @@
     <SolidColorBrush x:Key="BrushRaised" Color="#282828" />
     <SolidColorBrush x:Key="BrushControl" Color="#2C2C2C" />
     <SolidColorBrush x:Key="BrushControlHover" Color="#363636" />
+    <SolidColorBrush x:Key="BrushButton" Color="#393939" />
+    <SolidColorBrush x:Key="BrushButtonHover" Color="#434343" />
     <SolidColorBrush x:Key="BrushLine" Color="#383838" />
-    <SolidColorBrush x:Key="BrushEdge" Color="#3F3F3F" />
-    <SolidColorBrush x:Key="BrushActive" Color="#3D3D3D" />
-    <SolidColorBrush x:Key="BrushActiveHover" Color="#474747" />
+    <SolidColorBrush x:Key="BrushEdge" Color="#414141" />
+    <SolidColorBrush x:Key="BrushActive" Color="#494949" />
+    <SolidColorBrush x:Key="BrushActiveHover" Color="#535353" />
     <SolidColorBrush x:Key="BrushText" Color="#EAEAEA" />
     <SolidColorBrush x:Key="BrushMuted" Color="#969696" />
     <SolidColorBrush x:Key="BrushAccent" Color="#7EBC0A" />
     <SolidColorBrush x:Key="BrushAccentText" Color="#A6D85A" />
-    <SolidColorBrush x:Key="BrushTint" Color="#303A1D" />
-    <SolidColorBrush x:Key="BrushTintHover" Color="#37461B" />
-    <SolidColorBrush x:Key="BrushAccentLine" Color="#465F18" />
+    <SolidColorBrush x:Key="BrushTint" Color="#34401C" />
+    <SolidColorBrush x:Key="BrushTintHover" Color="#39491B" />
+    <SolidColorBrush x:Key="BrushAccentLine" Color="#3A4B1B" />
     <SolidColorBrush x:Key="BrushAccentDim" Color="#588407" />
     <SolidColorBrush x:Key="BrushDanger" Color="#F2706E" />
-    <SolidColorBrush x:Key="BrushDangerTint" Color="#442C2C" />
-    <SolidColorBrush x:Key="BrushDangerTintHover" Color="#553232" />
-    <SolidColorBrush x:Key="BrushDangerLine" Color="#704040" />
+    <SolidColorBrush x:Key="BrushDangerTint" Color="#493030" />
+    <SolidColorBrush x:Key="BrushDangerTintHover" Color="#553534" />
+    <SolidColorBrush x:Key="BrushDangerLine" Color="#573635" />
 
     <sys:Double x:Key="ControlHeight">32</sys:Double>
     <CornerRadius x:Key="RadiusControl">6</CornerRadius>
@@ -53,13 +57,13 @@
     <!-- No app-wide TextBlock style: it would also hit the text inside buttons and override their Foreground.
          Text colour comes from the Window's Foreground by inheritance. -->
 
-    <!-- Every ordinary button: Mosaic's density and flat fill, MAVC-NG's defined edge, no shadow -->
-    <!-- The 2 px accent ring. Windows shows it only while moving with the keyboard, never after a mouse click. -->
+    <!-- Every ordinary button: flat fill with an edge close to it (a brighter one looks pixelated in the corners), no shadow -->
+    <!-- The 2 px accent ring, outside the button with a 2 px gap, so no border can hide it. Windows shows it only while moving with the keyboard, never after a mouse click. -->
     <Style x:Key="FocusRing">
         <Setter Property="Control.Template">
             <Setter.Value>
                 <ControlTemplate>
-                    <Rectangle RadiusX="6" RadiusY="6" Stroke="{DynamicResource BrushAccent}" StrokeThickness="2" SnapsToDevicePixels="True" />
+                    <Rectangle Margin="-4" RadiusX="9" RadiusY="9" Stroke="{DynamicResource BrushAccent}" StrokeThickness="2" SnapsToDevicePixels="True" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -67,7 +71,7 @@
 
     <Style x:Key="ButtonBase" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
-        <Setter Property="Background" Value="{DynamicResource BrushControl}" />
+        <Setter Property="Background" Value="{DynamicResource BrushButton}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BrushEdge}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
@@ -98,11 +102,36 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource BrushControlHover}" />
+                <Setter Property="Background" Value="{DynamicResource BrushButtonHover}" />
             </Trigger>
         </Style.Triggers>
     </Style>
     <Style TargetType="Button" BasedOn="{StaticResource ButtonBase}" />
+
+    <!-- A row of a menu, a dropdown or a side menu: quiet until hovered. A list is not a button, so its rows never move when pressed. -->
+    <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusControl}"
+                            Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <!-- The one main action of a view -->
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
@@ -152,7 +181,7 @@
                 <ControlTemplate TargetType="ItemsControl">
                     <Grid SnapsToDevicePixels="True">
                         <Border Background="{DynamicResource BrushText}" Opacity="0.06" CornerRadius="{StaticResource RadiusControl}" />
-                        <Border BorderBrush="{DynamicResource BrushLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusControl}" />
+                        <Border BorderBrush="{DynamicResource BrushText}" Opacity="0.05" BorderThickness="1" CornerRadius="{StaticResource RadiusControl}" />
                         <ItemsPresenter Margin="3,4" />
                     </Grid>
                 </ControlTemplate>
@@ -193,7 +222,19 @@
     </Style>
 
     <!-- Switch: every on/off setting -->
+    <!-- Its focus ring goes round the switch itself, not round the label too -->
+    <Style x:Key="SwitchFocusRing">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Width="44" Height="28" Margin="-4,-4,0,-4" HorizontalAlignment="Left" VerticalAlignment="Center" RadiusX="13" RadiusY="13"
+                               Stroke="{DynamicResource BrushAccent}" StrokeThickness="2" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <Style x:Key="Switch" TargetType="ToggleButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SwitchFocusRing}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
         <Setter Property="Template">
@@ -382,5 +423,13 @@
         <Setter Property="Background" Value="{DynamicResource BrushRaised}" />
         <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}" />
         <Setter Property="Padding" Value="16" />
+    </Style>
+
+    <!-- A sidebar: it lies on top of the window (BrushBackground) and has the round corners, on the side facing the content.
+         The content is flat and square beside it, and gets narrower when the sidebar opens. No line between them.
+         For a panel on the right set CornerRadius to 12,0,0,12. -->
+    <Style x:Key="SidePanel" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource BrushSurface}" />
+        <Setter Property="CornerRadius" Value="0,12,12,0" />
     </Style>
 </ResourceDictionary>

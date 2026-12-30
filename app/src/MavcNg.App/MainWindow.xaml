@@ -79,6 +79,7 @@
             <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
             <Setter Property="FontSize" Value="15" />
             <Setter Property="ToolTipService.InitialShowDelay" Value="250" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -470,6 +471,7 @@
         </Style>
     </Window.Resources>
 
+    <!-- The sidebar lies on top, with round corners towards the content. The content is flat, and gets narrower when the sidebar opens. -->
     <Grid Background="{DynamicResource BrushBackground}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition x:Name="SidebarColumn" Width="42" />
@@ -478,9 +480,8 @@
 
         <!-- Sidebar: the expand button at the top, then the pages, save and discard while something is unsaved, and
              settings and the connection at the bottom. The tools of the Home page are on that page. Every icon sits in the same 32 px square, 8 px apart.
-             Glued to the left edge and raised like the cards: the same colour and an edge line, no shadow. -->
-        <Border x:Name="Sidebar" Grid.Column="0" Background="{DynamicResource BrushRaised}" BorderBrush="{DynamicResource BrushLine}" BorderThickness="0,0,1,0"
-                Panel.ZIndex="2">
+             The round corners are the sidebar's, never the content's. -->
+        <Border x:Name="Sidebar" Grid.Column="0" Style="{StaticResource SidePanel}" Panel.ZIndex="2">
             <Grid Margin="0,4,0,4">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -648,7 +649,9 @@
                     </DockPanel>
                 </StackPanel>
             </Grid>
-        </Border><Grid Grid.Column="1">
+        </Border>
+
+        <Grid Grid.Column="1">
             <Grid.RowDefinitions><RowDefinition Height="*" />
             </Grid.RowDefinitions>
             <!-- Cards: the knobs. Columns (side by side) or rows (stacked), switched at the top right. -->
@@ -881,7 +884,7 @@
                         </Grid.RowDefinitions>
 
                         <!-- The list of presets: scrolls when there are many -->
-                        <Border x:Name="PresetsNav" Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{StaticResource RadiusCard}" Padding="8,10" Margin="0,0,12,0" VerticalAlignment="Stretch">
+                        <Border x:Name="PresetsNav" Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{StaticResource RadiusCard}" Padding="4,6" Margin="0,0,12,0" VerticalAlignment="Stretch">
                         <local:NavMenu x:Name="PresetsMenu" ItemsSource="{Binding Presets}"
                                        ItemTemplate="{StaticResource PresetNavTemplate}">
                             <local:NavMenu.Footer>
@@ -891,7 +894,7 @@
                         </Border>
 
                         <!-- The chosen preset, with a fade at both ends of its scroll area -->
-                        <Border x:Name="PresetsBody" Grid.Column="1" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{StaticResource RadiusCard}" Padding="24,20,12,20">
+                        <Border x:Name="PresetsBody" Grid.Column="1" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{StaticResource RadiusCard}" Padding="20,16,12,16">
                         <Grid>
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                           local:ScrollFade.Top="{Binding ElementName=PresetFadeTop}" local:ScrollFade.Bottom="{Binding ElementName=PresetFadeBottom}">
@@ -908,7 +911,7 @@
                                     <ContentControl.ContentTemplate>
                                         <DataTemplate>
                                             <!-- The right margin keeps the Delete button and text clear of the scrollbar, as on the settings pages -->
-                                            <Border Padding="0,0,20,0" Background="Transparent" BorderThickness="0">
+                                            <Border Padding="4,4,20,4" Background="Transparent" BorderThickness="0">
                                                 <StackPanel>
                                                     <DockPanel>
                                                         <!-- Same as the hotkey: switches the preset on, or back off -->
@@ -991,16 +994,17 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <Border x:Name="SettingsNav" Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{StaticResource RadiusCard}" Padding="8,10" Margin="0,0,12,0" VerticalAlignment="Stretch">
+                <Border x:Name="SettingsNav" Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{StaticResource RadiusCard}" Padding="4,6" Margin="0,0,12,0" VerticalAlignment="Stretch">
                     <local:NavMenu x:Name="SettingsMenu" ItemsSource="{Binding SettingsItems, RelativeSource={RelativeSource AncestorType=Window}}"
                                    ItemTemplate="{StaticResource SectionTemplate}" />
                 </Border>
-                <Border x:Name="SettingsBody" Grid.Column="1" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{StaticResource RadiusCard}" Padding="24,20,12,20">
+                <Border x:Name="SettingsBody" Grid.Column="1" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{StaticResource RadiusCard}" Padding="20,16,12,16">
                     <Grid>
                     <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                   local:ScrollFade.Top="{Binding ElementName=SettingsFadeTop}" local:ScrollFade.Bottom="{Binding ElementName=SettingsFadeBottom}">
                         <!-- The right margin keeps long text clear of the scrollbar. -->
-                        <Grid Margin="0,0,20,0">
+                        <!-- 4 px all round leave room for the focus ring, which the scroll area would cut off -->
+                        <Grid Margin="4,4,20,4">
                             <!-- General: startup, language, font and about -->
                             <StackPanel x:Name="PageGeneral">
                                 <TextBlock Text="General" Style="{StaticResource PageTitle}" />
@@ -1012,7 +1016,7 @@
                                 <!-- One line that says how things stand, with refresh beside it. The button is only there when there is an update. -->
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding VersionText}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
-                                    <Button Style="{StaticResource IconButton}" Content="&#xE72C;" FontSize="14" Margin="4,0,0,0" Click="CheckUpdates_Click" IsEnabled="{Binding UpdateIdle}"
+                                    <Button Style="{StaticResource IconButton}" Content="&#xE72C;" FontSize="14" Margin="4,0,0,0" Click="CheckUpdates_Click" IsEnabled="{Binding CanCheckUpdates}"
                                             ToolTip="Check for updates" AutomationProperties.Name="Check for updates" />
                                 </StackPanel>
                                 <WrapPanel Margin="0,0,0,12">

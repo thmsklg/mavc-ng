@@ -148,6 +148,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public bool UpdateIdle => !_updateBusy;
 
+    /// <summary>Off only while an update is being installed. During a check the button spins instead of turning grey.</summary>
+    public bool CanCheckUpdates { get => _canCheckUpdates; private set => SetField(ref _canCheckUpdates, value, nameof(CanCheckUpdates)); }
+    private bool _canCheckUpdates = true;
+
     /// <summary>The page of the newer release, for "What's new".</summary>
     public string? ReleasePage => _release?.PageUrl;
 
@@ -189,6 +193,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         if (Dirty) { UpdateStatus = "Save or discard your changes first, then install the update."; return; }
         if (!UpdateInstaller.CanInstallHere(out string reason)) { UpdateStatus = reason; return; }
         UpdateBusy = true;
+        CanCheckUpdates = false;
         UpdateStatus = "Downloading…";
         try
         {
@@ -206,6 +211,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
         finally
         {
+            CanCheckUpdates = true;
             UpdateBusy = false;
         }
     }
