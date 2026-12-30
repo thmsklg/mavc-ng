@@ -12,6 +12,7 @@
        CardStyle         a Border for cards
        SidePanel         a Border for a sidebar: on top of the window, round towards the content, which is flat beside it
        SidePanelRight, TopArea, ContentArea, StatusArea   Borders for the other areas, so every style can draw the window
+       PartLine, PartLineAcross   a thin Border between the parts of a page, upright (a menu | its page) or across
      Brushes and sizes below are defaults; ThemePalettes.Apply and ThemeStyles.Apply replace them at runtime, so always use DynamicResource. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -72,6 +73,8 @@
     <Thickness x:Key="SideBorderRight">0</Thickness>
     <Thickness x:Key="AreaMargin">0</Thickness>
     <Thickness x:Key="WindowInset">0</Thickness>
+    <Thickness x:Key="PartLineMargin">0,16</Thickness>
+    <Thickness x:Key="PartLineAcrossMargin">16,0</Thickness>
 
     <!-- The text fonts. ThemePalettes.ApplyFont replaces them at runtime when the user picks a font, so use DynamicResource. -->
     <FontFamily x:Key="FontText">Segoe UI Variable Text, Segoe UI</FontFamily>
@@ -111,7 +114,8 @@
         </Setter>
     </Style>
 
-    <!-- A plain list of parts is no Tab stop, only what is in it (WPF makes it one, and then rings the whole list) -->
+    <!-- A plain list of parts is no Tab stop, only what is in it (WPF makes it one, and then rings the whole list).
+         An ItemsControl with its own Style, and a ContentControl, need Focusable="False" set by the app. -->
     <Style TargetType="ItemsControl">
         <Setter Property="Focusable" Value="False" />
     </Style>
@@ -496,6 +500,20 @@
         <Setter Property="Background" Value="{DynamicResource BrushArea}" />
         <Setter Property="CornerRadius" Value="{DynamicResource RadiusArea}" />
         <Setter Property="Margin" Value="{DynamicResource AreaMargin}" />
+    </Style>
+    <!-- Between the parts of a page (a menu and the page beside it), in an Auto column or row of its own: upright in a column,
+         across (PartLineAcross) in a row. It stops short of both ends. Only seen in Panels, where the parts share one grey. -->
+    <Style x:Key="PartLine" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource BrushPartLine}" />
+        <Setter Property="Width" Value="1" />
+        <Setter Property="Margin" Value="{DynamicResource PartLineMargin}" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+    </Style>
+    <Style x:Key="PartLineAcross" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource BrushPartLine}" />
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Margin" Value="{DynamicResource PartLineAcrossMargin}" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
     <Style x:Key="TopArea" TargetType="Border" BasedOn="{StaticResource ContentArea}">
         <Setter Property="BorderBrush" Value="{DynamicResource BrushLine}" />

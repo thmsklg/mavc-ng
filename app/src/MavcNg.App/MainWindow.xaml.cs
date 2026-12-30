@@ -2,6 +2,7 @@ using HouseStyle.Controls;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using MavcNg.App.Helpers;
 using MavcNg.App.ViewModels;
 using MavcNg.Core.Knobs;
 
@@ -36,8 +37,8 @@ public partial class MainWindow : Window
         _viewModel.PinReadingsChanged += Dropdown.UpdateLive;
         _viewModel.MicLevelsChanged += Dropdown.UpdateLive;
         WrapSwitchLabels(SettingsView);
-        PresetsGrid.SizeChanged += (_, _) => ArrangePage(PresetsGrid, PresetsNav, PresetsBody, PresetsMenu);
-        SettingsView.SizeChanged += (_, _) => ArrangePage(SettingsView, SettingsNav, SettingsBody, SettingsMenu);
+        PresetsGrid.SizeChanged += (_, _) => ArrangePage(PresetsGrid, PresetsNav, PresetsLine, PresetsBody, PresetsMenu);
+        SettingsView.SizeChanged += (_, _) => ArrangePage(SettingsView, SettingsNav, SettingsLine, SettingsBody, SettingsMenu);
         // The narrowest window follows the busiest knob, so its targets are never cut off.
         void WatchTargets(KnobViewModel knob) => ((System.Collections.Specialized.INotifyCollectionChanged)knob.Chosen).CollectionChanged += (_, _) => ApplyMinWidth();
         foreach (KnobViewModel knob in _viewModel.Knobs) WatchTargets(knob);
@@ -302,7 +303,7 @@ public partial class MainWindow : Window
 
     private const double WindowFrame = 20;
     /// <summary>Below this width the presets and settings pages put their section list above the content.</summary>
-    private const double PageNarrowBelow = 560;
+    private const double PageNarrowBelow = 584;
 
     public static readonly DependencyProperty KnobTableNarrowProperty =
         DependencyProperty.Register(nameof(KnobTableNarrow), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
@@ -629,19 +630,12 @@ public partial class MainWindow : Window
     /// entries side by side, and the content gets less padding. Wide again, both go back. A page never makes the
     /// window bigger; it fits into the room there is.
     /// </summary>
-    private static void ArrangePage(Grid page, Border nav, Border body, NavMenu menu)
+    private static void ArrangePage(Grid page, Border nav, Border line, Border body, NavMenu menu)
     {
         bool narrow = page.ActualWidth > 0 && page.ActualWidth < PageNarrowBelow;
         menu.Horizontal = narrow;
-        Grid.SetRow(nav, 0);
-        Grid.SetRowSpan(nav, narrow ? 1 : 2);
-        Grid.SetColumnSpan(nav, narrow ? 2 : 1);
-        nav.Margin = narrow ? new Thickness(0, 0, 0, 12) : new Thickness(0, 0, 12, 0);
-        Grid.SetRow(body, narrow ? 1 : 0);
-        Grid.SetRowSpan(body, narrow ? 1 : 2);
-        Grid.SetColumn(body, narrow ? 0 : 1);
-        Grid.SetColumnSpan(body, narrow ? 2 : 1);
         body.Padding = narrow ? new Thickness(8, 8, 4, 8) : new Thickness(20, 16, 12, 16);
+        PageParts.Arrange(narrow, nav, line, body);
     }
 
     private void Home_Click(object sender, RoutedEventArgs e) => GoHome();

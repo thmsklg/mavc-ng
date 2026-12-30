@@ -850,23 +850,25 @@
             <!-- Presets: a list on the left, the chosen preset on the right. Same frame as the settings. -->
             <!-- Calibration: a page like presets and settings -->
             <!-- Calibration: a page like presets and settings; the CalibrationView is added in code (it needs the view model) -->
-            <Grid x:Name="CalibrationPage" Grid.Row="0" Visibility="Collapsed" Margin="12" />
+            <Grid x:Name="CalibrationPage" Grid.Row="0" Visibility="Collapsed" />
 
-            <Grid x:Name="PresetsView" Grid.Row="0" Visibility="Collapsed" Margin="12">
+            <Grid x:Name="PresetsView" Grid.Row="0" Visibility="Collapsed">
                 <Border Padding="0">
                     <!-- Wide: the list on the left, the preset on the right. Narrow: the list above, the preset below (see ArrangePage). -->
                     <Grid x:Name="PresetsGrid">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="170" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
                         <!-- The list of presets: scrolls when there are many -->
-                        <Border x:Name="PresetsNav" kit:ThemeStyles.Area="side" Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{DynamicResource RadiusCard}" Padding="4,6" Margin="0,0,12,0" VerticalAlignment="Stretch">
+                        <Border x:Name="PresetsNav" Style="{StaticResource PagePart}" Padding="4,6">
                         <local:NavMenu x:Name="PresetsMenu" ItemsSource="{Binding Presets}"
                                        ItemTemplate="{StaticResource PresetNavTemplate}">
                             <local:NavMenu.Footer>
@@ -876,7 +878,8 @@
                         </Border>
 
                         <!-- The chosen preset, with a fade at both ends of its scroll area -->
-                        <Border x:Name="PresetsBody" kit:ThemeStyles.Area="side" Grid.Column="1" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{DynamicResource RadiusCard}" Padding="20,16,12,16">
+                        <Border x:Name="PresetsLine" />
+                        <Border x:Name="PresetsBody" Style="{StaticResource PagePart}">
                         <Grid>
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                           local:ScrollFade.Top="{Binding ElementName=PresetFadeTop}" local:ScrollFade.Bottom="{Binding ElementName=PresetFadeBottom}">
@@ -966,21 +969,24 @@
 
             <!-- Settings: a section list on the left, the chosen section on the right -->
             <!-- Wide: the sections on the left, the chosen one on the right. Narrow: the sections above (see ArrangePage). -->
-            <Grid x:Name="SettingsView" Grid.Row="0" Visibility="Collapsed" Margin="12">
+            <Grid x:Name="SettingsView" Grid.Row="0" Visibility="Collapsed">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="170" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <Border x:Name="SettingsNav" kit:ThemeStyles.Area="side" Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{DynamicResource RadiusCard}" Padding="4,6" Margin="0,0,12,0" VerticalAlignment="Stretch">
+                <Border x:Name="SettingsNav" Style="{StaticResource PagePart}" Padding="4,6">
                     <local:NavMenu x:Name="SettingsMenu" ItemsSource="{Binding SettingsItems, RelativeSource={RelativeSource AncestorType=Window}}"
                                    ItemTemplate="{StaticResource SectionTemplate}" />
                 </Border>
-                <Border x:Name="SettingsBody" kit:ThemeStyles.Area="side" Grid.Column="1" Grid.RowSpan="2" Background="{DynamicResource BrushSurface}" CornerRadius="{DynamicResource RadiusCard}" Padding="20,16,12,16">
+                <Border x:Name="SettingsLine" />
+                <Border x:Name="SettingsBody" Style="{StaticResource PagePart}">
                     <Grid>
                     <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                   local:ScrollFade.Top="{Binding ElementName=SettingsFadeTop}" local:ScrollFade.Bottom="{Binding ElementName=SettingsFadeBottom}">
