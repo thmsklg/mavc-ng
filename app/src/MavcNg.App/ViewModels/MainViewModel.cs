@@ -159,8 +159,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>The page of the newer release, for "What's new".</summary>
     public string? ReleasePage => _release?.PageUrl;
 
-    private static Version RunningVersion => typeof(MainViewModel).Assembly.GetName().Version ?? new Version(0, 0);
-
     /// <summary>Asks GitHub for the latest release. A quiet check (at start) says nothing when it fails.</summary>
     public async Task CheckForUpdatesAsync(bool quiet)
     {
@@ -176,7 +174,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         if (!quiet) UpdateStatus = "Checking…";
         try
         {
-            UpdateResult result = await UpdateChecker.CheckAsync(RunningVersion);
+            UpdateResult result = await UpdateChecker.CheckAsync(AppVersion.Number);
             _release = result.Release;
             UpdateAvailable = result.Available;
             Changed(nameof(ReleasePage));
@@ -202,7 +200,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         try
         {
             var progress = new Progress<int>(percent => UpdateStatus = $"Downloading… {percent}%");
-            string files = await UpdateInstaller.DownloadAsync(_release, RunningVersion, progress, CancellationToken.None);
+            string files = await UpdateInstaller.DownloadAsync(_release, AppVersion.Number, progress, CancellationToken.None);
             // Something may have been changed during the download, and quitting for the update does not ask.
             if (Dirty) { UpdateStatus = "Save or discard your changes first, then install the update."; return; }
             UpdateStatus = "Installing and restarting…";
@@ -469,7 +467,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>The app version, for the Updates section.</summary>
-    public string VersionText => $"Version {typeof(MainViewModel).Assembly.GetName().Version?.ToString(3)}";
+    public string VersionText => AppVersion.Text(App.IsDev);
 
     /// <summary>
     /// How many knobs the box has. Fewer removes the last cards, more adds new ones. Knobs beyond what the
