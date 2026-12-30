@@ -7,7 +7,6 @@ using System.Windows.Shapes;
 using Brush = System.Windows.Media.Brush;
 using Brushes = System.Windows.Media.Brushes;
 using Button = System.Windows.Controls.Button;
-using Cursors = System.Windows.Input.Cursors;
 using Orientation = System.Windows.Controls.Orientation;
 using TextBox = System.Windows.Controls.TextBox;
 using ScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility;
@@ -84,7 +83,7 @@ public static class Dropdown
         var root = new StackPanel { MinWidth = Math.Max(owner.ActualWidth, 180) };
         if (searchable)
         {
-            _search = new TextBox { Margin = new Thickness(2, 2, 2, 6), Tag = "Search", ToolTip = "Type to filter. Enter picks the first match." };
+            _search = new TextBox { Margin = new Thickness(6, 6, 6, 2), Tag = "Search", ToolTip = "Type to filter. Enter picks the first match." };
             _search.TextChanged += (_, _) => FillRows();
             _search.KeyDown += (_, e) =>
             {
@@ -93,7 +92,7 @@ public static class Dropdown
             };
             root.Children.Add(_search);
         }
-        _rows = new StackPanel();
+        _rows = new StackPanel { Margin = new Thickness(4) };   // inside the scroll area, so it does not cut off a row's focus ring
         root.Children.Add(new ScrollViewer { Content = _rows, MaxHeight = 380, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
 
         _open.Child = new Border
@@ -102,14 +101,12 @@ public static class Dropdown
             BorderBrush = (Brush)owner.FindResource("BrushLine"),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(4),
             Margin = new Thickness(0, 4, 0, 0),
             Child = root,
         };
         // A popup inherits the font of the element it opens from; an icon button would turn every row into boxes.
         System.Windows.Documents.TextElement.SetFontFamily(_open.Child, (System.Windows.Media.FontFamily)System.Windows.Application.Current.Resources["FontText"]);
         FillRows();
-        UpdateLive();
         _open.IsOpen = true;
         if (_search is not null)
             _search.Dispatcher.BeginInvoke(() => _search?.Focus(), System.Windows.Threading.DispatcherPriority.Input);
@@ -141,6 +138,7 @@ public static class Dropdown
         _live.Clear();
         foreach (DropdownRow row in VisibleRows())
             _rows.Children.Add(row.IsHeader ? Header(row.Text) : row.Pick is null ? Line() : Entry(row));
+        UpdateLive();   // at once, so the live values do not blink when the rows are drawn again
     }
 
     /// <summary>A group label: small, grey capitals, like the cards' captions.</summary>
@@ -236,13 +234,8 @@ public static class Dropdown
         var button = new Button
         {
             Content = line,
-            HorizontalContentAlignment = System.Windows.HorizontalAlignment.Stretch,
-            HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
-            Padding = new Thickness(10, 0, 12, 0),
-            Margin = new Thickness(0),
-            Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            Cursor = Cursors.Hand,
+            Style = (Style)System.Windows.Application.Current.Resources["RowButton"],   // a row, not a button: it never moves when pressed
+            Padding = new Thickness(9, 0, 11, 0),
         };
         button.Click += (_, _) =>
         {

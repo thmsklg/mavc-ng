@@ -82,13 +82,9 @@
 
             <!-- Navigation: ONE component for every side menu (settings sections and presets). A plain list: only the item
                  being shown has a fill (house style: the lighter grey, never the accent); nothing changes size. -->
-            <Style x:Key="NavButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+            <Style x:Key="NavButton" TargetType="Button" BasedOn="{StaticResource RowButton}">
                 <Setter Property="HorizontalContentAlignment" Value="Left" />
-                <Setter Property="HorizontalAlignment" Value="Stretch" />
-                <Setter Property="Background" Value="Transparent" />
-                <Setter Property="BorderBrush" Value="Transparent" />
                 <Setter Property="Foreground" Value="{DynamicResource BrushMuted}" />
-                <Setter Property="Padding" Value="12,0" />
                 <Setter Property="Margin" Value="0,0,0,4" />
                 <Style.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">

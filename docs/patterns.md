@@ -75,16 +75,17 @@ resources, so a style that a shared control needs must be app-wide.
 
 ### Styles (Theme.xaml and App.xaml)
 
-| Style                                          | Use it for                                                                                                          |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `ButtonBase` (also the default `Button` style) | Every ordinary button.                                                                                              |
-| `PrimaryButton`                                | The one main action of a view (Apply, Start).                                                                       |
-| `Switch`                                       | Every on/off setting. Put the label in `Content`.                                                                   |
-| `NavButton`                                    | Items in a side menu (settings sections, presets). Uses `local:NavState.IsSelected` for the lighter grey fill.      |
-| `PageTitle`, `SectionLabel`, `Hint`            | Page title, grey section heading, grey explanation.                                                                 |
-| `CardStyle`, `SectionTitle`, `Muted`, `Label`  | Cards and captions in the calibration window. `Label` is the small grey capitals used under big numbers ("VOLUME"). |
-| Default `TextBox`                              | Every text box. Put placeholder text in `Tag`; it shows while the box is empty.                                     |
-| Default `ScrollViewer`                         | No dotted focus box around whole pages.                                                                             |
+| Style                                          | Use it for                                                                                                                   |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `ButtonBase` (also the default `Button` style) | Every ordinary button.                                                                                                       |
+| `PrimaryButton`                                | The one main action of a view (Apply, Start).                                                                                |
+| `Switch`                                       | Every on/off setting. Put the label in `Content`.                                                                            |
+| `RowButton`                                    | A row of a menu, dropdown or side menu. It lights up under the mouse but never moves: only a real button sinks when pressed. |
+| `NavButton`                                    | Items in a side menu (settings sections, presets). Uses `local:NavState.IsSelected` for the lighter grey fill.               |
+| `PageTitle`, `SectionLabel`, `Hint`            | Page title, grey section heading, grey explanation.                                                                          |
+| `CardStyle`, `SectionTitle`, `Muted`, `Label`  | Cards and captions in the calibration window. `Label` is the small grey capitals used under big numbers ("VOLUME").          |
+| Default `TextBox`                              | Every text box. Put placeholder text in `Tag`; it shows while the box is empty.                                              |
+| Default `ScrollViewer`                         | No dotted focus box around whole pages.                                                                                      |
 
 ### Styles (MainWindow.xaml)
 

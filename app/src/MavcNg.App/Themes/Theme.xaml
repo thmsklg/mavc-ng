@@ -3,6 +3,7 @@
 
      Catalog
        Button (default) / PrimaryButton / DangerButton / IconButton   filled, soft 1px edge, no shadow, sinks 1px when pressed
+       RowButton         a row of a menu, dropdown or side menu: no fill until hovered, never moves when pressed
        Switch            on/off that applies straight away, label in Content
        Slider (default)  horizontal; grey track, dim accent fill, accent thumb (never the Windows accent)
        TextBox (default) placeholder in Tag, accent border while focused, caret in text colour
@@ -108,6 +109,31 @@
     <Style TargetType="Button" BasedOn="{StaticResource ButtonBase}" />
 
     <!-- The one main action of a view -->
+    <!-- A row of a menu, a dropdown or a side menu: quiet until hovered. A list is not a button, so its rows never move when pressed. -->
+    <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusControl}"
+                            Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
         <Setter Property="Background" Value="{DynamicResource BrushTint}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BrushAccentLine}" />
