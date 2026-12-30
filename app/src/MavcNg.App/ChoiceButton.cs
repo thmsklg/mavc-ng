@@ -41,15 +41,22 @@ public sealed class ChoiceButton : Button
     public string? DisplayMemberPath { get => (string?)GetValue(DisplayMemberPathProperty); set => SetValue(DisplayMemberPathProperty, value); }
     public string? SelectedValuePath { get => (string?)GetValue(SelectedValuePathProperty); set => SetValue(SelectedValuePathProperty, value); }
 
-    private readonly TextBlock _label = new();
+    private readonly TextBlock _label = new() { VerticalAlignment = System.Windows.VerticalAlignment.Center };
     private readonly System.Windows.Shapes.Ellipse _swatch = new() { Width = 12, Height = 12, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = System.Windows.VerticalAlignment.Center, Visibility = Visibility.Collapsed };
 
+
+    private readonly System.Windows.Controls.Image _picture = Dropdown.PictureBox(null);
+
+    // Swatches and pictures follow the theme. Every theme or accent change brings a new brush, which refreshes the button.
+    private static readonly DependencyProperty ThemeProperty = DependencyProperty.Register(
+        "Theme", typeof(System.Windows.Media.Brush), typeof(ChoiceButton), new PropertyMetadata(null, OnChanged));
 
     public ChoiceButton()
     {
         HorizontalContentAlignment = System.Windows.HorizontalAlignment.Left;
         Padding = new Thickness(12, 0, 12, 0);   // the shared button has a fixed height: vertical padding would clip the text
         Content = BuildContent();
+        SetResourceReference(ThemeProperty, "BrushAccent");
         Click += (_, _) => { if (!Dropdown.ConsumeClosingPress()) ShowMenu(); };
     }
 
@@ -65,6 +72,7 @@ public sealed class ChoiceButton : Button
         chevron.SetResourceReference(Shape.StrokeProperty, "BrushMuted");
         var row = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
         row.Children.Add(_swatch);
+        row.Children.Add(_picture);
         row.Children.Add(_label);
         row.Children.Add(chevron);
         return row;
@@ -79,10 +87,15 @@ public sealed class ChoiceButton : Button
         var swatch = Swatch(current);
         _swatch.Fill = swatch;
         _swatch.Visibility = swatch is null ? Visibility.Collapsed : Visibility.Visible;
+        _picture.Source = Picture(current);
+        _picture.Visibility = _picture.Source is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>The colour dot shown for an option that has a Swatch, such as an accent.</summary>
     private static System.Windows.Media.Brush? Swatch(object? item) => item is null ? null : Property(item, "Swatch") as System.Windows.Media.Brush;
+
+    /// <summary>The picture shown for an option that has one, such as a logo.</summary>
+    private static System.Windows.Media.ImageSource? Picture(object? item) => item is null ? null : Property(item, "Picture") as System.Windows.Media.ImageSource;
 
     /// <summary>The selected option: the item itself, or the option whose value matches SelectedValue.</summary>
     private object? CurrentItem()
@@ -134,6 +147,7 @@ public sealed class ChoiceButton : Button
             object choice = option;
             rows.Add(new DropdownRow(Label(choice), ReferenceEquals(choice, current), Swatch(choice), () => Choose(choice))
             {
+                Picture = Picture(choice),
                 Detail = Detail is null ? null : () => Detail(choice),
                 Hot = DetailHot is null ? null : () => DetailHot(choice),
             });
