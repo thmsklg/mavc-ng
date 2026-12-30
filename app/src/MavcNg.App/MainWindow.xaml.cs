@@ -541,11 +541,14 @@ public partial class MainWindow : Window
     private void PlayPlug(bool connected)
     {
         const double Out = -22;   // the plug's place above the socket, outside the clipped icon
+        const double Alone = -5;  // the socket's place without a plug: the middle of the icon
         if (DateTime.UtcNow - _startedAt < TimeSpan.FromSeconds(3))
         {
+            SocketMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, null);
             PlugLight.BeginAnimation(UIElement.OpacityProperty, null);
+            SocketMove.Y = connected ? 0 : Alone;
             PlugMove.Y = connected ? 0 : Out;
             PlugGroup.Opacity = connected ? 1 : 0;
             PlugLight.Opacity = connected ? 1 : 0;
@@ -562,17 +565,19 @@ public partial class MainWindow : Window
 
         if (connected)
         {
-            // Plugging in: the plug appears at the top, speeds up into the socket, and stops flush. Then the socket lights up.
+            // Plugging in: the socket makes room, the plug appears at the top, speeds up into the socket, and stops flush. Then the socket lights up.
+            SocketMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(Alone, 0, 200, 0, System.Windows.Media.Animation.EasingMode.EaseOut));
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 120));
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(Out, 0, 420, 0, System.Windows.Media.Animation.EasingMode.EaseIn));
             PlugLight.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 200, 420));
         }
         else
         {
-            // Unplugging: the light goes out, then the plug pulls out upward and fades.
+            // Unplugging: the light goes out, then the plug pulls out upward and fades, and the socket goes back to the middle.
             PlugLight.BeginAnimation(UIElement.OpacityProperty, Anim(1, 0, 100));
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(0, Out, 380, 80, System.Windows.Media.Animation.EasingMode.EaseOut));
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, Anim(1, 0, 160, 300));
+            SocketMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(0, Alone, 200, 380, System.Windows.Media.Animation.EasingMode.EaseOut));
         }
     }
 
