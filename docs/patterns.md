@@ -101,7 +101,7 @@ resources, so a style that a shared control needs must be app-wide.
 
 | Style or template                               | Use it for                                                                                      |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `IconButton`                                    | A small icon button outside the sidebar.                                                        |
+| `GlyphButton`                                   | A small icon button outside the sidebar. No fill until the mouse is over it.                    |
 | `Segmented` with `Segment`                      | A choice between 2 to 4 options, all visible: Rows or Columns on Home.                          |
 | `SideButton`                                    | Sidebar buttons. Icon in `Content`, name in `Tag`; the name shows when the sidebar is expanded. |
 | `TargetBubble`, `TargetItem`, `TargetItemInRow` | The target bubbles on a knob card: status edge, name, remove button on hover.                   |
