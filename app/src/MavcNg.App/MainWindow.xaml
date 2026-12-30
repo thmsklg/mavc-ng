@@ -1447,6 +1447,20 @@
                                     </Border>
                                 </Grid>
                                 <TextBlock Text="{Binding DeviceStatus}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
+                                <local:SectionHeader Title="DEBUG" Info="Shows what the knob box sends, newest first. a,2314# means knob 1 (b is knob 2, and so on) reads 2314 of 4095. Uppercase letters come from older firmware and carry percent." />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Show the knob box output" IsChecked="{Binding ShowBoxOutput}" HorizontalAlignment="Left" />
+                                <TextBox Text="{Binding BoxOutput, Mode=OneWay}" IsReadOnly="True" Height="160" MaxWidth="320" HorizontalAlignment="Stretch" Margin="0,8,0,0"
+                                         Padding="8,6" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" FontFamily="Consolas">
+                                    <TextBox.Style>
+                                        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ShowBoxOutput}" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBox.Style>
+                                </TextBox>
                             </StackPanel>
                         </Grid>
                     </ScrollViewer>

@@ -26,6 +26,9 @@ public sealed class SerialService : IDisposable
         _thread = new Thread(Run) { IsBackground = true, Name = "SerialReader" };
     }
 
+    /// <summary>Raised on the reader thread with everything the board sends, as it arrives, before it is decoded.</summary>
+    public event Action<string>? TextReceived;
+
     /// <summary>Raised on the reader thread for every valid frame.</summary>
     public event Action<KnobFrame>? FrameReceived;
 
@@ -167,6 +170,7 @@ public sealed class SerialService : IDisposable
                     Thread.Sleep(5);
                     continue;
                 }
+                TextReceived?.Invoke(chunk);
                 foreach (KnobFrame frame in _parser.Feed(chunk))
                     FrameReceived?.Invoke(frame);
                 ReadIdentity(chunk);
