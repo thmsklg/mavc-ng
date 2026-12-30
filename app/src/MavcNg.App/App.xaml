@@ -5,11 +5,11 @@
              ThemeMode="Dark">
     <Application.Resources>
         <ResourceDictionary>
-            <!-- The shared house style (repo house-style): brushes, sizes, buttons, switch, text box and text styles.
-                 Themes/Theme.xaml is a copy: change it in house-style, then copy it again. Only MAVC-NG's own styles
+            <!-- The shared house style (repo app-kit): brushes, sizes, buttons, switch, text box and text styles.
+                 The folder Kit holds copies: change them in app-kit, then copy them again. Only MAVC-NG's own styles
                  follow here, built from the same tokens. Brushes are replaced at runtime, so use DynamicResource. -->
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="Themes/Theme.xaml" />
+                <ResourceDictionary Source="Kit/Theme.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <Style x:Key="SectionTitle" TargetType="TextBlock">
@@ -30,56 +30,6 @@
                 <Setter Property="Margin" Value="0,14,0,6" />
             </Style>
 
-            <!-- ComboBox: a field like the buttons, and a popup that closes on the next click outside it -->
-            <Style TargetType="ComboBox">
-                <Setter Property="Height" Value="{StaticResource ControlHeight}" />
-                <Setter Property="FontSize" Value="13" />
-                <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="ComboBox">
-                            <Grid>
-                                <ToggleButton x:Name="ToggleButton" Focusable="False" ClickMode="Press"
-                                              IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
-                                    <ToggleButton.Template>
-                                        <ControlTemplate TargetType="ToggleButton">
-                                            <Border x:Name="Bd" Background="{DynamicResource BrushControl}" BorderBrush="{DynamicResource BrushEdge}"
-                                                    BorderThickness="1" CornerRadius="{StaticResource RadiusControl}" />
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushControlHover}" />
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </ToggleButton.Template>
-                                </ToggleButton>
-                                <ContentPresenter Margin="12,0,30,0" VerticalAlignment="Center" IsHitTestVisible="False"
-                                                  Content="{TemplateBinding SelectionBoxItem}"
-                                                  ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
-                                                  TextElement.Foreground="{DynamicResource BrushText}" />
-                                <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" IsHitTestVisible="False"
-                                      Data="M0,0 L4,4 L8,0" Stroke="{DynamicResource BrushMuted}" StrokeThickness="1.5" />
-                                <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" StaysOpen="False"
-                                       Placement="Bottom" AllowsTransparency="True" PopupAnimation="Fade"
-                                       MinWidth="{TemplateBinding ActualWidth}" Focusable="False">
-                                    <Border Background="{DynamicResource BrushRaised}" CornerRadius="{StaticResource RadiusPopup}" Padding="4"
-                                            BorderThickness="1" BorderBrush="{DynamicResource BrushLine}" Margin="0,4,0,0">
-                                        <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto">
-                                            <ItemsPresenter />
-                                        </ScrollViewer>
-                                    </Border>
-                                </Popup>
-                            </Grid>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-
-            <Style TargetType="ComboBoxItem">
-                <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
-                <Setter Property="Background" Value="Transparent" />
-            </Style>
-
             <!-- Navigation: ONE component for every side menu (settings sections and presets). A plain list: only the item
                  being shown has a fill (house style: the lighter grey, never the accent); nothing changes size. -->
             <Style x:Key="NavButton" TargetType="Button" BasedOn="{StaticResource RowButton}">
@@ -92,7 +42,7 @@
                     </Trigger>
                     <Trigger Property="local:NavState.IsSelected" Value="True">
                         <Setter Property="Background" Value="{DynamicResource BrushActive}" />
-                        <Setter Property="BorderBrush" Value="{DynamicResource BrushEdge}" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource BrushButtonEdge}" />
                         <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
                     </Trigger>
                 </Style.Triggers>

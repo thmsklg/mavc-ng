@@ -70,10 +70,12 @@ public sealed class Dialog : Window
         content.Children.Add(row);
 
         // Shadow on a shape of its own behind the card: a DropShadowEffect on the card would turn its text into a bitmap.
-        var shadow = new Border { CornerRadius = new CornerRadius(10), Effect = new DropShadowEffect { BlurRadius = 32, ShadowDepth = 12, Direction = 270, Opacity = 0.25, Color = Colors.Black } };
+        var shadow = new Border { Effect = new DropShadowEffect { BlurRadius = 32, ShadowDepth = 12, Direction = 270, Opacity = 0.25, Color = Colors.Black } };
         shadow.SetResourceReference(Border.BackgroundProperty, "BrushRaised");
-        var card = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Child = content };
+        shadow.SetResourceReference(Border.CornerRadiusProperty, "RadiusPopup");
+        var card = new Border { BorderThickness = new Thickness(1), Child = content };
         card.SetResourceReference(Border.BackgroundProperty, "BrushRaised");
+        card.SetResourceReference(Border.CornerRadiusProperty, "RadiusPopup");
         card.SetResourceReference(Border.BorderBrushProperty, "BrushLine");
         var box = new Grid { MinWidth = 340, MaxWidth = 440, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         box.Children.Add(shadow);
@@ -173,7 +175,8 @@ public sealed class Dialog : Window
     {
         var text = new TextBlock { Text = key, FontSize = 11, FontWeight = FontWeights.SemiBold, LineHeight = 16, LineStackingStrategy = LineStackingStrategy.BlockLineHeight };
         text.SetResourceReference(TextBlock.ForegroundProperty, "BrushMuted");
-        var chip = new Border { Child = text, Padding = new Thickness(5, 0, 5, 0), Margin = new Thickness(8, 0, 0, 0), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Center };
+        var chip = new Border { Child = text, Padding = new Thickness(5, 0, 5, 0), Margin = new Thickness(8, 0, 0, 0), BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center };
+        chip.SetResourceReference(Border.CornerRadiusProperty, "RadiusChip");
         chip.SetResourceReference(Border.BackgroundProperty, "BrushBackground");
         chip.SetResourceReference(Border.BorderBrushProperty, "BrushLine");
         return chip;

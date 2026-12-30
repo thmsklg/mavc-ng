@@ -91,10 +91,13 @@ public sealed class KnobSettings
     /// <summary>The knob's range was measured with a sweep.</summary>
     public bool CalibrationMeasured { get; set; }
 
+    /// <summary>The reading at the position that looks like the middle on the box; it gives 50%. Missing means not set.</summary>
+    public int? CalibrationMid { get; set; }
+
     [JsonIgnore]
     public Knobs.Calibration Calibration
     {
-        get => new(CalibrationMin, CalibrationMax, CalibrationDeadZone, CalibrationCurve, CalibrationDeadZoneEnd, CalibrationOff, CalibrationMeasured);
+        get => new(CalibrationMin, CalibrationMax, CalibrationDeadZone, CalibrationCurve, CalibrationDeadZoneEnd, CalibrationOff, CalibrationMeasured, CalibrationMid);
         set
         {
             var c = value.Clamped();
@@ -105,6 +108,7 @@ public sealed class KnobSettings
             CalibrationCurve = c.Curve;
             CalibrationOff = c.Off;
             CalibrationMeasured = c.Measured;
+            CalibrationMid = c.Mid;
         }
     }
 
@@ -230,6 +234,9 @@ public sealed class AppConfig
     /// <summary>The size of the whole window's contents, in percent (75..150). 100 is the normal size.</summary>
     public int UiScale { get; set; } = 100;
 
+    /// <summary>The logo of the window, the taskbar and the tray: "knob" or "legacy" (the MAVC letters on the enclosure).</summary>
+    public string Logo { get; set; } = "knob";
+
     /// <summary>How the connection is shown in the sidebar: "plug" (animated when it changes) or "dot".</summary>
     public string ConnectionIndicator { get; set; } = "dot";
 
@@ -272,6 +279,12 @@ public sealed class AppConfig
     /// <summary>The colour (#RRGGBB) used when the accent is "custom". Older files do not have it.</summary>
     public string AccentCustom { get; set; } = "#E8590C";
 
+    /// <summary>Name of the style: how the parts look, apart from the colours. Empty: the default. Older files do not have it.</summary>
+    public string Style { get; set; } = "";
+
+    /// <summary>The parts of the style the user changed, such as "corners": "round". Empty: the style as it is.</summary>
+    public Dictionary<string, string> StyleParts { get; set; } = new();
+
     /// <summary>The font of all text. Empty means the default, Segoe UI Variable. Older files do not have it.</summary>
     public string FontFamily { get; set; } = "";
 
@@ -290,6 +303,7 @@ public sealed class AppConfig
     {
         var config = JsonSerializer.Deserialize<AppConfig>(json, Options) ?? new AppConfig();
         config.Knobs ??= new List<KnobSettings>();
+        config.StyleParts ??= new Dictionary<string, string>();
         config.KnobCount = Math.Clamp(config.KnobCount, 1, MaxKnobCount);
         while (config.Knobs.Count < config.KnobCount)
             config.Knobs.Add(new KnobSettings());

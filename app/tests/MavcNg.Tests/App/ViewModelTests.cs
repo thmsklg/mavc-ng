@@ -104,20 +104,6 @@ public class ViewModelTests
     }
 
     [Fact]
-    public void SweepFinishesAfterBothEnds()
-    {
-        var knob = Knob(0);
-        knob.StartCalibration();
-        foreach (int v in new[] { 50, 20, 3, 40, 80, 97 }) knob.SetPhysical(v);
-        Assert.False(knob.SweepIsDone(resting: false));
-        Assert.True(knob.SweepIsDone(resting: true));
-        Assert.True(knob.StopCalibration());
-        Assert.True(knob.IsCalibrated);
-        Assert.Equal(3, knob.Calibration.Min);
-        Assert.Equal(97, knob.Calibration.Max);
-    }
-
-    [Fact]
     public void PresetListsItsKnobsAndTargets()
     {
         var knobs = new[] { Knob(0), Knob(1) };
@@ -193,22 +179,30 @@ public class ViewModelTests
         Assert.Equal((5, "39"), chosen);
     }
 
-    // Every theme and accent needs an icon file; a missing one would stop the app when that theme is picked.
+    // Every logo needs an icon file for every theme and accent; a missing one would stop the app when that theme is picked.
     [Fact]
-    public void EveryThemeAndAccentHasAnIcon()
+    public void EveryLogoHasAnIconForEveryThemeAndAccent()
     {
         _ = System.IO.Packaging.PackUriHelper.UriSchemePack;   // makes "pack:" addresses known, as a running app does
         string dir = AppContext.BaseDirectory;
         while (!System.IO.Directory.Exists(System.IO.Path.Combine(dir, "src", "MavcNg.App", "Resources")))
             dir = System.IO.Path.GetDirectoryName(dir.TrimEnd('\\', '/'))!;
-        foreach (var mode in MavcNg.App.Themes.ThemePalettes.Modes)
-            foreach (var accent in MavcNg.App.Themes.ThemePalettes.Accents)
-            {
-                var uri = MavcNg.App.Themes.ThemePalettes.IconUri(MavcNg.App.Themes.ThemePalettes.Resolve(mode), accent);
-                string file = System.IO.Path.Combine(dir, "src", "MavcNg.App", "Resources", System.IO.Path.GetFileName(uri.LocalPath));
-                Assert.True(System.IO.File.Exists(file), $"{mode.Name}/{accent.Name}: {file}");
-            }
+        foreach (var logo in MavcNg.App.Themes.Logo.All)
+            foreach (var mode in HouseStyle.Themes.ThemePalettes.Modes)
+                foreach (var accent in HouseStyle.Themes.ThemePalettes.Accents)
+                {
+                    var uri = HouseStyle.Themes.ThemePalettes.IconUri(logo, HouseStyle.Themes.ThemePalettes.Resolve(mode), accent);
+                    string file = System.IO.Path.Combine(dir, "src", "MavcNg.App", "Resources", System.IO.Path.GetFileName(uri.LocalPath));
+                    Assert.True(System.IO.File.Exists(file), $"{logo.Name}/{mode.Name}/{accent.Name}: {file}");
+                }
     }
+
+    [Theory]
+    [InlineData("{}", "knob")]
+    [InlineData("{ \"logo\": \"legacy\" }", "legacy")]
+    [InlineData("{ \"logo\": \"no such logo\" }", "knob")]
+    public void TheLogoComesFromTheSettings(string json, string expected) =>
+        Assert.Equal(expected, MavcNg.App.Themes.Logo.ByName(MavcNg.Core.Config.AppConfig.FromJson(json).Logo).Name);
 
     [Fact]
     public void ABusyPortIsExplainedInPlainWords() =>
@@ -236,11 +230,19 @@ public class ViewModelTests
     }
 
     [Theory]
+    [InlineData("Settings", "Ctrl+.", false, "Settings (Ctrl+.)")]
+    [InlineData("Settings", "Ctrl+.", true, "Ctrl+.")]
+    [InlineData("Home", null, false, "Home")]
+    [InlineData("Home", null, true, null)]
+    public void ASidebarTooltipSaysOnlyWhatCannotBeReadAlready(string name, string? shortcut, bool expanded, string? expected) =>
+        Assert.Equal(expected, SideTip.Instance.Convert(new object[] { name, shortcut!, expanded }, typeof(object), null!, CultureInfo.InvariantCulture));
+
+    [Theory]
     [InlineData(1000, 3, 1000 - 48)]                     // fits: fill the visible width, minus room for the "+"
     [InlineData(500, 7, 7 * 160)]                        // does not fit: 160 px per card, the row scrolls
     public void ColumnsFillOrKeepTheirMinimum(double visible, int cards, double expected)
     {
-        object width = new FillOrMinimumWidth().Convert(new object[] { visible, cards }, typeof(double), "160,48", CultureInfo.InvariantCulture);
+        object width = new FillOrMinimumWidth().Convert(new object[] { visible, cards, 32.0 }, typeof(double), "160,16", CultureInfo.InvariantCulture);
         Assert.Equal(expected, (double)width);
     }
 
@@ -289,7 +291,7 @@ public class ViewModelTests
     [InlineData("", null)]
     public void CustomColoursAreReadFromHexText(string text, string? expected)
     {
-        Assert.Equal(expected, MavcNg.App.Themes.ThemePalettes.NormalHex(text));
+        Assert.Equal(expected, HouseStyle.Themes.ThemePalettes.NormalHex(text));
     }
 
     [Fact]
@@ -298,7 +300,7 @@ public class ViewModelTests
         AppConfig config = AppConfig.FromJson("""{ "accent": "violet" }""");
         Assert.Equal("violet", config.Accent);
         Assert.Equal("", config.FontFamily);
-        Assert.NotNull(MavcNg.App.Themes.ThemePalettes.NormalHex(config.AccentCustom));
+        Assert.NotNull(HouseStyle.Themes.ThemePalettes.NormalHex(config.AccentCustom));
     }
 
     [Fact]

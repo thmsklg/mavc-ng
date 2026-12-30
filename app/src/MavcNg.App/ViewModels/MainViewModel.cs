@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using MavcNg.App.Helpers;
 using MavcNg.App.Services;
+using HouseStyle.Themes;
 using MavcNg.App.Themes;
 using MavcNg.Audio;
 using MavcNg.Core.Config;
@@ -59,6 +60,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 {
     private readonly Dispatcher _dispatcher;
     private readonly string _configPath;
+
+    /// <summary>The settings file this run reads and writes.</summary>
+    public string ConfigPath => _configPath;
     private readonly AudioMixer _mixer = new();
     private readonly MicMonitor _monitor = new();
     private SerialService _serial = null!;
@@ -571,6 +575,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private string _settingsPage = "main";
     private ThemePalettes.Mode _mode = ThemePalettes.FollowSystem;
     private ThemePalettes.Accent _accent = ThemePalettes.Green;
+    private StyleChoice _style = StyleChoice.Read(null, null);
 
     public MainViewModel(Dispatcher dispatcher, string? configPath = null)
     {
@@ -620,12 +625,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
         foreach (string known in _config.KnownApps) _known.Add(known);
 
-        _mode = ThemePalettes.ModeByName(_config.Theme);
-        _customHex = ThemePalettes.NormalHex(_config.AccentCustom) ?? "#E8590C";
-        _font = _config.FontFamily ?? "";
-        ThemePalettes.ApplyFont(_font);
-        _accent = ResolveAccent(_config.Accent);
-        App.SetTheme(_mode, _accent);
+        ReadTheme();
         _reverseKnobOrder = _config.ReverseKnobOrder;
         ReverseKnobOrderRuntime = _reverseKnobOrder;
         _showOverlay = _config.ShowOverlay;
@@ -661,6 +661,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         Dirty = false;
         _savedJson = StateJson();
         _lastState = _savedJson;
+        OpenSettingsCommand = new RelayCommand(() => SettingsOpen = true);
+        ToggleSidebarCommand = new RelayCommand(() => SidebarExpanded = !SidebarExpanded);
         UndoCommand = new RelayCommand(Undo, () => _undo.Count > 0);
         RedoCommand = new RelayCommand(Redo, () => _redo.Count > 0);
         UnhideAppCommand = new RelayCommand<string>(UnhideApp);
@@ -679,8 +681,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>Raised on the UI thread with the knob index and its level, for the on-screen overlay.</summary>
     public event EventHandler<(int Knob, int Level)>? LevelShown;
 
-    /// <summary>Raised when a knob's calibrate button is pressed. The window opens the calibration tool.</summary>
-    public event EventHandler<KnobViewModel>? CalibrationRequested;
+    /// <summary>Asks the window to open the calibration page.</summary>
+    public event EventHandler? CalibrationRequested;
 
     public ObservableCollection<KnobViewModel> Knobs { get; } = new();
 
@@ -700,6 +702,21 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private ThemePalettes.Accent ResolveAccent(string? name) =>
         string.Equals(name, ThemePalettes.CustomName, StringComparison.OrdinalIgnoreCase) ? ThemePalettes.Custom(_customHex) : ThemePalettes.AccentByName(name);
+
+    /// <summary>Takes the theme, accent, font and style from the config and shows them.</summary>
+    private void ReadTheme()
+    {
+        _mode = ThemePalettes.ModeByName(_config.Theme);
+        _customHex = ThemePalettes.NormalHex(_config.AccentCustom) ?? "#E8590C";
+        _font = _config.FontFamily ?? "";
+        ThemePalettes.ApplyFont(_font);
+        _accent = ResolveAccent(_config.Accent);
+        _style = StyleChoice.Read(_config.Style, _config.StyleParts);
+        _logo = Themes.Logo.ByName(_config.Logo);
+        App.SetStyle(_style);
+        App.SetTheme(_mode, _accent);
+        App.SetLogo(_logo);
+    }
 
     /// <summary>True while the accent is the custom colour, which is when its colour box is shown.</summary>
     public bool IsCustomAccent => _accent.Name == ThemePalettes.CustomName;
@@ -756,6 +773,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public ICommand RevertCommand { get; }
 
     public ICommand UndoCommand { get; }
+
+    /// <summary>Opens the sidebar to show the names, or closes it to icons only.</summary>
+    public ICommand ToggleSidebarCommand { get; }
+
+    public ICommand OpenSettingsCommand { get; }
 
     public ICommand RedoCommand { get; }
 
@@ -1033,6 +1055,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void RefreshMicListening() => MicListening = _monitor.AnyListening;
 
+    /// <summary>The logo of the window, the taskbar and the tray. Applied straight away.</summary>
+    public Themes.Logo SelectedLogo { get => _logo; set { if (value is null || value == _logo) return; _logo = value; App.SetLogo(value); Changed(nameof(SelectedLogo)); MarkDirty(); } }
+    private Themes.Logo _logo = Themes.Logo.Knob;
+
+    public IReadOnlyList<Themes.Logo> LogoOptions => Themes.Logo.All;
+
     public string ConnectionIndicator { get => _connIndicator; set { if (value == _connIndicator) return; _connIndicator = value; Changed(nameof(ConnectionIndicator)); MarkDirty(); } }
 
     /// <summary>The size of the window's contents in percent; 100 is normal.</summary>
@@ -1074,10 +1102,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         SelectedAppEntry = AppEntries.FirstOrDefault(a => string.Equals(a.Name, n, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>Opens the calibration tool from the settings, on the first knob.</summary>
+    /// <summary>Opens the calibration page, for all knobs.</summary>
     public void OpenCalibration()
     {
-        if (Knobs.Count > 0) CalibrationRequested?.Invoke(this, Knobs[0]);
+        if (Knobs.Count > 0) CalibrationRequested?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>One row per app: the switch decides whether it appears in the target lists.</summary>
@@ -1148,6 +1176,40 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             Changed(nameof(IsCustomAccent));
             MarkDirty();
         }
+    }
+
+    /// <summary>The ready-made styles to choose from.</summary>
+    public IReadOnlyList<ThemeStyles.Style> StyleOptions => ThemeStyles.Styles;
+
+    /// <summary>How the parts look, apart from the colours. Choosing another style drops the parts changed in this one.</summary>
+    public ThemeStyles.Style SelectedStyle
+    {
+        get => _style.Style;
+        set
+        {
+            if (value is null || value == _style.Style) return;
+            ChangeStyle(StyleChoice.Read(value.Name, null));
+        }
+    }
+
+    /// <summary>Every part of the style with its options, to change one at a time.</summary>
+    public IReadOnlyList<StylePartViewModel> StyleParts => _styleParts ??= ThemeStyles.Parts
+        .Select(p => new StylePartViewModel(p, () => _style.OptionOf(p.Name), option => ChangeStyle(_style.With(p.Name, option)))).ToList();
+    private IReadOnlyList<StylePartViewModel>? _styleParts;
+
+    private void ChangeStyle(StyleChoice choice)
+    {
+        _style = choice;
+        App.SetStyle(_style);
+        StyleShown();
+        MarkDirty();
+    }
+
+    /// <summary>Tells the settings and the window that the style changed.</summary>
+    private void StyleShown()
+    {
+        Changed(nameof(SelectedStyle));
+        foreach (StylePartViewModel part in StyleParts) part.Refresh();
     }
 
     /// <summary>
@@ -1226,7 +1288,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             };
             knob.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName == nameof(KnobViewModel.Reverse)) UseReadingAgain(knob.Index);
+                if (e.PropertyName is nameof(KnobViewModel.Reverse) or nameof(KnobViewModel.Calibration)) UseReadingAgain(knob.Index);
                 if (e.PropertyName == nameof(KnobViewModel.Name))
                     foreach (PresetViewModel p in Presets) p.RefreshTargetsText();
             };
@@ -1236,7 +1298,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>
-    /// Handles a knob's last reading once more, as if the knob box had just sent it: after a change such as Reverse the
+    /// Handles a knob's last reading once more, as if the knob box had just sent it: after a change of Reverse or the calibration the
     /// slider and the volume follow at once, not only when the knob is turned. Nothing happens before a first reading.
     /// </summary>
     private void UseReadingAgain(int index)
@@ -1943,6 +2005,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.OverlayScale = _ovScale;
         _config.UiScale = _uiScale;
         _config.ConnectionIndicator = _connIndicator;
+        _config.Logo = _logo.Name;
         _config.OverlayOpacity = _ovOpacity;
         _config.OverlayIndex = _ovIndex;
         _config.CheckForUpdates = _checkUpdates;
@@ -1956,6 +2019,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.Accent = _accent.Name;
         _config.AccentCustom = _customHex;
         _config.FontFamily = _font;
+        _config.Style = _style.SavedName;
+        _config.StyleParts = _style.Changes.ToDictionary();
         _config.Presets = Presets.Select(p => p.ToConfig()).ToList();
     }
 
@@ -1967,12 +2032,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         if (_config.SerialPort != portBefore) StartSerial();
         Changed(nameof(SerialPortChoice), nameof(PortText));
         _hidden = new HiddenApps(_config.HiddenApps);
-        _mode = ThemePalettes.ModeByName(_config.Theme);
-        _customHex = ThemePalettes.NormalHex(_config.AccentCustom) ?? "#E8590C";
-        _font = _config.FontFamily ?? "";
-        ThemePalettes.ApplyFont(_font);
-        _accent = ResolveAccent(_config.Accent);
-        App.SetTheme(_mode, _accent);
+        ReadTheme();
         _reverseKnobOrder = _config.ReverseKnobOrder;
         ReverseKnobOrderRuntime = _reverseKnobOrder;
         _showOverlay = _config.ShowOverlay;
@@ -1998,6 +2058,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _checkUpdates = _config.CheckForUpdates;
         Changed(nameof(CheckForUpdates), nameof(OverlayIndex), nameof(OverlayTextColor), nameof(OverlayBackgroundColor), nameof(OverlayBarColor), nameof(OverlayHalo), nameof(OverlayHaloOn), nameof(OverlayHaloSize), nameof(OverlayHaloColor));
         Changed(nameof(OverlayNeedle));
+        StyleShown();
         Changed(nameof(OverlayNumber), nameof(OverlayName), nameof(OverlayShowAll), nameof(RowsLayout), nameof(ColumnsLayout), nameof(SidebarExpanded));
         Changed(nameof(OverlayBackground));
         Changed(nameof(CustomAccentHex), nameof(IsCustomAccent), nameof(AccentOptions), nameof(FontName), nameof(FontLabel));

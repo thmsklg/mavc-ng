@@ -88,25 +88,32 @@ public class CalibrationTests
         }
     }
 
-    [Fact]
-    public void RecorderFindsExtremesOfASweep()
+    /// <summary>Plays one knob through the steps: at its middle, down, up.</summary>
+    private static (int Min, int Max, int Middle)? Measure(int middle, int[] down, int[] up)
     {
-        var r = new CalibrationRecorder();
-        Assert.False(r.HasSamples);
-        foreach (int v in new[] { 7, 40, 93, 61, 12 })
-            r.Add(v);
-        Assert.Equal(7, r.Min);
-        Assert.Equal(93, r.Max);
+        var r = new CalibrationRecorder(middle);
+        foreach (int raw in down) r.Add(raw);
+        r.MarkDown(down[^1]);
+        foreach (int raw in up) r.Add(raw);
+        return r.Finish(up[^1]);
     }
 
     [Fact]
-    public void RecorderClampsInputs()
+    public void MiddleDownAndUpGiveTheRange()
     {
-        var r = new CalibrationRecorder();
-        r.Add(-5);
-        r.Add(140);
-        Assert.Equal(0, r.Min);
-        Assert.Equal(100, r.Max);
+        Assert.Equal((3, 95, 47), Measure(47, new[] { 30, 3 }, new[] { 60, 95 }));
+        Assert.Equal((2, 97, 52), Measure(52, new[] { 80, 97 }, new[] { 40, 2 }));    // wired the other way round
+        Assert.Equal((0, 100, 50), Measure(50, new[] { -5 }, new[] { 140 }));
+    }
+
+    [Fact]
+    public void AKnobNotTurnedToBothSidesIsNotMeasured()
+    {
+        Assert.Null(Measure(50, new[] { 50 }, new[] { 100 }));          // never down
+        Assert.Null(Measure(50, new[] { 0 }, new[] { 0 }));             // never up
+        Assert.Null(Measure(50, new[] { 0, 100 }, new[] { 100 }));      // up already when it should be down
+        Assert.Null(Measure(100, new[] { 0 }, new[] { 100 }));          // the middle was an end
+        Assert.Null(new CalibrationRecorder(50).Finish(100));           // no "down" at all
     }
 
     [Fact]
@@ -138,33 +145,6 @@ public class CalibrationTests
         Assert.True(new Calibration(0, 100, DeadZonePercent: 1).IsCustomized);
         Assert.True(new Calibration(0, 100, Curve: 1.5).IsCustomized);
         Assert.True(new Calibration(0, 100, DeadZoneEndPercent: 3).IsCustomized);
-    }
-
-    [Fact]
-    public void SweepIsDoneOnlyAfterBothEndsAndResting()
-    {
-        var r = new CalibrationRecorder();
-        foreach (int v in new[] { 50, 40, 20, 5, 3 }) r.Add(v);
-        Assert.False(r.ReachedBothEnds);              // only the bottom so far
-        foreach (int v in new[] { 30, 60, 90, 97 }) r.Add(v);
-        Assert.True(r.ReachedBothEnds);
-        Assert.True(r.IsAtAnEnd(97));
-        Assert.True(r.IsAtAnEnd(4));
-        Assert.False(r.IsAtAnEnd(50));                // still turning in the middle
-    }
-
-    [Fact]
-    public void SweepFinishesWhenTurnedBackOrResting()
-    {
-        var r = new CalibrationRecorder();
-        foreach (int v in new[] { 50, 20, 2, 40, 80, 98 }) r.Add(v);
-        Assert.False(r.IsDone(97, resting: false));   // still at the top, still moving
-        Assert.True(r.IsDone(97, resting: true));     // stopped at the top
-        Assert.True(r.IsDone(55, resting: false));    // turned back to the middle
-
-        var half = new CalibrationRecorder();
-        foreach (int v in new[] { 50, 20, 2, 40, 60 }) half.Add(v);
-        Assert.False(half.IsDone(50, resting: true)); // the top was never reached
     }
 
     [Fact]
@@ -206,5 +186,54 @@ public class CalibrationTests
         Assert.Equal(6, loaded.Knobs[2].Calibration.EndDeadZone);
         Assert.False(loaded.Knobs[2].Calibration.DeadZonesLinked);
         Assert.True(loaded.Knobs[3].Calibration.DeadZonesLinked);
+    }
+
+    [Theory]
+    [InlineData(0, 100, 41, 0)]
+    [InlineData(4, 96, 58, 0)]
+    [InlineData(4, 96, 45, 5)]
+    public void TheMiddleGivesFiftyAndTheEndsStay(int min, int max, int mid, int deadZone)
+    {
+        var c = new Calibration(min, max, DeadZonePercent: deadZone, Mid: mid);
+        Assert.Equal(0, c.Apply(min));
+        Assert.Equal(50, c.Apply(mid));
+        Assert.Equal(100, c.Apply(max));
+        int last = -1;
+        for (int raw = 0; raw <= 100; raw++)
+        {
+            int v = c.Apply(raw);
+            Assert.True(v >= last, $"raw {raw} gave {v}, below {last}");
+            last = v;
+        }
+    }
+
+    [Fact]
+    public void AMiddleAtAnEndIsNotUsed()
+    {
+        var c = new Calibration(0, 100, Mid: 3);
+        Assert.False(c.HasMiddle);
+        Assert.Equal(60, c.Apply(60));
+        Assert.Null(c.Clamped().Mid);
+        Assert.False(c.IsCustomized);
+    }
+
+    [Fact]
+    public void AMiddleWorksWithTheLargestDeadZone()
+    {
+        int edge = Calibration.MidMarginPercent;
+        var c = new Calibration(0, 100, DeadZonePercent: Calibration.MaxDeadZonePercent, Mid: edge);
+        Assert.True(c.HasMiddle);
+        Assert.Equal(50, c.Apply(edge));
+        Assert.Equal(0, c.Apply(Calibration.MaxDeadZonePercent));
+    }
+
+    [Fact]
+    public void TheMiddleIsSaved()
+    {
+        var source = new MavcNg.Core.Config.AppConfig();
+        source.Knobs[0].Calibration = new Calibration(2, 97, Measured: true, Mid: 46);
+        var loaded = MavcNg.Core.Config.AppConfig.FromJson(source.ToJson());
+        Assert.Equal(46, loaded.Knobs[0].Calibration.Mid);
+        Assert.Null(loaded.Knobs[1].Calibration.Mid);
     }
 }

@@ -19,6 +19,9 @@ public static class UpdateInstaller
     /// <summary>The folder the running program lives in. It must be writable to install an update there.</summary>
     public static string InstallFolder => AppContext.BaseDirectory.TrimEnd('\\', '/');
 
+    /// <summary>The program file that is running.</summary>
+    public static string AppFile => Environment.ProcessPath ?? Path.Combine(InstallFolder, "MavcNg.exe");
+
     /// <summary>
     /// Whether the running copy can update itself: it must sit in a folder the user may write to, and not be a build
     /// folder of the project.
@@ -127,7 +130,7 @@ public static class UpdateInstaller
         string log = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MAVC-NG", "update.log");
         Directory.CreateDirectory(Path.GetDirectoryName(log)!);
 
-        string exe = Environment.ProcessPath ?? Path.Combine(InstallFolder, "MavcNg.exe");
+        string exe = AppFile;
         var start = new ProcessStartInfo("powershell.exe")
         {
             UseShellExecute = false,

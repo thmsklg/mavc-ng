@@ -12,6 +12,7 @@
   <ItemGroup>
     <Resource Include="Resources\logo.png" />
     <Resource Include="Resources\app-*.ico" />
+    <Resource Include="Resources\legacy-*.ico" />
   </ItemGroup>
 
   <ItemGroup>

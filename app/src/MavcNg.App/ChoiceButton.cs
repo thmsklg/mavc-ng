@@ -48,7 +48,7 @@ public sealed class ChoiceButton : Button
     public ChoiceButton()
     {
         HorizontalContentAlignment = System.Windows.HorizontalAlignment.Left;
-        Padding = new Thickness(12, 0, 12, 0);   // the shared button is 32 px tall: vertical padding would clip the text
+        Padding = new Thickness(12, 0, 12, 0);   // the shared button has a fixed height: vertical padding would clip the text
         Content = BuildContent();
         Click += (_, _) => { if (!Dropdown.ConsumeClosingPress()) ShowMenu(); };
     }

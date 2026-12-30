@@ -15,12 +15,13 @@ public partial class MainWindow : Window
     public MainWindow(string? configPath = null)
     {
         InitializeComponent();
+        SetResourceReference(IconSizeProperty, "ControlHeight");
         _viewModel = new MainViewModel(Dispatcher, configPath);
         if (App.IsDev) Title = "MAVC-NG (dev)";
         DataContext = _viewModel;
         _calibration = new CalibrationView(_viewModel);
         CalibrationPage.Children.Add(_calibration);
-        _viewModel.CalibrationRequested += (_, knob) => OpenCalibration(knob);
+        _viewModel.CalibrationRequested += (_, _) => OpenCalibration();
         _viewModel.AppsRefreshed += (_, _) => Dropdown.Rebuild();
 
         _overlay = new OverlayWindow();
@@ -140,14 +141,14 @@ public partial class MainWindow : Window
         }
         else
         {
-            cardsWidth = 12 + knobs * 160 + 48;
+            cardsWidth = 12 + knobs * 160 + 16 + IconSize;
         }
 
         // The height they need at that width, and the sidebar's own height.
         CardsView.Measure(new System.Windows.Size(cardsWidth, double.PositiveInfinity));
         Sidebar.Measure(new System.Windows.Size(SidebarColumn.ActualWidth, double.PositiveInfinity));
-        double height = Math.Max(CardsView.DesiredSize.Height, Sidebar.DesiredSize.Height + 12);
-        double width = SidebarColumn.ActualWidth + cardsWidth;
+        double height = Math.Max(CardsView.DesiredSize.Height + MainArea.Margin.Top + MainArea.Margin.Bottom, Sidebar.DesiredSize.Height + 12);
+        double width = SidebarColumn.ActualWidth + ContentGap + cardsWidth;
 
         var area = CurrentWorkArea();
         SizeToContent = SizeToContent.Manual;
@@ -267,12 +268,21 @@ public partial class MainWindow : Window
         _fittedSize = new System.Windows.Size(Width, Height);
     }
 
-    private void Sidebar_Click(object sender, RoutedEventArgs e) => _viewModel.SidebarExpanded = !_viewModel.SidebarExpanded;
+    public static readonly DependencyProperty IconSizeProperty =
+        DependencyProperty.Register(nameof(IconSize), typeof(double), typeof(MainWindow), new PropertyMetadata(0.0));
 
-    /// <summary>Icons only (42 px), or icons with their names.</summary>
+    /// <summary>The side of a square icon button. It follows the style, like the height of every control.</summary>
+    public double IconSize => (double)GetValue(IconSizeProperty);
+
+    /// <summary>What the window needs across besides the sidebar's and the cards' own widths: the gaps some styles leave round the areas.</summary>
+    private double ContentGap => MainArea.Margin.Left + MainArea.Margin.Right;
+
+    /// <summary>Icons only (an icon and 5 px on each side), or icons with their names.</summary>
+    private double SidebarWidth => IconSize + 10 + (_viewModel.SidebarExpanded ? 108 : 0) + Sidebar.Margin.Left + Sidebar.Margin.Right;
+
     private void ApplySidebar()
     {
-        SidebarColumn.Width = new GridLength(_viewModel.SidebarExpanded ? 150 : 42);
+        SidebarColumn.Width = new GridLength(SidebarWidth);
         ApplyMinWidth();
         ApplyMinHeight();
     }
@@ -308,7 +318,7 @@ public partial class MainWindow : Window
     private void PageHardware_SizeChanged(object sender, SizeChangedEventArgs e) => KnobTableNarrow = PageHardware.ActualWidth < 440;
 
     public static readonly DependencyProperty TargetsRoomProperty =
-        DependencyProperty.Register(nameof(TargetsRoom), typeof(double), typeof(MainWindow), new PropertyMetadata(MinTargetsRoom));
+        DependencyProperty.Register(nameof(TargetsRoom), typeof(double), typeof(MainWindow), new PropertyMetadata(0.0));
 
     /// <summary>
     /// How wide a knob's targets and their "+" may get in its row at this window width. They take only what they need
@@ -320,11 +330,11 @@ public partial class MainWindow : Window
         private set => SetValue(TargetsRoomProperty, value);
     }
 
-    /// <summary>One target of the largest size (170 and its gap 6) and the "+" (32).</summary>
-    private const double MinTargetsRoom = 176 + 32;
+    /// <summary>One target of the largest size (170 and its gap 6) and the "+".</summary>
+    private double MinTargetsRoom => 176 + IconSize;
 
     /// <summary>Wide enough for a handful of targets; more than that wraps even in a very wide window.</summary>
-    private const double MaxTargetsRoom = 3 * 176 + 32;
+    private double MaxTargetsRoom => 3 * 176 + IconSize;
 
     /// <summary>What the knob with the most targets needs to show them all on one line, with their "+".</summary>
     private double NeededTargetsRoom()
@@ -336,7 +346,7 @@ public partial class MainWindow : Window
             return Math.Min(170, Math.Ceiling(text.DesiredSize.Width) + 14 + 26 + 2) + 6;   // the bubble's margins, its border and the gap
         }
         double widest = _viewModel.Knobs.Select(k => k.Chosen.Sum(Width)).DefaultIfEmpty(0).Max();
-        return Math.Clamp(widest + 32, MinTargetsRoom, MaxTargetsRoom);
+        return Math.Clamp(widest + IconSize, MinTargetsRoom, MaxTargetsRoom);
     }
 
     public static readonly DependencyProperty CompactProperty =
@@ -365,23 +375,22 @@ public partial class MainWindow : Window
         private set => SetValue(StackedProperty, value);
     }
 
-    /// <summary>What a compact row needs: card margin, edge and padding 42, name 68, slider 80, three-dot button 44.</summary>
-    private const double CompactCardWidth = 242;
+    /// <summary>What a compact row needs: card margin, edge and padding 42, name 68, slider 80, and the three-dot button with its gap 12.</summary>
+    private double CompactCardWidth => 42 + 68 + 80 + 20 + IconSize;
 
     /// <summary>
     /// What a stacked row needs at the very least: card margin, edge and padding 50, name 84 and its gap 12, a slider at its
-    /// 60 px minimum with its gap 12, the percentage 48 and the gear 38. With more room the slider grows.
+    /// 60 px minimum with its gap 12, the percentage 48 and the gear with its gap 6. With more room the slider grows.
     /// </summary>
-    private const double StackedCardWidth = 50 + 96 + 72 + 48 + 38;
+    private double StackedCardWidth => 50 + 96 + 72 + 48 + 6 + IconSize;
 
     private void UpdateTargetsWidth()
     {
         double scale = _viewModel.UiScale / 100.0;
-        double sidebar = _viewModel.SidebarExpanded ? 150 : 42;
         // The width of the content itself, without the window frame, in the content's own units. The frame is not a fixed
         // size, and a guess that is a few pixels off puts a freshly fitted window into the next narrower state.
         double content = Content is FrameworkElement { ActualWidth: > 0 } root ? root.ActualWidth : (ActualWidth - WindowFrame) / scale;
-        double inner = content - sidebar;
+        double inner = content - SidebarWidth - ContentGap;
         // Three steps as the window narrows: one line, then the targets on a second line, then only number, slider and menu.
         bool rows = _viewModel.RowsLayout && inner > 0;
         Compact = rows && inner < StackedCardWidth;
@@ -395,19 +404,19 @@ public partial class MainWindow : Window
     /// </summary>
     private void ApplyMinWidth()
     {
-        double sidebar = _viewModel.SidebarExpanded ? 150 : 42;
         double scale = _viewModel.UiScale / 100.0;
+        double inset = Content is FrameworkElement root ? root.Margin.Left + root.Margin.Right : 0;
         // The pages (presets, settings, calibration) fit themselves into whatever room there is (see ArrangePage),
         // so opening one never makes the window bigger.
-        MinWidth = _viewModel.RowsLayout ? (sidebar + CompactCardWidth) * scale + WindowFrame : 420;
+        MinWidth = _viewModel.RowsLayout ? (SidebarWidth + ContentGap + CompactCardWidth) * scale + WindowFrame + inset : 420;
         UpdateTargetsWidth();
     }
 
     /// <summary>
     /// The width one row card needs besides its targets: card margin, edge and padding 50, name 112, slider at least 140,
-    /// the percentage 48, the gap before the targets 20 and the gear 44.
+    /// the percentage 48, the gap before the targets 20 and the gear with its gap 12.
     /// </summary>
-    private const double RowsCardWidth = 50 + 112 + 140 + 48 + 20 + 44;
+    private double RowsCardWidth => 50 + 112 + 140 + 48 + 20 + 12 + IconSize;
 
     /// <summary>Shows the overlay for about a second after an overlay setting changes, so you can see the result.</summary>
     private void FlashOverlay()
@@ -470,7 +479,7 @@ public partial class MainWindow : Window
             PlayPlug(_viewModel.Connected);
             WatchConnection();
         }
-        if (e.PropertyName == nameof(MainViewModel.SidebarExpanded))
+        if (e.PropertyName is nameof(MainViewModel.SidebarExpanded) or nameof(MainViewModel.SelectedStyle))
             ApplySidebar();
         if (e.PropertyName == nameof(MainViewModel.UiScale))
             ApplyScale();
@@ -480,7 +489,7 @@ public partial class MainWindow : Window
             ApplyMinHeight();
         }
         // Save and Discard appear and disappear in the sidebar.
-        if (e.PropertyName is nameof(MainViewModel.Dirty) or nameof(MainViewModel.UiScale))
+        if (e.PropertyName is nameof(MainViewModel.Dirty) or nameof(MainViewModel.UiScale) or nameof(MainViewModel.SelectedStyle))
             Dispatcher.BeginInvoke(ApplyMinHeight, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
@@ -530,15 +539,15 @@ public partial class MainWindow : Window
     /// </summary>
     private void PlayPlug(bool connected)
     {
-        const double Out = -18;   // the plug's place above the socket, outside the clipped icon
+        const double Out = -22;   // the plug's place above the socket, outside the clipped icon
         if (DateTime.UtcNow - _startedAt < TimeSpan.FromSeconds(3))
         {
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, null);
-            PlugSeam.BeginAnimation(UIElement.OpacityProperty, null);
+            PlugLight.BeginAnimation(UIElement.OpacityProperty, null);
             PlugMove.Y = connected ? 0 : Out;
             PlugGroup.Opacity = connected ? 1 : 0;
-            PlugSeam.Opacity = connected ? 1 : 0;
+            PlugLight.Opacity = connected ? 1 : 0;
             return;
         }
 
@@ -552,15 +561,15 @@ public partial class MainWindow : Window
 
         if (connected)
         {
-            // Plugging in: the plug appears at the top, speeds up into the socket, and stops flush. Then the seam lights.
+            // Plugging in: the plug appears at the top, speeds up into the socket, and stops flush. Then its light comes on.
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 120));
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(Out, 0, 420, 0, System.Windows.Media.Animation.EasingMode.EaseIn));
-            PlugSeam.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 200, 420));
+            PlugLight.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 200, 420));
         }
         else
         {
-            // Unplugging: the seam goes dark, then the plug pulls out upward and fades.
-            PlugSeam.BeginAnimation(UIElement.OpacityProperty, Anim(1, 0, 100));
+            // Unplugging: the light goes out, then the plug pulls out upward and fades.
+            PlugLight.BeginAnimation(UIElement.OpacityProperty, Anim(1, 0, 100));
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(0, Out, 380, 80, System.Windows.Media.Animation.EasingMode.EaseOut));
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, Anim(1, 0, 160, 300));
         }
@@ -786,8 +795,6 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Opens the settings. Pressing it again does nothing: Home, right above, is the way back.</summary>
-    private void Settings_Click(object sender, RoutedEventArgs e) => _viewModel.SettingsOpen = true;
-
     private void ConnectionFix_Click(object sender, RoutedEventArgs e)
     {
         _viewModel.SettingsOpen = true;
@@ -823,8 +830,7 @@ public partial class MainWindow : Window
         SettingsScroll.ScrollToTop();   // each section starts at its top
     }
 
-    /// <summary>The sidebar's Calibrate button: opens the calibration window from anywhere.</summary>
-    /// <summary>Opens the calibration. Pressing it while it is open does nothing (it would only jump back to knob 1).</summary>
+    /// <summary>The sidebar's Calibrate button. Pressing it while the page is open does nothing (it would break off a calibration).</summary>
     private void Calibrate_Click(object sender, RoutedEventArgs e)
     {
         if (CalibrationPage.Visibility != Visibility.Visible) _viewModel.OpenCalibration();
@@ -995,6 +1001,10 @@ public partial class MainWindow : Window
         timer.Start();
     }
 
+    private void ShowSettingsFile_Click(object sender, RoutedEventArgs e) => Services.FileExplorer.Show(_viewModel.ConfigPath);
+
+    private void ShowAppFolder_Click(object sender, RoutedEventArgs e) => Services.FileExplorer.Show(Services.UpdateInstaller.AppFile);
+
     private void Link_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
     {
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
@@ -1007,9 +1017,8 @@ public partial class MainWindow : Window
         NewAppBox.Clear();
     }
 
-    /// <summary>Opens the calibration tool for one knob, or brings it forward if it is already open.</summary>
-    /// <summary>Shows the calibration page for a knob. It replaces the knob cards, like presets and settings.</summary>
-    private void OpenCalibration(KnobViewModel knob)
+    /// <summary>Shows the calibration page, for one knob or for all. It replaces the knob cards, like presets and settings.</summary>
+    private void OpenCalibration(KnobViewModel? knob = null)
     {
         Dropdown.Close();
         _viewModel.SettingsOpen = false;
@@ -1017,7 +1026,8 @@ public partial class MainWindow : Window
         PresetsView.Visibility = Visibility.Collapsed;
         SettingsView.Visibility = Visibility.Collapsed;
         CalibrationPage.Visibility = Visibility.Visible;
-        _calibration.ShowFor(knob);
+        if (knob is null) _calibration.ShowAll();
+        else _calibration.ShowFor(knob);
         MarkView();
     }
 
@@ -1124,7 +1134,7 @@ public partial class MainWindow : Window
                 Background = (System.Windows.Media.Brush)FindResource("BrushSurface"),
                 BorderBrush = (System.Windows.Media.Brush)FindResource("BrushAccent"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(6),
+                CornerRadius = (CornerRadius)FindResource("RadiusControl"),
                 Padding = new Thickness(10, 6, 10, 6),
                 Child = new TextBlock { Text = string.Join(", ", picked.Select(t => t.ToString())) },
             },

@@ -6,7 +6,7 @@
          There is no Back button: the main sidebar (Home) leads back to the knobs. -->
     <!-- The 4 px margins leave room for the focus ring, which the scroll area would cut off -->
     <DockPanel>
-        <ContentControl DockPanel.Dock="Bottom" Content="{Binding Footer, ElementName=Root}" Margin="4,0" />
+        <ContentControl DockPanel.Dock="Bottom" Focusable="False" Content="{Binding Footer, ElementName=Root}" Margin="4,0" />
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <ItemsControl x:Name="Items" Margin="4" ItemsSource="{Binding ItemsSource, ElementName=Root}" ItemTemplate="{Binding ItemTemplate, ElementName=Root}" />
         </ScrollViewer>
