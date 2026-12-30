@@ -16,6 +16,9 @@ namespace MavcNg.App;
 /// <summary>One line of a dropdown. A row with no Pick is a separator line, or a group label when it has text.</summary>
 public sealed record DropdownRow(string Text, bool Checked, Brush? Swatch, Action? Pick, bool KeepOpen = false)
 {
+    /// <summary>A small picture before the text, such as a logo.</summary>
+    public System.Windows.Media.ImageSource? Picture { get; init; }
+
     /// <summary>Text at the right edge of the row that is read again on every <see cref="Dropdown.UpdateLive"/>, such as a live value.</summary>
     public Func<string>? Detail { get; init; }
 
@@ -206,12 +209,22 @@ public static class Dropdown
         return false;
     }
 
+    /// <summary>A small picture in front of a text, in a row and on the button that opens the list.</summary>
+    internal static System.Windows.Controls.Image PictureBox(System.Windows.Media.ImageSource? picture)
+    {
+        var image = new System.Windows.Controls.Image { Source = picture, Width = 24, Height = 24, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+        System.Windows.Media.RenderOptions.SetBitmapScalingMode(image, System.Windows.Media.BitmapScalingMode.HighQuality);
+        return image;
+    }
+
     private static Button Entry(DropdownRow row)
     {
         var line = new DockPanel();
         var tick = new TextBlock { Text = row.Checked ? "\u2713" : "", Width = 18, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(tick, Dock.Left);
         line.Children.Add(tick);
+        if (row.Picture is not null)
+            line.Children.Add(PictureBox(row.Picture));
         if (row.Swatch is not null)
         {
             var dot = new Ellipse { Width = 12, Height = 12, Margin = new Thickness(0, 0, 8, 0), Fill = row.Swatch, VerticalAlignment = VerticalAlignment.Center };
