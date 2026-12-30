@@ -2,6 +2,7 @@ using HouseStyle.Controls;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using MavcNg.App.Helpers;
 using MavcNg.App.ViewModels;
 using MavcNg.Core.Knobs;
 
@@ -36,8 +37,8 @@ public partial class MainWindow : Window
         _viewModel.PinReadingsChanged += Dropdown.UpdateLive;
         _viewModel.MicLevelsChanged += Dropdown.UpdateLive;
         WrapSwitchLabels(SettingsView);
-        PresetsGrid.SizeChanged += (_, _) => ArrangePage(PresetsGrid, PresetsNav, PresetsBody, PresetsMenu);
-        SettingsView.SizeChanged += (_, _) => ArrangePage(SettingsView, SettingsNav, SettingsBody, SettingsMenu);
+        PresetsGrid.SizeChanged += (_, _) => ArrangePage(PresetsGrid, PresetsNav, PresetsLine, PresetsBody, PresetsMenu);
+        SettingsView.SizeChanged += (_, _) => ArrangePage(SettingsView, SettingsNav, SettingsLine, SettingsBody, SettingsMenu);
         // The narrowest window follows the busiest knob, so its targets are never cut off.
         void WatchTargets(KnobViewModel knob) => ((System.Collections.Specialized.INotifyCollectionChanged)knob.Chosen).CollectionChanged += (_, _) => ApplyMinWidth();
         foreach (KnobViewModel knob in _viewModel.Knobs) WatchTargets(knob);
@@ -302,7 +303,7 @@ public partial class MainWindow : Window
 
     private const double WindowFrame = 20;
     /// <summary>Below this width the presets and settings pages put their section list above the content.</summary>
-    private const double PageNarrowBelow = 560;
+    private const double PageNarrowBelow = 584;
 
     public static readonly DependencyProperty KnobTableNarrowProperty =
         DependencyProperty.Register(nameof(KnobTableNarrow), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
@@ -315,7 +316,7 @@ public partial class MainWindow : Window
     }
 
     // The columns need 70 for the name at the very least, then 112, 92 and 160 (the widest pin name).
-    private void PageHardware_SizeChanged(object sender, SizeChangedEventArgs e) => KnobTableNarrow = PageHardware.ActualWidth < 440;
+    private void PageHardware_SizeChanged(object sender, SizeChangedEventArgs e) => KnobTableNarrow = PageHardware.ActualWidth < 520;
 
     public static readonly DependencyProperty TargetsRoomProperty =
         DependencyProperty.Register(nameof(TargetsRoom), typeof(double), typeof(MainWindow), new PropertyMetadata(0.0));
@@ -540,11 +541,14 @@ public partial class MainWindow : Window
     private void PlayPlug(bool connected)
     {
         const double Out = -22;   // the plug's place above the socket, outside the clipped icon
+        const double Alone = -5;  // the socket's place without a plug: the middle of the icon
         if (DateTime.UtcNow - _startedAt < TimeSpan.FromSeconds(3))
         {
+            SocketMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, null);
             PlugLight.BeginAnimation(UIElement.OpacityProperty, null);
+            SocketMove.Y = connected ? 0 : Alone;
             PlugMove.Y = connected ? 0 : Out;
             PlugGroup.Opacity = connected ? 1 : 0;
             PlugLight.Opacity = connected ? 1 : 0;
@@ -561,17 +565,19 @@ public partial class MainWindow : Window
 
         if (connected)
         {
-            // Plugging in: the plug appears at the top, speeds up into the socket, and stops flush. Then the socket lights up.
+            // Plugging in: the socket makes room, the plug appears at the top, speeds up into the socket, and stops flush. Then the socket lights up.
+            SocketMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(Alone, 0, 200, 0, System.Windows.Media.Animation.EasingMode.EaseOut));
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 120));
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(Out, 0, 420, 0, System.Windows.Media.Animation.EasingMode.EaseIn));
             PlugLight.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 200, 420));
         }
         else
         {
-            // Unplugging: the light goes out, then the plug pulls out upward and fades.
+            // Unplugging: the light goes out, then the plug pulls out upward and fades, and the socket goes back to the middle.
             PlugLight.BeginAnimation(UIElement.OpacityProperty, Anim(1, 0, 100));
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(0, Out, 380, 80, System.Windows.Media.Animation.EasingMode.EaseOut));
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, Anim(1, 0, 160, 300));
+            SocketMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(0, Alone, 200, 380, System.Windows.Media.Animation.EasingMode.EaseOut));
         }
     }
 
@@ -629,19 +635,12 @@ public partial class MainWindow : Window
     /// entries side by side, and the content gets less padding. Wide again, both go back. A page never makes the
     /// window bigger; it fits into the room there is.
     /// </summary>
-    private static void ArrangePage(Grid page, Border nav, Border body, NavMenu menu)
+    private static void ArrangePage(Grid page, Border nav, Border line, Border body, NavMenu menu)
     {
         bool narrow = page.ActualWidth > 0 && page.ActualWidth < PageNarrowBelow;
         menu.Horizontal = narrow;
-        Grid.SetRow(nav, 0);
-        Grid.SetRowSpan(nav, narrow ? 1 : 2);
-        Grid.SetColumnSpan(nav, narrow ? 2 : 1);
-        nav.Margin = narrow ? new Thickness(0, 0, 0, 12) : new Thickness(0, 0, 12, 0);
-        Grid.SetRow(body, narrow ? 1 : 0);
-        Grid.SetRowSpan(body, narrow ? 1 : 2);
-        Grid.SetColumn(body, narrow ? 0 : 1);
-        Grid.SetColumnSpan(body, narrow ? 2 : 1);
         body.Padding = narrow ? new Thickness(8, 8, 4, 8) : new Thickness(20, 16, 12, 16);
+        PageParts.Arrange(narrow, nav, line, body);
     }
 
     private void Home_Click(object sender, RoutedEventArgs e) => GoHome();

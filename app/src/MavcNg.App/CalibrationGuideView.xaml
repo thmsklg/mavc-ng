@@ -3,9 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:kit="clr-namespace:HouseStyle.Controls">
     <!-- Quick setup: all knobs at once. The buttons stand above the list, so they stay in reach and in place however many knobs there are. -->
-    <Border Style="{StaticResource CardStyle}" Margin="0">
+    <Border Style="{StaticResource PagePart}" Margin="12" Padding="24,20">
         <DockPanel MaxWidth="720" HorizontalAlignment="Left">
-            <TextBlock DockPanel.Dock="Top" x:Name="HeadingText" Style="{StaticResource SectionTitle}" TextWrapping="Wrap" />
+            <TextBlock DockPanel.Dock="Top" x:Name="HeadingText" Style="{StaticResource PageTitle}" TextWrapping="Wrap" />
             <!-- Room for two lines in every step, so the buttons never move -->
             <TextBlock DockPanel.Dock="Top" x:Name="StepText" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0" MinHeight="38" />
             <!-- Runs out before a step ends by itself; its room is always there, so nothing moves -->

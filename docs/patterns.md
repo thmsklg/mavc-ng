@@ -92,7 +92,8 @@ resources, so a style that a shared control needs must be app-wide.
 | `RowButton`                                    | A row of a menu, dropdown or side menu. It lights up under the mouse but never moves: only a real button sinks when pressed. |
 | `NavButton`                                    | Items in a side menu (settings sections, presets). Uses `local:NavState.IsSelected` for the lighter grey fill.               |
 | `PageTitle`, `SectionLabel`, `Hint`            | Page title, grey section heading, grey explanation.                                                                          |
-| `CardStyle`, `SectionTitle`, `Muted`, `Label`  | Cards and captions in the calibration window. `Label` is the small grey capitals used under big numbers ("VOLUME").          |
+| `PagePart`, `PartLine`                         | A page made of parts: a menu, a line, the page beside it. `PageParts.Arrange` places them, side by side or stacked.          |
+| `Muted`, `Label`                               | Captions on the calibration page. `Label` is the small grey capitals used under big numbers ("VOLUME").                      |
 | Default `TextBox`                              | Every text box. Put placeholder text in `Tag`; it shows while the box is empty.                                              |
 | Default `ScrollViewer`                         | No dotted focus box around whole pages.                                                                                      |
 
@@ -100,7 +101,7 @@ resources, so a style that a shared control needs must be app-wide.
 
 | Style or template                               | Use it for                                                                                      |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `IconButton`                                    | A small icon button outside the sidebar.                                                        |
+| `GlyphButton`                                   | A small icon button outside the sidebar. No fill until the mouse is over it.                    |
 | `Segmented` with `Segment`                      | A choice between 2 to 4 options, all visible: Rows or Columns on Home.                          |
 | `SideButton`                                    | Sidebar buttons. Icon in `Content`, name in `Tag`; the name shows when the sidebar is expanded. |
 | `TargetBubble`, `TargetItem`, `TargetItemInRow` | The target bubbles on a knob card: status edge, name, remove button on hover.                   |
@@ -120,7 +121,8 @@ people can drag or type.
 ```
 
 `SliderWidth` narrows it for tight spaces; the `ValueChanged` event fires for slider, typed and code changes alike.
-The mouse wheel over it scrolls the page and never changes the value.
+The mouse wheel over it scrolls the page and never changes the value. `DefaultValue` is what a double-click on the slider
+goes back to; bind it to where the default lives (`Defaults`, a new config), never to a number.
 
 **`ChoiceButton`** (`ChoiceButton.cs`): a settings choice that shows the current value and opens a menu of every
 option. Use it instead of a ComboBox, so all menus look and behave the same.

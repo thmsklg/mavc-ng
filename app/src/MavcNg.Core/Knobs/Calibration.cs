@@ -61,14 +61,17 @@ public readonly record struct Calibration(int Min, int Max, int DeadZonePercent 
     private bool PassesThrough => Off || !IsValid || !IsCustomized;
 
     /// <summary>Maps a raw reading to 0..100 after range, dead zone, middle and curve.</summary>
-    public int Apply(int raw) => PassesThrough ? KnobMath.ToPercent(raw) : (int)Math.Round(Map(raw) * KnobMath.LevelMax);
+    public int Apply(int raw) => PassesThrough ? KnobMath.ToPercent(raw) : (int)Math.Round(Shape(raw) * KnobMath.LevelMax);
 
     /// <summary>The same as <see cref="Apply"/>, not rounded: 0 to 1.</summary>
-    private double Map(double raw)
-    {
-        if (PassesThrough)
-            return Math.Clamp(raw / KnobMath.RawFull, 0.0, 1.0);
+    private double Map(double raw) => PassesThrough ? Math.Clamp(raw / KnobMath.RawFull, 0.0, 1.0) : Shape(raw);
 
+    /// <summary>
+    /// The calibrated mapping, for a knob that does not pass through. That check is left to the caller, so that it
+    /// runs only once per reading.
+    /// </summary>
+    private double Shape(double raw)
+    {
         double t = Travel(raw);
         if (HasMiddle)
         {

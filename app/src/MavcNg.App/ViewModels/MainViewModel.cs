@@ -80,6 +80,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         WiringChanged();
         Changed(nameof(FirmwareText), nameof(PinChoices), nameof(PinRows), nameof(PinsAvailable), nameof(PinsHint));
         _serial = new SerialService(_config.SerialPort, _config.BaudRate);
+        _serial.TextReceived += text => { if (_showBoxOutput) _serialLog.Add(text); };
         _serial.FrameReceived += frame => _work.Writer.TryWrite(new Work(frame.KnobIndex, frame.Value, FromHardware: true));
         _serial.StatusChanged += (status, connected) => Post(() =>
         {
@@ -131,6 +132,36 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _serial.Start();
     }
 
+    // ---------------------------------------------------------------- debug view
+
+    private readonly SerialLog _serialLog = new();
+    private DispatcherTimer? _serialLogTimer;
+    private volatile bool _showBoxOutput;
+
+    /// <summary>Shows what the knob box sends. For finding faults; not saved, so it is off again at the next start.</summary>
+    public bool ShowBoxOutput
+    {
+        get => _showBoxOutput;
+        set
+        {
+            if (value == _showBoxOutput) return;
+            _serialLog.Clear();
+            _showBoxOutput = value;
+            if (value)
+            {
+                // The box sends a lot while a knob turns, so the text is refreshed a few times a second, not per message.
+                _serialLogTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Background,
+                    (_, _) => { if (_serialLog.TakeChanged()) Changed(nameof(BoxOutput)); }, _dispatcher);
+                _serialLogTimer.Start();
+                _serial.RequestPositions();   // something to see straight away, also while no knob moves
+            }
+            else _serialLogTimer?.Stop();
+            Changed(nameof(ShowBoxOutput), nameof(BoxOutput));
+        }
+    }
+
+    public string BoxOutput => _serialLog.Text;
+
     // ---------------------------------------------------------------- updates
 
     private bool _checkUpdates = true;
@@ -159,8 +190,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>The page of the newer release, for "What's new".</summary>
     public string? ReleasePage => _release?.PageUrl;
 
-    private static Version RunningVersion => typeof(MainViewModel).Assembly.GetName().Version ?? new Version(0, 0);
-
     /// <summary>Asks GitHub for the latest release. A quiet check (at start) says nothing when it fails.</summary>
     public async Task CheckForUpdatesAsync(bool quiet)
     {
@@ -176,7 +205,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         if (!quiet) UpdateStatus = "Checking…";
         try
         {
-            UpdateResult result = await UpdateChecker.CheckAsync(RunningVersion);
+            UpdateResult result = await UpdateChecker.CheckAsync(AppVersion.Number);
             _release = result.Release;
             UpdateAvailable = result.Available;
             Changed(nameof(ReleasePage));
@@ -202,7 +231,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         try
         {
             var progress = new Progress<int>(percent => UpdateStatus = $"Downloading… {percent}%");
-            string files = await UpdateInstaller.DownloadAsync(_release, RunningVersion, progress, CancellationToken.None);
+            string files = await UpdateInstaller.DownloadAsync(_release, AppVersion.Number, progress, CancellationToken.None);
             // Something may have been changed during the download, and quitting for the update does not ask.
             if (Dirty) { UpdateStatus = "Save or discard your changes first, then install the update."; return; }
             UpdateStatus = "Installing and restarting…";
@@ -469,7 +498,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>The app version, for the Updates section.</summary>
-    public string VersionText => $"Version {typeof(MainViewModel).Assembly.GetName().Version?.ToString(3)}";
+    public string VersionText => AppVersion.Text(App.IsDev);
 
     /// <summary>
     /// How many knobs the box has. Fewer removes the last cards, more adds new ones. Knobs beyond what the
@@ -993,6 +1022,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovHaloColor = ThemePalettes.NormalHex(_config.OverlayHaloColor) ?? "#000000";
     }
 
+    /// <summary>The settings of a new config: what a double-click on a slider goes back to.</summary>
+    public AppConfig Defaults { get; } = AppConfig.FromJson("{}");
+
     /// <summary>Puts the overlay's parts, colours, background and halo back to the defaults. Size, position and timing stay.</summary>
     public void ResetOverlayLook()
     {
@@ -1004,12 +1036,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         OverlayIndicator = true;
         OverlayShowAll = false;
         OverlayBackground = true;
-        OverlayOpacity = 0.75;
+        OverlayOpacity = Defaults.OverlayOpacity;
         OverlayTextColor = "#FFFFFF";
         OverlayBackgroundColor = "#202020";
         OverlayBarColor = "";
         OverlayHalo = "text";
-        OverlayHaloSize = 6;
+        OverlayHaloSize = Defaults.OverlayHaloSize;
         OverlayHaloColor = "#000000";
     }
 
@@ -1071,8 +1103,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>Opacity of the overlay's dark background.</summary>
     public double OverlayOpacity { get => _ovOpacity; set { if (Math.Abs(value - _ovOpacity) < 0.005) return; _ovOpacity = value; Changed(nameof(OverlayOpacity), nameof(OverlayOpacityPercent)); MarkDirty(); } }
 
+    private static int WholePercent(double share) => (int)Math.Round(share * 100);
+
+    public int DefaultOpacityPercent => WholePercent(Defaults.OverlayOpacity);
+
     /// <summary>The background opacity as a whole percentage, for the slider and its value box.</summary>
-    public int OverlayOpacityPercent { get => (int)Math.Round(_ovOpacity * 100); set => OverlayOpacity = Math.Clamp(value, 0, 100) / 100.0; }
+    public int OverlayOpacityPercent { get => WholePercent(_ovOpacity); set => OverlayOpacity = Math.Clamp(value, 0, 100) / 100.0; }
 
     /// <summary>Which page the settings drawer shows: "main" or "overlay". Opening a page slides it in from the drawer.</summary>
     public string SettingsPage
