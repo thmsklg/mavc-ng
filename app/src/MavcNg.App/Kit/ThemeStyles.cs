@@ -175,6 +175,7 @@ public static class ThemeStyles
 
         string window = _current["window"];
         res["BrushArea"] = window == "panels" ? res["BrushSurface"] : Brushes.Transparent;
+        res["BrushPartLine"] = window == "panels" ? res["BrushLine"] : Brushes.Transparent;
         res["BrushStatus"] = window == "top" ? Brushes.Transparent : res["BrushSurface"];
 
         _base = b;

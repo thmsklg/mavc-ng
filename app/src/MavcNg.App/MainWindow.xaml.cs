@@ -36,8 +36,8 @@ public partial class MainWindow : Window
         _viewModel.PinReadingsChanged += Dropdown.UpdateLive;
         _viewModel.MicLevelsChanged += Dropdown.UpdateLive;
         WrapSwitchLabels(SettingsView);
-        PresetsGrid.SizeChanged += (_, _) => ArrangePage(PresetsGrid, PresetsNav, PresetsBody, PresetsMenu);
-        SettingsView.SizeChanged += (_, _) => ArrangePage(SettingsView, SettingsNav, SettingsBody, SettingsMenu);
+        PresetsGrid.SizeChanged += (_, _) => ArrangePage(PresetsGrid, PresetsNav, PresetsLine, PresetsBody, PresetsMenu);
+        SettingsView.SizeChanged += (_, _) => ArrangePage(SettingsView, SettingsNav, SettingsLine, SettingsBody, SettingsMenu);
         // The narrowest window follows the busiest knob, so its targets are never cut off.
         void WatchTargets(KnobViewModel knob) => ((System.Collections.Specialized.INotifyCollectionChanged)knob.Chosen).CollectionChanged += (_, _) => ApplyMinWidth();
         foreach (KnobViewModel knob in _viewModel.Knobs) WatchTargets(knob);
@@ -302,7 +302,7 @@ public partial class MainWindow : Window
 
     private const double WindowFrame = 20;
     /// <summary>Below this width the presets and settings pages put their section list above the content.</summary>
-    private const double PageNarrowBelow = 560;
+    private const double PageNarrowBelow = 584;
 
     public static readonly DependencyProperty KnobTableNarrowProperty =
         DependencyProperty.Register(nameof(KnobTableNarrow), typeof(bool), typeof(MainWindow), new PropertyMetadata(false));
@@ -629,19 +629,24 @@ public partial class MainWindow : Window
     /// entries side by side, and the content gets less padding. Wide again, both go back. A page never makes the
     /// window bigger; it fits into the room there is.
     /// </summary>
-    private static void ArrangePage(Grid page, Border nav, Border body, NavMenu menu)
+    private static void ArrangePage(Grid page, Border nav, Border line, Border body, NavMenu menu)
     {
+        const double edge = 12, lineWidth = 1, menuWidth = 158;
         bool narrow = page.ActualWidth > 0 && page.ActualWidth < PageNarrowBelow;
         menu.Horizontal = narrow;
-        Grid.SetRow(nav, 0);
-        Grid.SetRowSpan(nav, narrow ? 1 : 2);
-        Grid.SetColumnSpan(nav, narrow ? 2 : 1);
-        nav.Margin = narrow ? new Thickness(0, 0, 0, 12) : new Thickness(0, 0, 12, 0);
-        Grid.SetRow(body, narrow ? 1 : 0);
-        Grid.SetRowSpan(body, narrow ? 1 : 2);
-        Grid.SetColumn(body, narrow ? 0 : 1);
-        Grid.SetColumnSpan(body, narrow ? 2 : 1);
+        nav.Width = narrow ? double.NaN : menuWidth;
+        // The line reaches from edge to edge, so the room round the page belongs to its parts.
+        nav.Margin = narrow ? new Thickness(edge, edge, edge, edge - lineWidth) : new Thickness(edge, edge, edge - lineWidth, edge);
+        body.Margin = narrow ? new Thickness(edge, 0, edge, edge) : new Thickness(0, edge, edge, edge);
         body.Padding = narrow ? new Thickness(8, 8, 4, 8) : new Thickness(20, 16, 12, 16);
+        Border[] parts = { nav, line, body };
+        for (int i = 0; i < parts.Length; i++)
+        {
+            Grid.SetRow(parts[i], narrow ? i : 0);
+            Grid.SetColumn(parts[i], narrow ? 0 : i);
+            Grid.SetRowSpan(parts[i], narrow ? 1 : parts.Length);
+            Grid.SetColumnSpan(parts[i], narrow ? parts.Length : 1);
+        }
     }
 
     private void Home_Click(object sender, RoutedEventArgs e) => GoHome();
