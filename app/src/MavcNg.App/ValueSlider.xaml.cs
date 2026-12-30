@@ -34,6 +34,12 @@ public partial class ValueSlider : UserControl
         return base.MeasureOverride(constraint);
     }
 
+    /// <summary>
+    /// The mouse wheel is for the page here (SmoothScroll has already seen it), never for the value: a setting would
+    /// change by accident while scrolling past, or at the end of the page.
+    /// </summary>
+    protected override void OnPreviewMouseWheel(System.Windows.Input.MouseWheelEventArgs e) => e.Handled = true;
+
     /// <summary>Width of the slider part when there is room. The box beside it keeps its size.</summary>
     public double SliderWidth { get => (double)GetValue(SliderWidthProperty); set => SetValue(SliderWidthProperty, value); }
 

@@ -15,7 +15,11 @@ public static class SmoothScroll
     private const double PixelsPerNotch = 60;
     private const double Catchup = 0.35;   // share of the remaining distance covered each frame
 
+    /// <summary>A wheel turn within this time of the last scroll belongs to the same scroll.</summary>
+    private const long SameScrollMs = 400;
+
     private static readonly Dictionary<ScrollViewer, double> Targets = new();
+    private static long _lastScroll = -SameScrollMs;
 
     public static void Register() =>
         EventManager.RegisterClassHandler(typeof(ScrollViewer), UIElement.PreviewMouseWheelEvent,
@@ -24,14 +28,36 @@ public static class SmoothScroll
     private static void OnWheel(object sender, MouseWheelEventArgs e)
     {
         if (e.Handled || sender is not ScrollViewer viewer) return;
-        if (HouseStyle.Controls.SliderWheel.Takes(e.OriginalSource as DependencyObject)) return;   // the slider moves, the page stays
+        bool scrolling = Environment.TickCount64 - _lastScroll < SameScrollMs;
+        if (SliderTakes(e.OriginalSource as DependencyObject))
+        {
+            if (!scrolling) return;   // the slider moves, the page stays
+            e.Handled = true;         // the slider only came under the mouse while scrolling, so it stays, also at the end of the page
+            _lastScroll = Environment.TickCount64;
+            if (Innermost(e.OriginalSource as DependencyObject, e.Delta) is { CanContentScroll: false } page) Glide(page, e.Delta);
+            return;
+        }
         // Only the innermost area under the mouse that can still move this way scrolls.
         if (!ReferenceEquals(Innermost(e.OriginalSource as DependencyObject, e.Delta), viewer)) return;
         if (viewer.CanContentScroll) return;   // item-by-item lists: leave them to WPF
 
         e.Handled = true;
+        _lastScroll = Environment.TickCount64;
+        Glide(viewer, e.Delta);
+    }
+
+    /// <summary>Whether the wheel moves a slider here. The slider of a setting (ValueSlider) leaves the wheel to the page.</summary>
+    private static bool SliderTakes(DependencyObject? source)
+    {
+        for (DependencyObject? d = source; d is Visual; d = VisualTreeHelper.GetParent(d))
+            if (d is ValueSlider) return false;
+        return HouseStyle.Controls.SliderWheel.Takes(source);
+    }
+
+    private static void Glide(ScrollViewer viewer, int delta)
+    {
         double from = Targets.TryGetValue(viewer, out double t) ? t : viewer.VerticalOffset;
-        double to = Math.Clamp(from - e.Delta / 120.0 * PixelsPerNotch, 0, viewer.ScrollableHeight);
+        double to = Math.Clamp(from - delta / 120.0 * PixelsPerNotch, 0, viewer.ScrollableHeight);
         bool running = Targets.Count > 0;
         Targets[viewer] = to;
         if (!running) CompositionTarget.Rendering += Step;

@@ -16,16 +16,7 @@ public class TailPanelTests
     public void TheButtonFollowsTheLastItem(double width, double[] items, double x, double y)
     {
         Point at = default;
-        Exception? failure = null;
-        var thread = new Thread(() =>
-        {
-            try { at = Place(width, items); }
-            catch (Exception e) { failure = e; }
-        });
-        thread.SetApartmentState(ApartmentState.STA);   // WPF controls need one
-        thread.Start();
-        thread.Join();
-        Assert.Null(failure);
+        Sta.Run(() => at = Place(width, items));
         Assert.Equal(x, at.X, 1.0);
         Assert.Equal(y, at.Y, 1.0);
     }
