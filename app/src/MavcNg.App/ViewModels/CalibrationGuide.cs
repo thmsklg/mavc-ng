@@ -10,26 +10,13 @@ public enum GuideStep { Ready, Middle, Down, Up, Finished }
 
 /// <summary>
 /// Calibrates knobs, all together or a single one: point them at their middle, turn them all the way down, then all the way up.
-/// The user ends the middle step. Down and up end by themselves once every knob is turned that way and stands still, after a
-/// countdown that any movement stops; the button does the same at once. Nothing changes before the last step is done, so
-/// cancelling leaves every knob as it was.
+/// The user ends every step; the app cannot see whether a knob is really at its end. Nothing changes before the last
+/// step is done, so cancelling leaves every knob as it was.
 /// </summary>
 public sealed class CalibrationGuide : INotifyPropertyChanged
 {
     private const int StepCount = 3;
-    private readonly TimeProvider _clock;
-    private readonly long _start;
-    private readonly StillCountdown _countdown = new();
     private GuideStep _step = GuideStep.Ready;
-
-    public CalibrationGuide(TimeProvider? clock = null)
-    {
-        _clock = clock ?? TimeProvider.System;
-        _start = _clock.GetTimestamp();
-    }
-
-    /// <summary>What is left before the step ends by itself, 1 to 0. Null while nothing counts down.</summary>
-    public double? CountdownLeft => _countdown.Left;
 
     public GuideStep Step
     {
@@ -37,7 +24,6 @@ public sealed class CalibrationGuide : INotifyPropertyChanged
         private set
         {
             _step = value;
-            _countdown.Reset();
             foreach (GuideRow row in Rows) row.Refresh(value);
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Step)));
         }
@@ -81,15 +67,10 @@ public sealed class CalibrationGuide : INotifyPropertyChanged
         Step = Step == GuideStep.Finished ? GuideStep.Middle : Step + 1;
     }
 
-    /// <summary>Shows where the knobs are, and ends the step when its countdown is over; called regularly while the page is shown.</summary>
+    /// <summary>Shows where the knobs are; called regularly while the page is shown.</summary>
     public void Refresh()
     {
         foreach (GuideRow row in Rows) row.Refresh(Step);
-        if (Step is GuideStep.Down or GuideStep.Up && Rows.Count > 0 && Rows.All(r => r.Knob.IsNearEnd))
-            _countdown.Update(_clock.GetElapsedTime(_start), Rows.Select(r => r.Knob.Raw).ToList());
-        else
-            _countdown.Reset();
-        if (_countdown.IsOver) Next();
     }
 
     public void Cancel()
@@ -102,16 +83,11 @@ public sealed class CalibrationGuide : INotifyPropertyChanged
     /// <summary>What a running step asks for: a heading, a line of help and the main button. Knobs is "every knob" or "the knob".</summary>
     public (string Heading, string Text, string Button) Instructions(string knobs) => Step switch
     {
-        GuideStep.Down when CountdownLeft is not null => (Numbered(Down), "Keep still: the next step comes by itself.", "Next"),
-        GuideStep.Up when CountdownLeft is not null => (Numbered(Up), "Keep still: this finishes by itself.", "Finish"),
         GuideStep.Middle => (Numbered("the middle"), $"Point {knobs} at its middle. Look at the box, not at the screen.", "Next"),
-        GuideStep.Down => (Numbered(Down), $"Turn {knobs} down as far as it goes, then let go.", "Next"),
-        GuideStep.Up => (Numbered(Up), $"Turn {knobs} up as far as it goes, then let go.", "Finish"),
+        GuideStep.Down => (Numbered("all the way down"), $"Turn {knobs} down as far as it goes. Then press Next.", "Next"),
+        GuideStep.Up => (Numbered("all the way up"), $"Turn {knobs} up as far as it goes. Then press Finish.", "Finish"),
         _ => ("", "", ""),
     };
-
-    private const string Down = "all the way down";
-    private const string Up = "all the way up";
 
     private string Numbered(string what) => $"Step {(int)Step} of {StepCount}: {what}";
 
@@ -128,7 +104,7 @@ public sealed class GuideRow : INotifyPropertyChanged
     /// <summary>The knob's place on its bar, 0 to 1.</summary>
     public double Position { get; private set; }
 
-    /// <summary>The knob uses a calibration. Never ticked during the steps, because nothing is taken over before the last one.</summary>
+    /// <summary>The knob uses a calibration. Never ticked during the steps: only the user knows whether a knob is at its end.</summary>
     public bool Done { get; private set; }
 
     /// <summary>During the steps the reading itself, so it can be compared with the knob.</summary>

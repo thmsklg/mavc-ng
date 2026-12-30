@@ -5,7 +5,6 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
-using MavcNg.App.Helpers;
 using MavcNg.App.ViewModels;
 using MavcNg.Core.Knobs;
 
@@ -18,8 +17,8 @@ using Point = System.Windows.Point;
 namespace MavcNg.App;
 
 /// <summary>
-/// The calibration page: the steps of a single knob, its dead zones and response curve, with the bars and the preview.
-/// Quick setup does the same steps for all knobs together (<see cref="CalibrationGuideView"/>).
+/// The calibration page. All knobs: the guided way (<see cref="CalibrationGuideView"/>). One knob: the same steps for
+/// a single knob, and its dead zones and response curve, with the bars and the preview.
 /// </summary>
 public partial class CalibrationView : System.Windows.Controls.UserControl
 {
@@ -35,10 +34,8 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
         DataContext = viewModel;
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
-        _timer.Tick += (_, _) => { if (Guide.IsVisible) Guide.Refresh(); else Refresh(); };
+        _timer.Tick += (_, _) => { if (AllMode.IsChecked == true) Guide.Refresh(); else Refresh(); };
         SizeChanged += (_, _) => Arrange();
-        Guide.Closed += (_, _) => ShowKnobs();
-        _one.PropertyChanged += (_, _) => ShowResult();
         // The bars only update while the page is shown.
         IsVisibleChanged += (_, _) =>
         {
@@ -52,23 +49,26 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
         };
     }
 
-    /// <summary>Quick setup: the steps for all knobs together. What was being measured for one knob is dropped.</summary>
-    private void Quick_Click(object sender, RoutedEventArgs e)
-    {
-        _one.Cancel();
-        Guide.Start(_viewModel);
-        Guide.Visibility = Visibility.Visible;
-        Scroller.Visibility = Visibility.Collapsed;
-    }
+    /// <summary>Opens the guided calibration of all knobs.</summary>
+    public void ShowAll() => ShowMode(all: true);
 
-    /// <summary>Shows the knobs with the one that was chosen last. A quick setup that was not finished is dropped.</summary>
-    public void ShowKnobs()
+    private void Mode_Click(object sender, RoutedEventArgs e) => ShowMode(AllMode.IsChecked == true);
+
+    /// <summary>Switches between all knobs and one knob. What was being measured in the other one is dropped.</summary>
+    private void ShowMode(bool all)
     {
-        Guide.Leave();
-        Guide.Visibility = Visibility.Collapsed;
-        Scroller.Visibility = Visibility.Visible;
-        if (_knob is null || !_viewModel.Knobs.Contains(_knob)) SelectFirst();
-        else LoadKnob(_knob);
+        if (all)
+        {
+            _one.Cancel();
+            if (!Guide.IsRunning) Guide.Show(_viewModel);
+        }
+        else Guide.Leave();
+        AllMode.IsChecked = all;
+        OneMode.IsChecked = !all;
+        Guide.Visibility = all ? Visibility.Visible : Visibility.Collapsed;
+        Scroller.Visibility = all ? Visibility.Collapsed : Visibility.Visible;
+        if (!all && (_knob is null || !_viewModel.Knobs.Contains(_knob))) SelectFirst();
+        else if (!all) LoadKnob(_knob!);
     }
 
     private void SelectFirst()
@@ -117,7 +117,7 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
     public void ShowFor(KnobViewModel knob)
     {
         SelectKnob(knob);
-        ShowKnobs();
+        ShowMode(all: false);
     }
 
     /// <summary>Selects a knob in the picker and loads its current settings.</summary>
@@ -197,16 +197,10 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
     {
         if (_knob is null) return;
         _one.Next();
-        Refresh();
-    }
-
-    /// <summary>Says how the steps ended, whether the button or the countdown ended the last one.</summary>
-    private void ShowResult()
-    {
-        if (_knob is null) return;
         HintText.Text = _one.Step != GuideStep.Finished ? ""
             : _one.LeftOut.Count > 0 ? "The knob was not turned all the way down and up, so nothing changed."
             : $"Done: {_knob.LongTitle} goes from {_knob.Calibration.Min}% to {_knob.Calibration.Max}%. Press Save in the sidebar to keep it.";
+        Refresh();
         DrawPreview();
     }
 
@@ -264,15 +258,10 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
             return;
         }
 
-        _one.Refresh();
         bool running = _one.IsRunning;
         var step = _one.Instructions("the knob");
         HeadingText.Text = running ? step.Heading : _knob.LongTitle;
         StepText.Text = running ? step.Text : "Press Start for the three steps: middle, down, up. Set the middle changes only the middle.";
-        Countdown.ShowLeft(_one.CountdownLeft);
-        QuickButton.IsEnabled = _viewModel.Connected && _viewModel.Knobs.Any(k => k.UseHardware);
-        QuickButton.ToolTip = QuickButton.IsEnabled ? "Calibrates all knobs together, in three steps"
-            : _viewModel.Connected ? "No knob follows the knob box, so there is nothing to calibrate" : "The knob box is not connected";
         StepsButton.Content = running ? step.Button : "Start";
         StepsButton.IsEnabled = running || (_viewModel.Connected && _one.Rows.Count > 0);
         CancelButton.Visibility = running ? Visibility.Visible : Visibility.Collapsed;

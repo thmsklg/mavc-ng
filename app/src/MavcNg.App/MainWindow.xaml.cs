@@ -561,7 +561,7 @@ public partial class MainWindow : Window
 
         if (connected)
         {
-            // Plugging in: the plug appears at the top, speeds up into the socket, and stops flush. Then the socket lights up.
+            // Plugging in: the plug appears at the top, speeds up into the socket, and stops flush. Then its light comes on.
             PlugGroup.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 120));
             PlugMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(Out, 0, 420, 0, System.Windows.Media.Animation.EasingMode.EaseIn));
             PlugLight.BeginAnimation(UIElement.OpacityProperty, Anim(0, 1, 200, 420));
@@ -1017,7 +1017,7 @@ public partial class MainWindow : Window
         NewAppBox.Clear();
     }
 
-    /// <summary>Shows the calibration page, for this knob or the one chosen last. It replaces the knob cards, like presets and settings.</summary>
+    /// <summary>Shows the calibration page, for one knob or for all. It replaces the knob cards, like presets and settings.</summary>
     private void OpenCalibration(KnobViewModel? knob = null)
     {
         Dropdown.Close();
@@ -1026,7 +1026,7 @@ public partial class MainWindow : Window
         PresetsView.Visibility = Visibility.Collapsed;
         SettingsView.Visibility = Visibility.Collapsed;
         CalibrationPage.Visibility = Visibility.Visible;
-        if (knob is null) _calibration.ShowKnobs();
+        if (knob is null) _calibration.ShowAll();
         else _calibration.ShowFor(knob);
         MarkView();
     }

@@ -1,8 +1,7 @@
 <UserControl x:Class="MavcNg.App.CalibrationView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:MavcNg.App"
-             xmlns:kit="clr-namespace:HouseStyle.Controls">
+             xmlns:local="clr-namespace:MavcNg.App">
     <UserControl.Resources>
         <!-- A plain bar: no theme animation, so it never flickers while the knob moves. -->
         <Style x:Key="BarTrack" TargetType="Grid">
@@ -13,11 +12,18 @@
         <ItemsPanelTemplate x:Key="KnobColumns2"><UniformGrid Columns="2" /></ItemsPanelTemplate>
         <ItemsPanelTemplate x:Key="KnobColumns3"><UniformGrid Columns="3" /></ItemsPanelTemplate>
     </UserControl.Resources>
+    <DockPanel>
+    <!-- All knobs: the guided way, for most people all they need. One knob: every setting of a single knob. -->
+    <ItemsControl DockPanel.Dock="Top" Style="{StaticResource Segmented}" Margin="0,0,0,12">
+        <RadioButton x:Name="AllMode" Style="{StaticResource Segment}" GroupName="CalibrationMode" Content="All knobs" IsChecked="True"
+                     Click="Mode_Click" ToolTip="Calibrate every knob in three steps" />
+        <RadioButton x:Name="OneMode" Style="{StaticResource Segment}" GroupName="CalibrationMode" Content="One knob"
+                     Click="Mode_Click" ToolTip="Calibrate a single knob again, and set its dead zones and response curve" />
+    </ItemsControl>
     <Grid>
-    <!-- Quick setup takes the page while it runs -->
-    <local:CalibrationGuideView x:Name="Guide" Visibility="Collapsed" />
+    <local:CalibrationGuideView x:Name="Guide" />
     <!-- Wide: three panels side by side. Narrow: the same panels stacked, and the page scrolls (see Arrange). -->
-    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer x:Name="Scroller" Visibility="Collapsed" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
     <Grid x:Name="Layout">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="180" />
@@ -33,9 +39,8 @@
 
         <!-- Knob picker: a tick marks knobs that have their own calibration -->
         <Border x:Name="KnobsCard" Style="{StaticResource CardStyle}" Margin="0,0,12,0">
-            <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="Knobs" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
-                <Button DockPanel.Dock="Bottom" x:Name="QuickButton" Content="Quick setup" Margin="0,12,0,0" Click="Quick_Click" ToolTipService.ShowOnDisabled="True" />
+            <StackPanel>
+                <TextBlock Text="Knobs" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
                 <ListBox x:Name="KnobList" Background="Transparent" BorderThickness="0"
                          SelectionChanged="KnobList_SelectionChanged" ItemsSource="{Binding Knobs}"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -77,8 +82,8 @@
                                         <ControlTemplate TargetType="ToggleButton">
                                             <Grid Background="Transparent">
                                                 <Ellipse x:Name="Ring" Stroke="{DynamicResource BrushMuted}" StrokeThickness="1.5" />
-                                                <Ellipse x:Name="Fill" Fill="{DynamicResource BrushMain}" Visibility="Collapsed" />
-                                                <Path x:Name="Tick" Data="M 5,9.5 L 8,12.5 L 13.5,6" Stroke="{DynamicResource BrushMainText}" StrokeThickness="2"
+                                                <Ellipse x:Name="Fill" Fill="{DynamicResource BrushAccent}" Visibility="Collapsed" />
+                                                <Path x:Name="Tick" Data="M 5,9.5 L 8,12.5 L 13.5,6" Stroke="White" StrokeThickness="2"
                                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed" />
                                             </Grid>
                                             <ControlTemplate.Triggers>
@@ -122,7 +127,7 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-            </DockPanel>
+            </StackPanel>
         </Border>
 
         <!-- Guided steps, live bars and preview -->
@@ -157,11 +162,8 @@
                     <TextBlock Grid.Row="1" Grid.Column="2" x:Name="OutText" VerticalAlignment="Center" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
                 </Grid>
 
-                <!-- Runs out before a step ends by itself; its room is always there, so nothing moves -->
-                <kit:Meter DockPanel.Dock="Top" x:Name="Countdown" Margin="0,8,0,0" Visibility="Hidden" />
-
                 <!-- The steps, or only the middle -->
-                <WrapPanel DockPanel.Dock="Top" Margin="0,4,0,0">
+                <WrapPanel DockPanel.Dock="Top" Margin="0,8,0,0">
                     <Button x:Name="StepsButton" Style="{StaticResource PrimaryButton}" Content="Start" MinWidth="130" Margin="0,4,8,0" Click="Steps_Click" />
                     <Button x:Name="MiddleButton" Content="Set the middle" Margin="0,4,0,0" Click="Middle_Click" ToolTipService.ShowOnDisabled="True" />
                     <Button x:Name="CancelButton" Content="Cancel" Margin="0,4,0,0" Click="CancelSteps_Click" ToolTip="Leaves the knob as it was" />
@@ -230,4 +232,5 @@
     </Grid>
     </ScrollViewer>
     </Grid>
+    </DockPanel>
 </UserControl>
