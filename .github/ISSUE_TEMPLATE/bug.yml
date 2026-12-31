@@ -1,0 +1,53 @@
+name: Something does not work
+description: A bug in the app, the knob box or the update
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Is it about the box? The [troubleshooting table](https://github.com/thmsklg/mavc-ng/blob/main/docs/hardware.md#something-is-off) solves most cases.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: And what did you expect instead? Drop a screenshot in here if it helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+      placeholder: |
+        1. Open Settings > Hardware
+        2. Click ...
+  - type: input
+    id: version
+    attributes:
+      label: MAVC-NG version
+      description: At the top of Settings > General.
+      placeholder: 2026.1231.0
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - Windows 11
+        - Windows 10
+    validations:
+      required: true
+  - type: input
+    id: box
+    attributes:
+      label: Your knob box
+      description: The board and the number of knobs. Leave it empty if you have none.
+      placeholder: ESP32-WROOM-32, 5 knobs
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        The last lines of `%LOCALAPPDATA%\MAVC-NG\mixer.log`, if the file is there. Paste that path into the Windows search to open it.
+        It can hold names of your apps and folders, and everyone can read this page: take out what you do not want to show.
+      render: text

@@ -69,7 +69,7 @@ flowchart LR
 | [How the app is built](docs/patterns.md) | Changing the desktop app                            |
 | [Wire protocol](docs/protocol.md)        | What the box and the app say to each other          |
 
-Found a bug or have an idea? [Open an issue](https://github.com/thmsklg/mavc-ng/issues).
+Found a bug or have an idea? [Tell us](https://github.com/thmsklg/mavc-ng/issues/new/choose).
 
 ## Credits
 
