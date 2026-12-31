@@ -1124,6 +1124,10 @@
 
                                 <local:SectionHeader Title="CONNECTION INDICATOR" Info="How the knob box's connection shows in the sidebar. Hover over it, or expand the sidebar, to read it." />
                                 <local:ChoiceButton ItemsSource="{Binding ConnectionIndicators}" SelectedValue="{Binding ConnectionIndicator, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" />
+
+                                <local:GroupHeader Title="Home" />
+                                <local:SectionHeader Title="SOUND" Info="The bright part of each slider moves with the sound of the knob's apps. Turn it off if the movement distracts you." />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Show the live sound level in the sliders" IsChecked="{Binding ShowSoundLevels}" HorizontalAlignment="Left" />
                             </StackPanel>
 
                             <!-- Overlay -->

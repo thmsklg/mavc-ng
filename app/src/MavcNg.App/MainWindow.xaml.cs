@@ -70,8 +70,8 @@ public partial class MainWindow : Window
         };
         LocationChanged += (_, _) => QueueWindowSave();
         StateChanged += (_, _) => QueueWindowSave();
-        CardsView.IsVisibleChanged += (_, _) => ShowSoundLevels();
-        StateChanged += (_, _) => ShowSoundLevels();
+        CardsView.IsVisibleChanged += (_, _) => TellCardsInView();
+        StateChanged += (_, _) => TellCardsInView();
         Closing += OnClosing;
         Deactivated += (_, _) => Dropdown.Close();
         PreviewMouseLeftButtonDown += (_, e) =>
@@ -695,7 +695,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>The live sound levels are only read while the knob cards are on the screen.</summary>
-    private void ShowSoundLevels() => _viewModel.ShowSoundLevels = CardsView.IsVisible && WindowState != WindowState.Minimized;
+    private void TellCardsInView() => _viewModel.CardsInView = CardsView.IsVisible && WindowState != WindowState.Minimized;
 
     private void KnobSettings_Click(object sender, RoutedEventArgs e)
     {

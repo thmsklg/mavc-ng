@@ -262,6 +262,9 @@ public sealed class AppConfig
     /// <summary>How the connection is shown in the sidebar: "plug" (animated when it changes) or "dot".</summary>
     public string ConnectionIndicator { get; set; } = "dot";
 
+    /// <summary>Whether each knob's slider moves with the sound of its targets.</summary>
+    public bool ShowSoundLevels { get; set; } = true;
+
     /// <summary>Opacity of the overlay's dark background, 0.2 (almost clear) to 1 (solid).</summary>
     public double OverlayOpacity { get; set; } = 0.75;
 

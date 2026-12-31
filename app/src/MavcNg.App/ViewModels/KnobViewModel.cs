@@ -137,6 +137,9 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     public void SetSound(float peak) =>
         SoundLevel = Math.Max(MavcNg.Audio.LevelMeter.ToShare(peak, SoundFloorDb), Math.Max(_soundLevel - SoundFall, 0));
 
+    /// <summary>Takes the live level off the slider.</summary>
+    public void ClearSound() => SoundLevel = 0;
+
     /// <summary>Raw ADC reading of the potentiometer, 0..4095.</summary>
     public int Raw
     {
