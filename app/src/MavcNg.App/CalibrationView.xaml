@@ -41,7 +41,7 @@
                 <Button DockPanel.Dock="Bottom" x:Name="QuickButton" Content="Quick setup" Margin="0,12,0,0" Click="Quick_Click" ToolTipService.ShowOnDisabled="True" />
                 <ListBox x:Name="KnobList" Background="Transparent" BorderThickness="0"
                          SelectionChanged="KnobList_SelectionChanged" ItemsSource="{Binding Knobs}"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False">
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.Resources>
                         <Style TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
                             <Setter Property="kit:ScrollFade.Colour" Value="{DynamicResource BrushSurface}" />

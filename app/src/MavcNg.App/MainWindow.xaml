@@ -268,7 +268,7 @@
 
                                                     <!-- Targets: up to four rows visible, scrolls beyond that. The list reaches into the card's padding, so its scroll bar stands beside the bubbles. -->
                                                     <ListBox ItemsSource="{Binding Chosen}" MaxHeight="176" Margin="0,14,-8,0" Padding="0,0,8,0" Background="Transparent" BorderThickness="0"
-                                                             SelectionMode="Extended" AllowDrop="True" DragOver="Targets_DragOver" Drop="Targets_Drop" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False"
+                                                             SelectionMode="Extended" AllowDrop="True" DragOver="Targets_DragOver" Drop="Targets_Drop" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                                              PreviewMouseLeftButtonDown="Targets_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="Targets_PreviewMouseLeftButtonUp"
                                                              PreviewMouseMove="Targets_PreviewMouseMove" GiveFeedback="Targets_GiveFeedback" PreviewKeyDown="Targets_PreviewKeyDown"
                                                              ItemContainerStyle="{StaticResource TargetItem}" ItemTemplate="{StaticResource TargetBubble}">
@@ -818,7 +818,7 @@
                                                         <RowDefinition Height="*" />
                                                         <RowDefinition Height="Auto" />
                                                     </Grid.RowDefinitions>
-                                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" controls:ScrollFade.Colour="{DynamicResource BrushHome}">
+                                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" controls:ScrollFade.Colour="{DynamicResource BrushPage}">
                                                         <ItemsPresenter />
                                                     </ScrollViewer>
                                                     <!-- Seldom needed, so a quiet line under the cards; it stays in view while they scroll -->

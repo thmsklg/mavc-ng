@@ -53,6 +53,7 @@
     <SolidColorBrush x:Key="BrushFieldEdge" Color="#414141" />
     <SolidColorBrush x:Key="BrushFieldFocus" Color="#969696" />
     <SolidColorBrush x:Key="BrushArea" Color="Transparent" />
+    <SolidColorBrush x:Key="BrushPage" Color="#1A1A1A" />
     <SolidColorBrush x:Key="BrushStatus" Color="Transparent" />
 
     <sys:Double x:Key="ControlHeight">32</sys:Double>
