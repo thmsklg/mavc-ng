@@ -235,6 +235,9 @@ looks rather than what the knobs do.
 - **Audio** (`MavcNg.Audio/AudioMixer.cs`): `Apply(target, level)` for every kind of target, `ReadVolume(target)`
   for putting things back after a preset. A microphone on a knob with "Keep it at this level" is held (`keep: true`): if
   another program changes it, the mixer sets it back; the view model also re-checks it every 2 seconds.
+- **Live sound levels** (`MavcNg.Audio/SoundLevels.cs`): how loud each knob's targets are, about 20 times a second and only while the
+  cards can be seen. It reads what Windows measures anyway and never opens a microphone. Which programs and microphones a target means
+  is decided in `AudioMixer.AppsOf` and `MicrophonesOf`, for setting volumes and for reading levels alike.
 - **Presets**: a preset's hotkey switches it on and, pressed again, off. Off means: its knobs go back to where they were, and other targets to
   the volume they had. A knob you turned by hand in the meantime stays where you put it.
 - **Device tools** (`Services/DeviceTools.cs`): esptool and the CP2102 driver are downloaded on first use from fixed

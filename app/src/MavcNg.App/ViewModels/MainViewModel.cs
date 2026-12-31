@@ -1069,6 +1069,55 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         set { App.SetAutostart(value); Changed(nameof(StartWithWindows)); }
     }
 
+    // ---------------------------------------------------------------- live sound levels
+
+    private static readonly TimeSpan SoundEvery = TimeSpan.FromMilliseconds(50);
+
+    private CancellationTokenSource? _soundStop;
+
+    /// <summary>Reads how loud each knob's targets are, about 20 times a second. On only while the knob cards can be seen.</summary>
+    public bool ShowSoundLevels
+    {
+        get => _soundStop is not null;
+        set
+        {
+            if (value == ShowSoundLevels) return;
+            if (value)
+            {
+                _soundStop = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+                _ = ReadSoundLevelsAsync(_soundStop.Token);
+            }
+            else
+            {
+                _soundStop!.Cancel();
+                _soundStop = null;
+            }
+        }
+    }
+
+    /// <summary>One reading after the other: the next one waits until the cards show the last, so nothing piles up on a busy PC.</summary>
+    private async Task ReadSoundLevelsAsync(CancellationToken stop)
+    {
+        SoundLevels? levels = null;
+        try
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                KnobViewModel[] knobs = Knobs.ToArray();
+                var targets = knobs.Select(knob => knob.Chosen.ToArray()).ToArray();
+                float[] peaks = await Task.Run(() => (levels ??= new SoundLevels()).Read(targets, _claimed));
+                for (int i = 0; i < knobs.Length; i++) knobs[i].SetSound(peaks[i]);
+                await Task.Delay(SoundEvery, stop);
+            }
+        }
+        catch (OperationCanceledException) { /* the cards are out of sight */ }
+        catch (Exception ex)
+        {
+            Services.MixerLog.Throttled("levels", $"sound levels stopped: {ex}", TimeSpan.FromSeconds(30));
+        }
+        levels?.Dispose();
+    }
+
     private bool _micListening;
 
     /// <summary>The loudness of a microphone changed; the open microphone list redraws its readings.</summary>

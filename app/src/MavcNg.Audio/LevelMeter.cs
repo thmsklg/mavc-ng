@@ -43,8 +43,11 @@ public sealed class LevelMeter
         _at == long.MinValue || nowMs - _at > StaleMs ? 0 : ToPercent(Math.Max(_loudest, _before));
 
     /// <summary>A loudness of 0..1 as 0..100 %, in even steps of decibels.</summary>
-    public static int ToPercent(float peak) =>
-        peak <= 0 ? 0 : (int)Math.Round(Math.Clamp((20 * Math.Log10(peak) + FloorDb) / FloorDb, 0, 1) * 100);
+    public static int ToPercent(float peak) => (int)Math.Round(ToShare(peak, FloorDb) * 100);
+
+    /// <summary>A loudness of 0..1 as a part of the scale, 0 to 1, in even steps of decibels from <paramref name="floorDb"/> below full loudness.</summary>
+    public static double ToShare(float peak, double floorDb) =>
+        peak <= 0 ? 0 : Math.Clamp((20 * Math.Log10(peak) + floorDb) / floorDb, 0, 1);
 
     public void Clear() => _at = long.MinValue;
 }
