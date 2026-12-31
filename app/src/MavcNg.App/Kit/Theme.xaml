@@ -2,7 +2,7 @@
      <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="Theme.xaml" /></ResourceDictionary.MergedDictionaries>
 
      Catalog
-       Button (default) / PrimaryButton / DangerButton / IconButton   filled, soft 1px edge, no shadow, sinks 1px when pressed
+       Button (default) / PrimaryButton / DangerButton / IconButton   filled, soft 1px edge, no shadow, a little smaller while pressed
        RowButton         a row of a menu, dropdown or side menu: no fill until hovered, never moves when pressed
        Switch            on/off that applies straight away, label in Content
        Slider (default)  horizontal; grey track, dim accent fill, accent thumb (never the Windows accent)
@@ -74,7 +74,6 @@
     <Thickness x:Key="SideBorderRight">0</Thickness>
     <Thickness x:Key="AreaMargin">0</Thickness>
     <Thickness x:Key="WindowInset">0</Thickness>
-    <Thickness x:Key="PartLineMargin">0,16</Thickness>
     <Thickness x:Key="PartLineAcrossMargin">16,0</Thickness>
 
     <!-- The text fonts. ThemePalettes.ApplyFont replaces them at runtime when the user picks a font, so use DynamicResource. -->
@@ -135,16 +134,12 @@
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource RadiusControl}"
-                            Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                            Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True"
+                            kit:Press.Size="{TemplateBinding kit:Press.Size}" kit:Press.IsDown="{TemplateBinding IsPressed}">
                         <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
                     </Border>
                     <!-- Hover is a style trigger (below), not a template trigger, so Primary and Danger can override it -->
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="RenderTransform">
-                                <Setter.Value><TranslateTransform Y="1" /></Setter.Value>
-                            </Setter>
-                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
                         </Trigger>
@@ -212,6 +207,7 @@
     <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
         <Setter Property="Width" Value="{DynamicResource ControlHeight}" />
         <Setter Property="Padding" Value="0" />
+        <Setter Property="kit:Press.Size" Value="0.9" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource BrushIcon}" />
@@ -413,6 +409,7 @@
         <Setter Property="SelectionBrush" Value="{DynamicResource BrushAccent}" />
         <!-- WPF can pick a dark caret on a dark field; keep it in the text colour -->
         <Setter Property="CaretBrush" Value="{DynamicResource BrushText}" />
+        <Setter Property="kit:ThemeStyles.TextColour" Value="{Binding Foreground, RelativeSource={RelativeSource Self}}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
@@ -512,11 +509,13 @@
         <Setter Property="Margin" Value="{DynamicResource AreaMargin}" />
     </Style>
     <!-- Between the parts of a page (a menu and the page beside it), in an Auto column or row of its own: upright in a column,
-         across (PartLineAcross) in a row. It stops short of both ends. Only seen in Panels, where the parts share one grey. -->
+         across (PartLineAcross) in a row. Across it stops short of both ends, level with the
+         text. Upright it starts level with the highest item beside it: 8 px down for a menu; a page whose items start
+         elsewhere sets the line's Margin to that distance. Only seen in Panels, where the parts share one grey. -->
     <Style x:Key="PartLine" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource BrushPartLine}" />
         <Setter Property="Width" Value="1" />
-        <Setter Property="Margin" Value="{DynamicResource PartLineMargin}" />
+        <Setter Property="Margin" Value="0,8" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
     <Style x:Key="PartLineAcross" TargetType="Border">

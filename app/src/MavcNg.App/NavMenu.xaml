@@ -1,14 +1,15 @@
 <UserControl x:Class="MavcNg.App.NavMenu"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:MavcNg.App.Helpers"
              x:Name="Root">
     <!-- The one side menu of the pages: the items, and an optional footer. Settings and presets both use it.
          There is no Back button: the main sidebar (Home) leads back to the knobs. -->
-    <!-- The 4 px margins leave room for the focus ring, which the scroll area would cut off -->
+    <!-- The margins (PageParts.MenuRoom) leave room for the focus ring, which the scroll area would cut off -->
     <DockPanel>
         <ContentControl DockPanel.Dock="Bottom" Focusable="False" Content="{Binding Footer, ElementName=Root}" Margin="4,0" />
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <ItemsControl x:Name="Items" Margin="4" ItemsSource="{Binding ItemsSource, ElementName=Root}" ItemTemplate="{Binding ItemTemplate, ElementName=Root}" />
+            <ItemsControl x:Name="Items" Margin="{x:Static helpers:PageParts.MenuRoom}" ItemsSource="{Binding ItemsSource, ElementName=Root}" ItemTemplate="{Binding ItemTemplate, ElementName=Root}" />
         </ScrollViewer>
     </DockPanel>
 </UserControl>
