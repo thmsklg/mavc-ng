@@ -96,7 +96,9 @@ public static class Dropdown
             root.Children.Add(_search);
         }
         _rows = new StackPanel { Margin = new Thickness(4) };   // inside the scroll area, so it does not cut off a row's focus ring
-        root.Children.Add(new ScrollViewer { Content = _rows, MaxHeight = 380, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        var scroller = new ScrollViewer { Content = _rows, MaxHeight = 380, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        scroller.SetResourceReference(HouseStyle.Controls.ScrollFade.ColourProperty, "BrushSurface");
+        root.Children.Add(scroller);
 
         _open.Child = new Border
         {

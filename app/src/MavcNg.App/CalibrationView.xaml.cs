@@ -80,7 +80,7 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
 
     /// <summary>Below this width the three parts are stacked and the page scrolls; it never makes the window bigger.</summary>
     private const double NarrowBelow = 784;
-    private const double FeelWidth = 320;
+    private const double FeelWidth = 304;
     private bool? _narrow;
     private int _knobColumns;
 
@@ -97,9 +97,10 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
         if (_narrow == narrow) return;
         _narrow = narrow;
         Scroller.VerticalScrollBarVisibility = narrow ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
-        Scroller.Margin = narrow ? new Thickness(0, 8, 0, 8) : default;   // keeps the scroll bar out of the round corners
+        // Keeps the scroll bar out of the round corners. The parts bring that space already, so they move up by it.
+        Scroller.Margin = narrow ? new Thickness(0, PageParts.RingRoom, 0, PageParts.RingRoom) : default;
+        Layout.Margin = narrow ? new Thickness(0, -PageParts.RingRoom, 0, -PageParts.RingRoom) : default;
         FeelPart.Width = narrow ? double.NaN : FeelWidth;
-        StepsPart.Padding = FeelPart.Padding = narrow ? new Thickness(12) : new Thickness(24, 20, 24, 20);
         PageParts.Arrange(narrow, KnobsPart, StepsLine, StepsPart, FeelLine, FeelPart);
     }
 

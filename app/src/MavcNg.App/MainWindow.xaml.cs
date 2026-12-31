@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         SetResourceReference(IconSizeProperty, "ControlHeight");
+        HouseStyle.Controls.Scaling.Register(this, () => _viewModel.UiScale, percent => _viewModel.UiScale = percent);
         _viewModel = new MainViewModel(Dispatcher, configPath);
         if (App.IsDev) Title = "MAVC-NG (dev)";
         DataContext = _viewModel;
@@ -142,13 +143,13 @@ public partial class MainWindow : Window
         }
         else
         {
-            cardsWidth = 12 + knobs * 160 + 16 + IconSize;
+            cardsWidth = knobs * 160 + 16 + IconSize;
         }
 
         // The height they need at that width, and the sidebar's own height.
         CardsView.Measure(new System.Windows.Size(cardsWidth, double.PositiveInfinity));
         Sidebar.Measure(new System.Windows.Size(SidebarColumn.ActualWidth, double.PositiveInfinity));
-        double height = Math.Max(CardsView.DesiredSize.Height + MainArea.Margin.Top + MainArea.Margin.Bottom, Sidebar.DesiredSize.Height + 12);
+        double height = Math.Max(CardsView.DesiredSize.Height + HomePage.Padding.Top + HomePage.Padding.Bottom + MainArea.Margin.Top + MainArea.Margin.Bottom, Sidebar.DesiredSize.Height + 12);
         double width = SidebarColumn.ActualWidth + ContentGap + cardsWidth;
 
         var area = CurrentWorkArea();
@@ -275,11 +276,11 @@ public partial class MainWindow : Window
     /// <summary>The side of a square icon button. It follows the style, like the height of every control.</summary>
     public double IconSize => (double)GetValue(IconSizeProperty);
 
-    /// <summary>What the window needs across besides the sidebar's and the cards' own widths: the gaps some styles leave round the areas.</summary>
-    private double ContentGap => MainArea.Margin.Left + MainArea.Margin.Right;
+    /// <summary>What the window needs across besides the sidebar's and the cards' own widths: the space round the areas and on the page.</summary>
+    private double ContentGap => new[] { MainArea.Margin, HomePage.Padding, CardsView.Margin }.Sum(space => space.Left + space.Right);
 
-    /// <summary>Icons only (an icon and 5 px on each side), or icons with their names.</summary>
-    private double SidebarWidth => IconSize + 10 + (_viewModel.SidebarExpanded ? 108 : 0) + Sidebar.Margin.Left + Sidebar.Margin.Right;
+    /// <summary>Icons only (an icon and 8 px on each side), or icons with their names.</summary>
+    private double SidebarWidth => IconSize + 16 + (_viewModel.SidebarExpanded ? 108 : 0) + Sidebar.Margin.Left + Sidebar.Margin.Right;
 
     private void ApplySidebar()
     {
@@ -376,14 +377,14 @@ public partial class MainWindow : Window
         private set => SetValue(StackedProperty, value);
     }
 
-    /// <summary>What a compact row needs: card margin, edge and padding 42, name 68, slider 80, and the three-dot button with its gap 12.</summary>
-    private double CompactCardWidth => 42 + 68 + 80 + 20 + IconSize;
+    /// <summary>What a compact row needs: card margin, edge and padding 30, name 68, slider 80, and the three-dot button with its gap 12.</summary>
+    private double CompactCardWidth => 30 + 68 + 80 + 20 + IconSize;
 
     /// <summary>
-    /// What a stacked row needs at the very least: card margin, edge and padding 50, name 84 and its gap 12, a slider at its
+    /// What a stacked row needs at the very least: card margin, edge and padding 38, name 84 and its gap 12, a slider at its
     /// 60 px minimum with its gap 12, the percentage 48 and the gear with its gap 6. With more room the slider grows.
     /// </summary>
-    private double StackedCardWidth => 50 + 96 + 72 + 48 + 6 + IconSize;
+    private double StackedCardWidth => 38 + 96 + 72 + 48 + 6 + IconSize;
 
     private void UpdateTargetsWidth()
     {
@@ -414,10 +415,10 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The width one row card needs besides its targets: card margin, edge and padding 50, name 112, slider at least 140,
+    /// The width one row card needs besides its targets: card margin, edge and padding 38, name 112, slider at least 140,
     /// the percentage 48, the gap before the targets 20 and the gear with its gap 12.
     /// </summary>
-    private double RowsCardWidth => 50 + 112 + 140 + 48 + 20 + 12 + IconSize;
+    private double RowsCardWidth => 38 + 112 + 140 + 48 + 20 + 12 + IconSize;
 
     /// <summary>Shows the overlay for about a second after an overlay setting changes, so you can see the result.</summary>
     private void FlashOverlay()
@@ -639,7 +640,6 @@ public partial class MainWindow : Window
     {
         bool narrow = page.ActualWidth > 0 && page.ActualWidth < PageNarrowBelow;
         menu.Horizontal = narrow;
-        body.Padding = narrow ? new Thickness(8, 8, 4, 8) : new Thickness(20, 16, 12, 16);
         PageParts.Arrange(narrow, nav, line, body);
     }
 

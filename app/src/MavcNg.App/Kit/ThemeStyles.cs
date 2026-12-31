@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 // Explicit name: an app that also uses WinForms has it twice
+using Brush = System.Windows.Media.Brush;
 using Brushes = System.Windows.Media.Brushes;
 
 namespace HouseStyle.Themes;
@@ -99,7 +100,6 @@ public static class ThemeStyles
             _ => (32.0, new Thickness(16)),
         };
         double pad = ((Thickness)res["CardPadding"]).Left;
-        res["PartLineMargin"] = new Thickness(0, pad, 0, pad);
         res["PartLineAcrossMargin"] = new Thickness(pad, 0, pad, 0);
 
         bool underline = _current["fields"] == "line";
@@ -238,5 +238,42 @@ public static class ThemeStyles
             "side" => b.Surface,
             _ => b.Raised,
         });
+    }
+
+    /// <summary>
+    /// The text colour of a TextBox; the TextBox style in Theme.xaml binds it. WPF keeps drawing the old colour when the
+    /// field was hidden while its size and then its colour changed (another spacing, then another theme), so a colour
+    /// that changes on a hidden field draws its text again once the field is shown.
+    /// </summary>
+    public static readonly DependencyProperty TextColourProperty = DependencyProperty.RegisterAttached(
+        "TextColour", typeof(Brush), typeof(ThemeStyles), new PropertyMetadata(null, OnTextColourChanged));
+
+    public static Brush? GetTextColour(DependencyObject element) => (Brush?)element.GetValue(TextColourProperty);
+
+    public static void SetTextColour(DependencyObject element, Brush? value) => element.SetValue(TextColourProperty, value);
+
+    private static void OnTextColourChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.OldValue is null || d is not UIElement { IsVisible: false } field) return;
+        field.IsVisibleChanged -= RedrawOnceShown;
+        field.IsVisibleChanged += RedrawOnceShown;
+    }
+
+    private static void RedrawOnceShown(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (sender is not UIElement { IsVisible: true } field) return;
+        field.IsVisibleChanged -= RedrawOnceShown;
+        Redraw(field);
+    }
+
+    private static void Redraw(DependencyObject element)
+    {
+        if (element is UIElement ui)
+        {
+            ui.InvalidateMeasure();
+            ui.InvalidateArrange();
+            ui.InvalidateVisual();
+        }
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++) Redraw(VisualTreeHelper.GetChild(element, i));
     }
 }

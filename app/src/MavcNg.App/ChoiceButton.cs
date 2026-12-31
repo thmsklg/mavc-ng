@@ -55,6 +55,7 @@ public sealed class ChoiceButton : Button
     {
         HorizontalContentAlignment = System.Windows.HorizontalAlignment.Left;
         Padding = new Thickness(12, 0, 12, 0);   // the shared button has a fixed height: vertical padding would clip the text
+        HouseStyle.Themes.Press.SetSize(this, 1);        // a dropdown stays still when pressed
         Content = BuildContent();
         SetResourceReference(ThemeProperty, "BrushAccent");
         Click += (_, _) => { if (!Dropdown.ConsumeClosingPress()) ShowMenu(); };

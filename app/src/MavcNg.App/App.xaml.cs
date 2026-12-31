@@ -201,14 +201,23 @@ public partial class App : System.Windows.Application
     {
         ThemeStyles.Apply(choice.Style.Name, choice.Changes);
         // The coloured edge of a target lies inside its bubble's 1 px border, so its corners are that much smaller.
+        SetHomeBrush();
         double inner = ((CornerRadius)Current.Resources["RadiusControl"]).TopLeft - 1;
         Current.Resources["RadiusTargetEdge"] = new CornerRadius(inner, 0, 0, inner);
+    }
+
+    /// <summary>What lies behind the knob cards: their panel, or the window where the style has no panel. The fade of the list needs it.</summary>
+    private static void SetHomeBrush()
+    {
+        var area = (System.Windows.Media.SolidColorBrush)Current.Resources["BrushArea"];
+        Current.Resources["BrushHome"] = area.Color.A > 0 ? area : Current.Resources["BrushBackground"];
     }
 
     private static void Refresh()
     {
         var b = ThemePalettes.Resolve(CurrentMode);
         ThemePalettes.Apply(b, CurrentAccent);
+        SetHomeBrush();
         if (Current is App app)
             app.ApplyIcons(b, CurrentAccent);
     }
