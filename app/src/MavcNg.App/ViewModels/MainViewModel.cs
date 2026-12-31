@@ -10,6 +10,7 @@ using MavcNg.App.Services;
 using HouseStyle.Themes;
 using MavcNg.App.Themes;
 using MavcNg.Audio;
+using MavcNg.Core;
 using MavcNg.Core.Config;
 using MavcNg.Core.Knobs;
 using MavcNg.Core.Protocol;
@@ -275,7 +276,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public string WiringHint =>
         !Connected ? "Connect the knob box to choose its wiring."
-        : _wiring is null ? "This knob box has older firmware. Flash the firmware below to choose its wiring."
+        : _wiring is null ? "This knob box has older firmware. Flash the firmware to choose its wiring."
         : "";
 
     /// <summary>Said when the chosen wiring is not the one the box seems to have; otherwise empty.</summary>
@@ -361,7 +362,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public string PinsHint =>
         !Connected ? "Connect the knob box to choose its pins."
-        : !_pinsKnown ? "This knob box has older firmware. Flash the firmware below to choose pins."
+        : !_pinsKnown ? "This knob box has older firmware. Flash the firmware to choose pins."
         : "";
 
     /// <summary>Gives a knob another pin. A pin another knob uses swaps over to it. The knob box stores the result.</summary>
@@ -998,7 +999,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public IReadOnlyList<Choice> OverlayHaloModes { get; } = new[]
     {
-        new Choice("text", "Around the text"), new Choice("all", "Around text and shapes"), new Choice("off", "No halo"),
+        new Choice("off", "No halo"), new Choice("text", "Around the text"), new Choice("all", "Around text and shapes"),
     };
 
     /// <summary>"text", "all" or "off".</summary>
@@ -1506,14 +1507,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         foreach (string a in apps) _known.Add(a);
         var names = apps.Concat(needed).Concat(_known)
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
+            .OrderBy(n => n, MenuOrder.Names);
 
         var list = new List<KnobTarget> { KnobTarget.None, KnobTarget.Master, KnobTarget.AllMicrophones, KnobTarget.Microphone };
         // Each microphone by name, plus any chosen one that is unplugged right now, so it stays listed.
         var mics = _mixer.ListMicrophones()
             .Concat(Knobs.SelectMany(k => k.Chosen).Where(t => t.Kind == TargetKind.Microphone && t.Name.Length > 0).Select(t => t.Name))
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
+            .OrderBy(n => n, MenuOrder.Names);
         list.AddRange(mics.Select(KnobTarget.ForMicrophone));
         list.AddRange(new[] { KnobTarget.Focused, KnobTarget.OtherApps });
         list.AddRange(names.Select(KnobTarget.ForApplication));
@@ -1535,13 +1536,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private void RebuildHiddenList()
     {
         HiddenNames.Clear();
-        foreach (string n in _hidden.Names.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+        foreach (string n in _hidden.Names.OrderBy(x => x, MenuOrder.Names))
             HiddenNames.Add(n);
 
         var all = _known.Concat(Knobs.SelectMany(k => k.Chosen)
                 .Where(t => t.Kind == TargetKind.Application).Select(t => t.Name))
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(n => n, MenuOrder.Names)
             .ToList();
 
         AppEntries.Clear();

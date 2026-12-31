@@ -708,6 +708,9 @@ public partial class MainWindow : Window
         var remove = new System.Windows.Controls.Button { Content = "Remove knob", Style = (Style)FindResource("DangerButton"), IsEnabled = _viewModel.Knobs.Count > 1, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
         System.Windows.Controls.Primitives.Popup popup = null!;
 
+        // The groups of this menu: the real knob, what this knob does in the app, and removing it (apart, so it is not clicked by mistake)
+        System.Windows.Controls.Border Line() => new() { Height = 1, Background = (System.Windows.Media.Brush)FindResource("BrushLine"), Margin = new Thickness(0, 12, 0, 12) };
+
         var panel = new System.Windows.Controls.StackPanel();
         panel.Children.Add(new System.Windows.Controls.TextBlock { Text = knob.LongTitle, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10), Foreground = (System.Windows.Media.Brush)FindResource("BrushText") });
 
@@ -740,14 +743,14 @@ public partial class MainWindow : Window
         panel.Children.Add(Switch("Follow the knob box", nameof(KnobViewModel.UseHardware),
             "Off: turning the real knob does nothing; only the slider and presets move this knob. For a knob with no potentiometer, such as the microphone."));
         panel.Children.Add(Switch("Reverse direction", nameof(KnobViewModel.Reverse)));
-        panel.Children.Add(Switch("Show on the overlay", nameof(KnobViewModel.ShowInOverlay),
-            "Off: this knob is left out of the overlay. For a knob with no real knob, such as the microphone."));
-        panel.Children.Add(Switch("Keep it at this level", nameof(KnobViewModel.HoldLevel),
-            "Every 2 seconds its targets are checked and set back to this level if a program changed them. For a microphone that apps keep turning down."));
         panel.Children.Add(live);
         panel.Children.Add(calibrate);
-        // Apart from the rest, so it is not clicked by mistake.
-        panel.Children.Add(new System.Windows.Controls.Border { Height = 1, Background = (System.Windows.Media.Brush)FindResource("BrushLine"), Margin = new Thickness(0, 12, 0, 12) });
+        panel.Children.Add(Line());
+        panel.Children.Add(Switch("Keep it at this level", nameof(KnobViewModel.HoldLevel),
+            "Every 2 seconds its targets are checked and set back to this level if a program changed them. For a microphone that apps keep turning down."));
+        panel.Children.Add(Switch("Show on the overlay", nameof(KnobViewModel.ShowInOverlay),
+            "Off: this knob is left out of the overlay. For a knob with no real knob, such as the microphone."));
+        panel.Children.Add(Line());
         panel.Children.Add(remove);
 
         popup = new System.Windows.Controls.Primitives.Popup

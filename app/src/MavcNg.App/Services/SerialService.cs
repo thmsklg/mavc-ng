@@ -224,7 +224,7 @@ public sealed class SerialService : IDisposable
     /// </summary>
     public string? FindBoard()
     {
-        foreach (string name in SerialPort.GetPortNames().OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+        foreach (string name in AvailablePorts())
         {
             if (Identify(name)) return name;
         }
@@ -260,7 +260,7 @@ public sealed class SerialService : IDisposable
         }
     }
 
-    public static IReadOnlyList<string> AvailablePorts() => SerialPort.GetPortNames().OrderBy(p => p).ToList();
+    public static IReadOnlyList<string> AvailablePorts() => SerialPort.GetPortNames().OrderBy(p => p, MavcNg.Core.MenuOrder.Names).ToList();
 
     /// <summary>
     /// What each COM port is, by the name Windows shows in Device Manager (for example "Silicon Labs CP210x USB to UART

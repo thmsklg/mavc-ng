@@ -51,19 +51,7 @@ public sealed class MicMonitor : IDisposable
     /// <summary>Every microphone that is connected and switched on in Windows.</summary>
     public IReadOnlyList<MicInfo> List()
     {
-        var list = new List<MicInfo>();
-        try
-        {
-            lock (_gate)
-            {
-                foreach (MMDevice mic in Enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
-                    using (mic) list.Add(new MicInfo(mic.ID, mic.FriendlyName));
-            }
-        }
-        catch (COMException)
-        {
-        }
-        return list;
+        lock (_gate) return ListUnlocked();
     }
 
     /// <summary>Whether a microphone is being played through the speakers right now.</summary>
@@ -156,7 +144,7 @@ public sealed class MicMonitor : IDisposable
         }
     }
 
-    private IEnumerable<MicInfo> ListUnlocked()
+    private IReadOnlyList<MicInfo> ListUnlocked()
     {
         var list = new List<MicInfo>();
         try
@@ -167,7 +155,7 @@ public sealed class MicMonitor : IDisposable
         catch (COMException)
         {
         }
-        return list;
+        return list.OrderBy(m => m.Name, MavcNg.Core.MenuOrder.Names).ToList();
     }
 
     private Channel Get(MicInfo info)

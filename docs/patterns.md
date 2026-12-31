@@ -129,8 +129,11 @@ option. Use it instead of a ComboBox, so all menus look and behave the same.
 
 ```xml
 <local:ChoiceButton ItemsSource="{Binding OverlayStyles}" SelectedValue="{Binding OverlayStyle, Mode=TwoWay}"
-                    SelectedValuePath="Name" DisplayMemberPath="Label" Style="{StaticResource ButtonBase}" />
+                    SelectedValuePath="Name" DisplayMemberPath="Label" />
 ```
+
+Names in a menu (apps, microphones, ports) are sorted with `MenuOrder.Names`. A fixed list goes from none to most, or from
+the usual choice to the special one.
 
 Options are usually `Choice(Name, Label)` records from the view model. An option with a `Swatch` brush shows a
 colour dot.
@@ -145,12 +148,12 @@ goes back to it. Put each one in a settings row with a muted 88 px label on the 
 ```
 
 **`GroupHeader`** and **`SectionHeader`**: how a long settings page is cut up. A `GroupHeader` is a card-title line with a
-1 px rule under it ("Knobs", "Knob box"): a page has two to four. Inside a group, each `SectionHeader` is the grey capitals
+1 px rule under it ("Knob box", "Knobs"): a page has two to four, in the order a user needs them. Inside a group, each `SectionHeader` is the grey capitals
 heading of one setting, with an info icon (`Info="…"`) for any explanation longer than a line. Set `First="True"` on the first
 group, which needs no space above it.
 
 ```xml
-<local:GroupHeader Title="Knobs" First="True" />
+<local:GroupHeader Title="Knob box" First="True" />
 <local:SectionHeader Title="REVERSE DIRECTION" Info="Turn a knob's direction around." />
 ```
 
@@ -162,7 +165,7 @@ group. A press outside closes it; `Dropdown.ConsumeClosingPress()` stops that sa
 
 **`TargetButton`** (`TargetButton.cs`): the "+ Add target" button. Its `DataContext` is anything that implements
 `ITargetHolder` (a knob card or a preset). A preset also implements `IKnobPicker`, which adds a "Knobs" group so a
-preset can set everything on a knob. Targets are grouped Functions, Input, Output, Apps.
+preset can set everything on a knob. Targets are grouped running apps, functions, output, input, apps that are not running.
 
 **`NavMenu`** (`NavMenu.xaml`): the side menu used by Settings and Presets. Give it `ItemsSource`, an
 `ItemTemplate` built on `NavButton`, and optionally a `Footer` (for example "+ New preset").

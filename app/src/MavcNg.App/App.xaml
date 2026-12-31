@@ -33,6 +33,11 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource BrushDangerLine}" />
             </Style>
 
+            <Style TargetType="local:ChoiceButton" BasedOn="{StaticResource ButtonBase}">
+                <Setter Property="MaxWidth" Value="320" />
+                <Setter Property="HorizontalAlignment" Value="Left" />
+            </Style>
+
             <Style x:Key="Muted" TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{DynamicResource BrushMuted}" />
             </Style>

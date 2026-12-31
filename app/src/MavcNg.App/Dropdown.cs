@@ -209,10 +209,13 @@ public static class Dropdown
         return false;
     }
 
+    /// <summary>As high as the text beside it needs, so it keeps its distance from the edges of a button.</summary>
+    private const double PictureSize = 16;
+
     /// <summary>A small picture in front of a text, in a row and on the button that opens the list.</summary>
     internal static System.Windows.Controls.Image PictureBox(System.Windows.Media.ImageSource? picture)
     {
-        var image = new System.Windows.Controls.Image { Source = picture, Width = 24, Height = 24, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+        var image = new System.Windows.Controls.Image { Source = picture, Width = PictureSize, Height = PictureSize, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         System.Windows.Media.RenderOptions.SetBitmapScalingMode(image, System.Windows.Media.BitmapScalingMode.HighQuality);
         return image;
     }

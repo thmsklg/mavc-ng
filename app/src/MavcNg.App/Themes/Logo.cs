@@ -15,7 +15,7 @@ public sealed record Logo(string Name, string DisplayName, string Files)
     public static IReadOnlyList<Logo> All { get; } = new[] { Knob, Legacy };
 
     /// <summary>The size in the icon file that the settings show: twice the size on screen, so it is sharp on every display.</summary>
-    private const int PictureSize = 48;
+    private const int PictureSize = 32;
 
     /// <summary>The logo in the current theme and accent, for the list in the settings.</summary>
     public ImageSource Picture => BitmapFrame.Create(ThemePalettes.IconUri(this, ThemePalettes.Resolve(App.CurrentMode), App.CurrentAccent))
