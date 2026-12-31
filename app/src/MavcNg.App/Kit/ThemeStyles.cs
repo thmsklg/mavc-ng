@@ -124,6 +124,7 @@ public static class ThemeStyles
     /// <summary>The brushes a style decides. ThemePalettes.Apply calls this after its own, so a new theme keeps the style.</summary>
     internal static void Paint(ResourceDictionary res, ThemePalettes.Base b, string accent, string accentText)
     {
+        KeyboardRing.Watch();   // here and not in a static constructor: style names can be read on any thread
         SolidColorBrush Over(string top, string under, double amount) => ThemePalettes.Brush(ThemePalettes.Mix(top, under, amount));
 
         switch (_current["buttons"])

@@ -92,11 +92,13 @@
 
     <!-- Every ordinary button: flat fill with an edge close to it (a brighter one looks pixelated in the corners), no shadow -->
     <!-- The thin grey ring, 2 px, outside the button with a 2 px gap, so no border can hide it. Windows shows it only while moving with the keyboard, never after a mouse click. -->
+    <!-- The ring shows only while moving with Tab or the arrow keys (KeyboardRing.cs) -->
+    <BooleanToVisibilityConverter x:Key="ShownWhen" />
     <Style x:Key="FocusRing">
         <Setter Property="Control.Template">
             <Setter.Value>
                 <ControlTemplate>
-                    <Rectangle Margin="-4" RadiusX="{DynamicResource RadiusRing}" RadiusY="{DynamicResource RadiusRing}" Stroke="{DynamicResource BrushRing}" StrokeThickness="2" SnapsToDevicePixels="True" />
+                    <Rectangle Margin="-4" RadiusX="{DynamicResource RadiusRing}" RadiusY="{DynamicResource RadiusRing}" Stroke="{DynamicResource BrushRing}" StrokeThickness="2" SnapsToDevicePixels="True" Visibility="{Binding Path=(kit:KeyboardRing.Shown), Converter={StaticResource ShownWhen}}" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -109,7 +111,7 @@
         <Setter Property="Control.Template">
             <Setter.Value>
                 <ControlTemplate>
-                    <Rectangle RadiusX="{DynamicResource RadiusRow}" RadiusY="{DynamicResource RadiusRow}" Stroke="{DynamicResource BrushRing}" StrokeThickness="2" SnapsToDevicePixels="True" />
+                    <Rectangle RadiusX="{DynamicResource RadiusRow}" RadiusY="{DynamicResource RadiusRow}" Stroke="{DynamicResource BrushRing}" StrokeThickness="2" SnapsToDevicePixels="True" Visibility="{Binding Path=(kit:KeyboardRing.Shown), Converter={StaticResource ShownWhen}}" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -286,7 +288,7 @@
             <Setter.Value>
                 <ControlTemplate>
                     <Rectangle Width="44" Height="28" Margin="-4,-4,0,-4" HorizontalAlignment="Left" VerticalAlignment="Center" RadiusX="13" RadiusY="13"
-                               Stroke="{DynamicResource BrushRing}" StrokeThickness="2" SnapsToDevicePixels="True" />
+                               Stroke="{DynamicResource BrushRing}" StrokeThickness="2" SnapsToDevicePixels="True" Visibility="{Binding Path=(kit:KeyboardRing.Shown), Converter={StaticResource ShownWhen}}" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

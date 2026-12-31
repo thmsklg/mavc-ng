@@ -38,7 +38,8 @@ could be tested.
   when the sidebar opens. No lines between areas.
 - Buttons and edges are a small step from what is behind them. `CardStyle` and the areas see to that; a block of our own gets
   `kit:ThemeStyles.Area="card"`, or `"side"` for one in `BrushSurface`.
-- Where the keyboard is: one thin grey ring on everything (`FocusRing`), set by the shared styles, never per control. It marks the
+- Where the keyboard is: one thin grey ring on everything (`FocusRing`), set by the shared styles, never per control. It shows only
+  while someone moves with Tab or the arrow keys, not after a click, a shortcut or Alt + Tab (`KeyboardRing`). It marks the
   thing Enter or Space acts on, so a container (`ItemsControl`, `ContentControl`) gets `Focusable="False"`.
 - The focus ring sits 4 px outside a button. A scroll area cuts it off, so leave a 4 px margin inside.
 - Cards and panels: `CardStyle`, with corner radius `RadiusCard` and a 1 px border.

@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
+using HouseStyle.Themes;
 using Border = System.Windows.Controls.Border;
 using Brushes = System.Windows.Media.Brushes;
 using Button = System.Windows.Controls.Button;
@@ -102,10 +103,8 @@ public sealed class Dialog : Window
         // The default button has the focus but no ring at first: its colour and the Enter hint already say it. The ring
         // comes with the first Tab or arrow key, when it is needed to see where the focus goes.
         var defaultButton = (Button)row.Children[^1];
-        defaultButton.FocusVisualStyle = null;
         PreviewKeyDown += (_, e) =>
         {
-            if (e.Key is Key.Tab or Key.Left or Key.Right or Key.Up or Key.Down) defaultButton.ClearValue(FocusVisualStyleProperty);
             if (e.Key != Key.Escape) return;
             e.Handled = true;
             Close();
@@ -113,6 +112,7 @@ public sealed class Dialog : Window
         Loaded += (_, _) =>
         {
             Activate();
+            KeyboardRing.Shown = false;
             defaultButton.Focus();
         };
     }
