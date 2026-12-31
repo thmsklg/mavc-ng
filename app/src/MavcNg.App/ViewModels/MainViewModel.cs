@@ -10,6 +10,7 @@ using MavcNg.App.Services;
 using HouseStyle.Themes;
 using MavcNg.App.Themes;
 using MavcNg.Audio;
+using MavcNg.Core;
 using MavcNg.Core.Config;
 using MavcNg.Core.Knobs;
 using MavcNg.Core.Protocol;
@@ -78,7 +79,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _pinsKnown = false;
         _wiring = null;
         WiringChanged();
-        Changed(nameof(FirmwareText), nameof(PinChoices), nameof(PinRows), nameof(PinsAvailable), nameof(PinsHint));
+        Changed(nameof(FirmwareText), nameof(FlashReminder), nameof(PinChoices), nameof(PinRows), nameof(PinsAvailable), nameof(PinsHint));
         _serial = new SerialService(_config.SerialPort, _config.BaudRate);
         _serial.TextReceived += text => { if (_showBoxOutput) _serialLog.Add(text); };
         _serial.FrameReceived += frame => _work.Writer.TryWrite(new Work(frame.KnobIndex, frame.Value, FromHardware: true));
@@ -97,7 +98,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _serial.VersionReceived += version => Post(() =>
         {
             _firmwareVersion = version;
-            Changed(nameof(FirmwareText));
+            Changed(nameof(FirmwareText), nameof(FlashReminder));
         });
         _serial.PinsReceived += pins => Post(() =>
         {
@@ -275,7 +276,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public string WiringHint =>
         !Connected ? "Connect the knob box to choose its wiring."
-        : _wiring is null ? "This knob box has older firmware. Flash the firmware below to choose its wiring."
+        : _wiring is null ? "This knob box has older firmware. Flash the firmware to choose its wiring."
         : "";
 
     /// <summary>Said when the chosen wiring is not the one the box seems to have; otherwise empty.</summary>
@@ -361,7 +362,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public string PinsHint =>
         !Connected ? "Connect the knob box to choose its pins."
-        : !_pinsKnown ? "This knob box has older firmware. Flash the firmware below to choose pins."
+        : !_pinsKnown ? "This knob box has older firmware. Flash the firmware to choose pins."
         : "";
 
     /// <summary>Gives a knob another pin. A pin another knob uses swaps over to it. The knob box stores the result.</summary>
@@ -533,8 +534,20 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>What the firmware reported about itself.</summary>
     public string FirmwareText => _firmwareVersion.Length > 0
-        ? $"MAVC-NG firmware, protocol version {_firmwareVersion}"
+        ? $"MAVC-NG firmware, protocol version {_firmwareVersion}{(FirmwareVersion.IsOlder(BoxFirmware, DeviceTools.FirmwareImageVersion) ? $". Version {DeviceTools.FirmwareImageVersion} is ready to flash." : "")}"
         : "Firmware not identified yet";
+
+    private int? BoxFirmware => int.TryParse(_firmwareVersion, out int version) ? version : null;
+
+    /// <summary>True while Home reminds the user to flash: this MAVC-NG came with newer firmware than the connected box has.</summary>
+    public bool FlashReminder => Connected && FirmwareVersion.Remind(BoxFirmware, DeviceTools.FirmwareImageVersion, _config.SkippedFirmware);
+
+    /// <summary>No more reminders for the firmware this MAVC-NG came with. A newer one is announced again.</summary>
+    public void SkipFirmware()
+    {
+        SaveViewChoice(c => c.SkippedFirmware = DeviceTools.FirmwareImageVersion ?? 0);
+        Changed(nameof(FlashReminder));
+    }
 
     /// <summary>"Automatic" plus every COM port Windows lists right now, each with what device it is.</summary>
     public IReadOnlyList<Choice> PortChoices
@@ -838,7 +851,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public bool Connected
     {
         get => _connected;
-        private set => SetField(ref _connected, value, nameof(Connected), nameof(ConnectionText), nameof(PinsAvailable), nameof(PinsHint));
+        private set => SetField(ref _connected, value, nameof(Connected), nameof(ConnectionText), nameof(FlashReminder), nameof(PinsAvailable), nameof(PinsHint));
     }
 
     public string ConnectionText => Connected ? "Connected" : "Not connected";
@@ -986,7 +999,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public IReadOnlyList<Choice> OverlayHaloModes { get; } = new[]
     {
-        new Choice("text", "Around the text"), new Choice("all", "Around text and shapes"), new Choice("off", "No halo"),
+        new Choice("off", "No halo"), new Choice("text", "Around the text"), new Choice("all", "Around text and shapes"),
     };
 
     /// <summary>"text", "all" or "off".</summary>
@@ -1494,14 +1507,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         foreach (string a in apps) _known.Add(a);
         var names = apps.Concat(needed).Concat(_known)
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
+            .OrderBy(n => n, MenuOrder.Names);
 
         var list = new List<KnobTarget> { KnobTarget.None, KnobTarget.Master, KnobTarget.AllMicrophones, KnobTarget.Microphone };
         // Each microphone by name, plus any chosen one that is unplugged right now, so it stays listed.
         var mics = _mixer.ListMicrophones()
             .Concat(Knobs.SelectMany(k => k.Chosen).Where(t => t.Kind == TargetKind.Microphone && t.Name.Length > 0).Select(t => t.Name))
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
+            .OrderBy(n => n, MenuOrder.Names);
         list.AddRange(mics.Select(KnobTarget.ForMicrophone));
         list.AddRange(new[] { KnobTarget.Focused, KnobTarget.OtherApps });
         list.AddRange(names.Select(KnobTarget.ForApplication));
@@ -1523,13 +1536,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private void RebuildHiddenList()
     {
         HiddenNames.Clear();
-        foreach (string n in _hidden.Names.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+        foreach (string n in _hidden.Names.OrderBy(x => x, MenuOrder.Names))
             HiddenNames.Add(n);
 
         var all = _known.Concat(Knobs.SelectMany(k => k.Chosen)
                 .Where(t => t.Kind == TargetKind.Application).Select(t => t.Name))
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(n => n, MenuOrder.Names)
             .ToList();
 
         AppEntries.Clear();
@@ -1993,7 +2006,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>
-    /// A view choice (layout, sidebar) is saved straight away, but on its own: other changes that are not saved
+    /// A view choice (layout, sidebar, skipped firmware) is saved straight away, but on its own: other changes that are not saved
     /// yet stay unsaved.
     /// </summary>
     private void SaveViewChoice(Action<AppConfig> set)

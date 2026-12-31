@@ -37,6 +37,12 @@ public static class DeviceTools
     /// <summary>The firmware image that ships with the app, ready to write at address 0.</summary>
     public static string FirmwareImage => Path.Combine(AppContext.BaseDirectory, "Firmware", "mavc-ng-esp32.bin");
 
+    /// <summary>The protocol version of that image. Null when the file is missing.</summary>
+    public static int? FirmwareImageVersion => ImageVersion.Value;
+
+    private static readonly Lazy<int?> ImageVersion = new(() =>
+        File.Exists(FirmwareImage) ? MavcNg.Core.Protocol.FirmwareVersion.InImage(File.ReadAllBytes(FirmwareImage)) : null);
+
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(10) };
 
     // ---------------------------------------------------------------- downloads

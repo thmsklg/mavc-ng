@@ -84,18 +84,18 @@ resources, so a style that a shared control needs must be app-wide.
 
 ### Styles (Theme.xaml and App.xaml)
 
-| Style                                          | Use it for                                                                                                                   |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `ButtonBase` (also the default `Button` style) | Every ordinary button.                                                                                                       |
-| `PrimaryButton`                                | The one main action of a view (Apply, Start).                                                                                |
-| `Switch`                                       | Every on/off setting. Put the label in `Content`.                                                                            |
-| `RowButton`                                    | A row of a menu, dropdown or side menu. It lights up under the mouse but never moves: only a real button sinks when pressed. |
-| `NavButton`                                    | Items in a side menu (settings sections, presets). Uses `local:NavState.IsSelected` for the lighter grey fill.               |
-| `PageTitle`, `SectionLabel`, `Hint`            | Page title, grey section heading, grey explanation.                                                                          |
-| `PagePart`, `PartLine`                         | A page made of parts: a menu, a line, the page beside it. `PageParts.Arrange` places them, side by side or stacked.          |
-| `Muted`, `Label`                               | Captions on the calibration page. `Label` is the small grey capitals used under big numbers ("VOLUME").                      |
-| Default `TextBox`                              | Every text box. Put placeholder text in `Tag`; it shows while the box is empty.                                              |
-| Default `ScrollViewer`                         | No dotted focus box around whole pages.                                                                                      |
+| Style                                          | Use it for                                                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `ButtonBase` (also the default `Button` style) | Every ordinary button.                                                                                                         |
+| `PrimaryButton`                                | The one main action of a view (Apply, Start).                                                                                  |
+| `Switch`                                       | Every on/off setting. Put the label in `Content`.                                                                              |
+| `RowButton`                                    | A row of a menu, dropdown or side menu. It lights up under the mouse but never moves: only a real button shrinks when pressed. |
+| `NavButton`                                    | Items in a side menu (settings sections, presets). Uses `local:NavState.IsSelected` for the lighter grey fill.                 |
+| `PageTitle`, `SectionLabel`, `Hint`            | Page title, grey section heading, grey explanation.                                                                            |
+| `PagePart`, `PartLine`                         | A page made of parts: a menu, a line, the page beside it. `PageParts.Arrange` places them, side by side or stacked.            |
+| `Muted`, `Label`                               | Captions on the calibration page. `Label` is the small grey capitals used under big numbers ("VOLUME").                        |
+| Default `TextBox`                              | Every text box. Put placeholder text in `Tag`; it shows while the box is empty.                                                |
+| Default `ScrollViewer`                         | No dotted focus box around whole pages.                                                                                        |
 
 ### Styles (MainWindow.xaml)
 
@@ -129,8 +129,11 @@ option. Use it instead of a ComboBox, so all menus look and behave the same.
 
 ```xml
 <local:ChoiceButton ItemsSource="{Binding OverlayStyles}" SelectedValue="{Binding OverlayStyle, Mode=TwoWay}"
-                    SelectedValuePath="Name" DisplayMemberPath="Label" Style="{StaticResource ButtonBase}" />
+                    SelectedValuePath="Name" DisplayMemberPath="Label" />
 ```
+
+Names in a menu (apps, microphones, ports) are sorted with `MenuOrder.Names`. A fixed list goes from none to most, or from
+the usual choice to the special one.
 
 Options are usually `Choice(Name, Label)` records from the view model. An option with a `Swatch` brush shows a
 colour dot.
@@ -145,12 +148,12 @@ goes back to it. Put each one in a settings row with a muted 88 px label on the 
 ```
 
 **`GroupHeader`** and **`SectionHeader`**: how a long settings page is cut up. A `GroupHeader` is a card-title line with a
-1 px rule under it ("Knobs", "Knob box"): a page has two to four. Inside a group, each `SectionHeader` is the grey capitals
+1 px rule under it ("Knob box", "Knobs"): a page has two to four, in the order a user needs them. Inside a group, each `SectionHeader` is the grey capitals
 heading of one setting, with an info icon (`Info="…"`) for any explanation longer than a line. Set `First="True"` on the first
 group, which needs no space above it.
 
 ```xml
-<local:GroupHeader Title="Knobs" First="True" />
+<local:GroupHeader Title="Knob box" First="True" />
 <local:SectionHeader Title="REVERSE DIRECTION" Info="Turn a knob's direction around." />
 ```
 
@@ -162,7 +165,7 @@ group. A press outside closes it; `Dropdown.ConsumeClosingPress()` stops that sa
 
 **`TargetButton`** (`TargetButton.cs`): the "+ Add target" button. Its `DataContext` is anything that implements
 `ITargetHolder` (a knob card or a preset). A preset also implements `IKnobPicker`, which adds a "Knobs" group so a
-preset can set everything on a knob. Targets are grouped Functions, Input, Output, Apps.
+preset can set everything on a knob. Targets are grouped running apps, functions, output, input, apps that are not running.
 
 **`NavMenu`** (`NavMenu.xaml`): the side menu used by Settings and Presets. Give it `ItemsSource`, an
 `ItemTemplate` built on `NavButton`, and optionally a `Footer` (for example "+ New preset").
@@ -178,9 +181,8 @@ quick click shows too. Use it for refresh buttons.
 **Scroll bars** (style in `App.xaml`, `AutoHideBar.cs`): 4 px and hidden, everywhere by themselves. A bar shows when it
 appears, while the page scrolls and while the mouse is on it, then fades out.
 
-**`ScrollFade`** (`ScrollFade.cs`): fades at the top and bottom of a scroll area that only show where there is more
-to scroll. Set `local:ScrollFade.Top` and `local:ScrollFade.Bottom` on a `ScrollViewer` to two rectangles placed
-over it (see the settings and preset pages).
+**`ScrollFade`** (`Kit/ScrollFade.cs`): nothing that scrolls is cut off hard. Set `ScrollFade.Colour` on a `ScrollViewer` to the
+brush behind it (`BrushSurface`, or `BrushPage` for a page); it fades out over 12 px where there is more.
 
 **Converters** (`Helpers/`): `FillOrMinimumWidth` (cards fill the window but never get narrower than a minimum;
 below that the row scrolls).

@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:kit="clr-namespace:HouseStyle.Controls">
     <!-- Quick setup: all knobs at once. The buttons stand above the list, so they stay in reach and in place however many knobs there are. -->
-    <Border Style="{StaticResource PagePart}" Margin="12" Padding="24,20">
+    <Border Style="{StaticResource PagePart}" Padding="{DynamicResource CardPadding}">
         <DockPanel MaxWidth="720" HorizontalAlignment="Left">
             <TextBlock DockPanel.Dock="Top" x:Name="HeadingText" Style="{StaticResource PageTitle}" TextWrapping="Wrap" />
             <!-- Room for two lines in every step, so the buttons never move -->
@@ -14,7 +14,7 @@
                 <Button x:Name="MainButton" Style="{StaticResource PrimaryButton}" MinWidth="130" Margin="0,0,8,0" Click="Main_Click" />
                 <Button x:Name="CancelButton" Content="Cancel" Click="Cancel_Click" ToolTip="Leaves every knob as it was" />
             </StackPanel>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" kit:ScrollFade.Colour="{DynamicResource BrushSurface}">
                 <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>

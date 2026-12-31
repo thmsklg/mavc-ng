@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:MavcNg.App"
+        xmlns:controls="clr-namespace:HouseStyle.Controls"
         xmlns:helpers="clr-namespace:MavcNg.App.Helpers"
         xmlns:kit="clr-namespace:HouseStyle.Themes"
         xmlns:services="clr-namespace:MavcNg.App.Services"
@@ -265,12 +266,18 @@
                                                              KeyDown="Level_KeyDown" />
                                                     <Slider MinWidth="0" Minimum="0" Maximum="100" SmallChange="2" Value="{Binding Level, Mode=TwoWay}" ToolTip="Drag it or turn the mouse wheel to set the volume" />
 
-                                                    <!-- Targets: up to four rows visible, scrolls beyond that -->
-                                                    <ListBox ItemsSource="{Binding Chosen}" MaxHeight="176" Margin="0,14,0,0" Background="Transparent" BorderThickness="0"
+                                                    <!-- Targets: up to four rows visible, scrolls beyond that. The list reaches into the card's padding, so its scroll bar stands beside the bubbles. -->
+                                                    <ListBox ItemsSource="{Binding Chosen}" MaxHeight="176" Margin="0,14,-8,0" Padding="0,0,8,0" Background="Transparent" BorderThickness="0"
                                                              SelectionMode="Extended" AllowDrop="True" DragOver="Targets_DragOver" Drop="Targets_Drop" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                                              PreviewMouseLeftButtonDown="Targets_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="Targets_PreviewMouseLeftButtonUp"
                                                              PreviewMouseMove="Targets_PreviewMouseMove" GiveFeedback="Targets_GiveFeedback" PreviewKeyDown="Targets_PreviewKeyDown"
-                                                             ItemContainerStyle="{StaticResource TargetItem}" ItemTemplate="{StaticResource TargetBubble}" />
+                                                             ItemContainerStyle="{StaticResource TargetItem}" ItemTemplate="{StaticResource TargetBubble}">
+                                                        <ListBox.Resources>
+                                                            <Style TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
+                                                                <Setter Property="controls:ScrollFade.Colour" Value="{DynamicResource BrushRaised}" />
+                                                            </Style>
+                                                        </ListBox.Resources>
+                                                    </ListBox>
 
                                                     <!-- Add target: a bubble the same width as the target bubbles, so it reads as part of the list -->
                                                     <local:TargetButton Content="+  Add target" Style="{StaticResource ButtonBase}" Margin="0,8,0,0" Padding="18,0"
@@ -431,7 +438,7 @@
                 </Grid.RowDefinitions>
 
                 <!-- Top: the expand button, then a line that sets it apart from the pages -->
-                <StackPanel Grid.Row="0" Margin="5,4,5,0">
+                <StackPanel Grid.Row="0" Margin="8,4,8,0">
                     <!-- Expand or collapse the sidebar: the classic pane icon, at the very top -->
                     <Button Command="{Binding ToggleSidebarCommand}" AutomationProperties.Name="Sidebar" local:NavState.Shortcut="Ctrl+B" Margin="0,0,0,8">
                         <Button.Style>
@@ -452,7 +459,7 @@
                 </StackPanel>
 
                 <!-- The pages: home, presets, calibrate; the one shown is marked. Settings is at the bottom. -->
-                <StackPanel Grid.Row="1" Margin="5,0,5,0">
+                <StackPanel Grid.Row="1" Margin="8,0">
                     <!-- Home: the knob cards. The sidebar marks the view being shown: home, presets, calibrate or settings. -->
                     <Button Style="{StaticResource SideButton}" x:Name="HomeButton" Content="&#xE80F;" Tag="Home" Click="Home_Click"
                             AutomationProperties.Name="Home" />
@@ -465,7 +472,7 @@
                 </StackPanel>
 
                 <!-- Save and discard: only while something is unsaved; the space is always kept -->
-                <StackPanel Grid.Row="2" Margin="5,0,5,4">
+                <StackPanel Grid.Row="2" Margin="8,0">
                     <StackPanel.Style>
                         <Style TargetType="StackPanel">
                             <Setter Property="Visibility" Value="Collapsed" />
@@ -483,7 +490,7 @@
                 </StackPanel>
 
                 <!-- Bottom: settings, then the connection -->
-                <StackPanel Grid.Row="3" Margin="5,0,5,0">
+                <StackPanel Grid.Row="3" Margin="8,0">
                     <Grid>
                         <Button Style="{StaticResource SideButton}" x:Name="SettingsButton" AutomationProperties.Name="Settings" Content="&#xE713;" Tag="Settings"
                                 local:NavState.Shortcut="Ctrl+." Command="{Binding OpenSettingsCommand}" />
@@ -616,7 +623,8 @@
             <Grid.RowDefinitions><RowDefinition Height="*" />
             </Grid.RowDefinitions>
             <!-- Cards: the knobs. Columns (side by side) or rows (stacked), switched at the top right. -->
-            <Grid x:Name="CardsView" Grid.Row="0" Margin="6">
+            <Border x:Name="HomePage" Padding="{DynamicResource CardPadding}">
+            <Grid x:Name="CardsView" Margin="-6">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -624,11 +632,43 @@
                 </Grid.RowDefinitions>
                 <!-- The knob box is not working: say so where the levels are, with the reason and the way to fix it.
                      Shown after a few seconds without a connection, so it never flashes up at the start (see ConnectionNotice in code). -->
-                <Border x:Name="ConnectionNotice" Visibility="Collapsed" Margin="6,6,6,2" Padding="12,4,4,4" CornerRadius="{DynamicResource RadiusControl}"
-                        Background="{DynamicResource BrushDangerTint}" BorderBrush="{DynamicResource BrushDangerLine}" BorderThickness="1">
+                <Border x:Name="ConnectionNotice" Visibility="Collapsed" Margin="6,6,6,2" Padding="12,4,4,4" Style="{StaticResource DangerNotice}">
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="Fix it" Margin="12,0,0,0" Padding="12,0" Click="ConnectionFix_Click" ToolTip="Opens Settings, Hardware: the port, the driver and the firmware" />
                         <TextBlock Text="{Binding ConnectionProblem}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </DockPanel>
+                </Border>
+                <!-- The app came with newer firmware than the box has. Only while the box is connected, so never together with the notice above. -->
+                <Border Margin="6,6,6,2" Padding="12,4,4,4">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource Notice}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding FlashReminder}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <DockPanel>
+                        <WrapPanel>
+                            <WrapPanel.Style>
+                                <Style TargetType="WrapPanel">
+                                    <Setter Property="DockPanel.Dock" Value="Right" />
+                                    <Setter Property="Margin" Value="12,0,0,0" />
+                                    <Style.Triggers>
+                                        <!-- Very narrow: the text needs the whole width, so the buttons go below it -->
+                                        <DataTrigger Binding="{Binding Compact, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                            <Setter Property="DockPanel.Dock" Value="Bottom" />
+                                            <Setter Property="Margin" Value="0,8,0,0" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </WrapPanel.Style>
+                            <Button Content="Skip…" Margin="0,0,8,0" Click="SkipFirmware_Click" ToolTip="Keep the firmware the knob box has now" />
+                            <Button Content="Flash firmware…" Style="{StaticResource PrimaryButton}" Click="Flash_Click" IsEnabled="{Binding DeviceIdle}" />
+                        </WrapPanel>
+                        <TextBlock Text="The knob box needs the new firmware that came with this version." VerticalAlignment="Center" TextWrapping="Wrap" />
                     </DockPanel>
                 </Border>
                 <!-- Above the cards: the presets on the left, the tools of this page on the right -->
@@ -747,7 +787,7 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ItemsControl">
-                                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" controls:ScrollFade.Colour="{DynamicResource BrushPage}">
                                             <!-- The cards, then "+" right after the last one; it scrolls with them -->
                                             <StackPanel Orientation="Horizontal">
                                                 <ItemsPresenter />
@@ -778,11 +818,11 @@
                                                         <RowDefinition Height="*" />
                                                         <RowDefinition Height="Auto" />
                                                     </Grid.RowDefinitions>
-                                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" controls:ScrollFade.Colour="{DynamicResource BrushPage}">
                                                         <ItemsPresenter />
                                                     </ScrollViewer>
                                                     <!-- Seldom needed, so a quiet line under the cards; it stays in view while they scroll -->
-                                                    <Button Grid.Row="1" Style="{StaticResource AddKnobButton}" Margin="6,2,6,2" Padding="12,0" HorizontalAlignment="Left"
+                                                    <Button Grid.Row="1" Style="{StaticResource AddKnobButton}" Margin="6,2,6,6" Padding="12,0" HorizontalAlignment="Left"
                                                             BorderBrush="Transparent" Content="+  Add knob" />
                                                 </Grid>
                                             </ControlTemplate>
@@ -826,6 +866,7 @@
                     </ItemsControl.Style>
                 </ItemsControl>
             </Grid>
+            </Border>
 
             <!-- Presets: a list on the left, the chosen preset on the right. Same frame as the settings. -->
             <!-- Calibration: a page like presets and settings -->
@@ -848,7 +889,7 @@
                         </Grid.RowDefinitions>
 
                         <!-- The list of presets: scrolls when there are many -->
-                        <Border x:Name="PresetsNav" Style="{StaticResource PagePart}" Padding="4,6">
+                        <Border x:Name="PresetsNav" Style="{StaticResource PagePart}">
                         <local:NavMenu x:Name="PresetsMenu" ItemsSource="{Binding Presets}"
                                        ItemTemplate="{StaticResource PresetNavTemplate}">
                             <local:NavMenu.Footer>
@@ -857,12 +898,11 @@
                         </local:NavMenu>
                         </Border>
 
-                        <!-- The chosen preset, with a fade at both ends of its scroll area -->
+                        <!-- The chosen preset -->
                         <Border x:Name="PresetsLine" />
                         <Border x:Name="PresetsBody" Style="{StaticResource PagePart}">
                         <Grid>
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                                          local:ScrollFade.Top="{Binding ElementName=PresetFadeTop}" local:ScrollFade.Bottom="{Binding ElementName=PresetFadeBottom}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="-4,-4,-8,-4" controls:ScrollFade.Colour="{DynamicResource BrushSurface}">
                                 <ContentControl Content="{Binding SelectedPreset}" Focusable="False">
                                     <ContentControl.Style>
                                         <Style TargetType="ContentControl">
@@ -875,8 +915,8 @@
                                     </ContentControl.Style>
                                     <ContentControl.ContentTemplate>
                                         <DataTemplate>
-                                            <!-- The right margin keeps the Delete button and text clear of the scrollbar, as on the settings pages -->
-                                            <Border Padding="4,4,20,4" Background="Transparent" BorderThickness="0">
+                                            <!-- The scroll area reaches into the page's padding: room for the focus ring, and for the scroll bar on the right -->
+                                            <Border Padding="4,4,8,4" Background="Transparent" BorderThickness="0">
                                                 <StackPanel>
                                                     <DockPanel>
                                                         <!-- Same as the hotkey: switches the preset on, or back off -->
@@ -924,23 +964,6 @@
                                     </ContentControl.ContentTemplate>
                                 </ContentControl>
                             </ScrollViewer>
-                            <!-- Fades: only where there is more to scroll (see ScrollFade). They stop short of the scrollbar. -->
-                            <Rectangle x:Name="PresetFadeTop" Height="24" VerticalAlignment="Top" Margin="0,0,10,0" Opacity="0" IsHitTestVisible="False" Fill="{DynamicResource BrushSurface}">
-                                <Rectangle.OpacityMask>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                        <GradientStop Color="#FFFFFFFF" Offset="0" />
-                                        <GradientStop Color="#00FFFFFF" Offset="1" />
-                                    </LinearGradientBrush>
-                                </Rectangle.OpacityMask>
-                            </Rectangle>
-                            <Rectangle x:Name="PresetFadeBottom" Height="24" VerticalAlignment="Bottom" Margin="0,0,10,0" Opacity="0" IsHitTestVisible="False" Fill="{DynamicResource BrushSurface}">
-                                <Rectangle.OpacityMask>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                        <GradientStop Color="#00FFFFFF" Offset="0" />
-                                        <GradientStop Color="#FFFFFFFF" Offset="1" />
-                                    </LinearGradientBrush>
-                                </Rectangle.OpacityMask>
-                            </Rectangle>
                         </Grid>
                         </Border>
                     </Grid>
@@ -961,18 +984,16 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <Border x:Name="SettingsNav" Style="{StaticResource PagePart}" Padding="4,6">
+                <Border x:Name="SettingsNav" Style="{StaticResource PagePart}">
                     <local:NavMenu x:Name="SettingsMenu" ItemsSource="{Binding SettingsItems, RelativeSource={RelativeSource AncestorType=Window}}"
                                    ItemTemplate="{StaticResource SectionTemplate}" />
                 </Border>
                 <Border x:Name="SettingsLine" />
                 <Border x:Name="SettingsBody" Style="{StaticResource PagePart}">
                     <Grid>
-                    <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                                  local:ScrollFade.Top="{Binding ElementName=SettingsFadeTop}" local:ScrollFade.Bottom="{Binding ElementName=SettingsFadeBottom}">
-                        <!-- The right margin keeps long text clear of the scrollbar. -->
-                        <!-- 4 px all round leave room for the focus ring, which the scroll area would cut off -->
-                        <Grid Margin="4,4,20,4">
+                    <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="-4,-4,-8,-4" controls:ScrollFade.Colour="{DynamicResource BrushSurface}">
+                        <!-- The scroll area reaches into the page's padding: room for the focus ring, and for the scroll bar on the right -->
+                        <Grid Margin="4,4,8,4">
                             <!-- General: startup, language, font and about -->
                             <StackPanel x:Name="PageGeneral">
                                 <TextBlock Text="General" Style="{StaticResource PageTitle}" />
@@ -1041,14 +1062,13 @@
                             <StackPanel x:Name="PageAppearance" Visibility="Collapsed">
                                 <TextBlock Text="Appearance" Style="{StaticResource PageTitle}" />
 
+                                <local:GroupHeader Title="Colours" First="True" />
                                 <local:SectionHeader Title="THEME" Info="Follow Windows, or always use the dark or the light theme." />
-                                <local:ChoiceButton ItemsSource="{Binding ModeOptions}" DisplayMemberPath="DisplayName" MaxWidth="320" HorizontalAlignment="Left"
-                                                    Style="{StaticResource ButtonBase}" MinWidth="0"
+                                <local:ChoiceButton ItemsSource="{Binding ModeOptions}" DisplayMemberPath="DisplayName"
                                                     SelectedItem="{Binding SelectedMode, Mode=TwoWay}" ToolTip="System, or always dark or light" />
 
                                 <local:SectionHeader Title="ACCENT" Info="The colour of sliders, switches, the main button and the icon. Windows takes the accent colour you chose in Windows." />
-                                <local:ChoiceButton ItemsSource="{Binding AccentOptions}" DisplayMemberPath="DisplayName" MaxWidth="320" HorizontalAlignment="Left"
-                                                    Style="{StaticResource ButtonBase}" MinWidth="0"
+                                <local:ChoiceButton ItemsSource="{Binding AccentOptions}" DisplayMemberPath="DisplayName"
                                                     SelectedItem="{Binding SelectedAccent, Mode=TwoWay}"
                                                     ToolTip="Colour of the sliders, switches and the icon" />
                                 <!-- Custom: pick any colour; type or paste #RRGGBB, or open the Windows colour dialog -->
@@ -1066,24 +1086,11 @@
                                     <local:ColorField Hex="{Binding CustomAccentHex, Mode=TwoWay}" />
                                 </StackPanel>
 
-                                <local:SectionHeader Title="STYLE" Info="How everything looks, apart from the colours: corners, sizes, edges. Single parts of it can be changed at the bottom of this page." />
-                                <local:ChoiceButton ItemsSource="{Binding StyleOptions}" DisplayMemberPath="DisplayName" MaxWidth="320" HorizontalAlignment="Left"
-                                                    Style="{StaticResource ButtonBase}" MinWidth="0"
+                                <local:GroupHeader Title="Shape" />
+                                <local:SectionHeader Title="STYLE" Info="How everything looks, apart from the colours: corners, sizes, edges. Single parts of it can be changed below." />
+                                <local:ChoiceButton ItemsSource="{Binding StyleOptions}" DisplayMemberPath="DisplayName"
                                                     SelectedItem="{Binding SelectedStyle, Mode=TwoWay}" ToolTip="Six ready-made looks" />
                                 <TextBlock Text="{Binding SelectedStyle.Hint}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,6,0,0" />
-
-                                <local:SectionHeader Title="FONT" Info="The font of all text. Symbol and icon fonts are not listed." />
-                                <Button Content="{Binding FontLabel}" MaxWidth="320" HorizontalAlignment="Left" Click="FontPicker_Click" ToolTip="Choose the font of all text" />
-
-                                <local:SectionHeader Title="SCALE" Info="Makes everything in the window bigger or smaller. 100 is the normal size." />
-                                <local:ValueSlider Minimum="75" Maximum="150" TickFrequency="5" Decimals="0" Unit="%" Value="{Binding UiScale, Mode=TwoWay}" DefaultValue="{Binding Defaults.UiScale, Mode=OneWay}" HorizontalAlignment="Left" />
-
-                                <local:SectionHeader Title="LOGO" Info="The icon of the window, in the taskbar and by the clock. Legacy is the logo on the enclosure. A pinned taskbar button, a shortcut and the program file keep the knob." />
-                                <local:ChoiceButton ItemsSource="{Binding LogoOptions}" SelectedItem="{Binding SelectedLogo, Mode=TwoWay}" DisplayMemberPath="DisplayName"
-                                                    MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
-
-                                <local:SectionHeader Title="CONNECTION INDICATOR" Info="How the knob box's connection shows in the sidebar. Hover over it, or expand the sidebar, to read it." />
-                                <local:ChoiceButton ItemsSource="{Binding ConnectionIndicators}" SelectedValue="{Binding ConnectionIndicator, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label"                                                    MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
 
                                 <!-- One row per part; on a narrow page the options wrap below the name -->
                                 <local:SectionHeader Title="PARTS OF THE STYLE" Info="Change single parts of the chosen style. Choosing another style above drops these changes." />
@@ -1103,6 +1110,20 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+
+                                <local:GroupHeader Title="Text" />
+                                <local:SectionHeader Title="FONT" Info="The font of all text. Symbol and icon fonts are not listed." />
+                                <Button Content="{Binding FontLabel}" MaxWidth="320" HorizontalAlignment="Left" kit:Press.Size="1" Click="FontPicker_Click" ToolTip="Choose the font of all text" />
+
+                                <local:SectionHeader Title="SCALE" Info="Makes everything in the window bigger or smaller. 100 is the normal size." />
+                                <local:ValueSlider Minimum="75" Maximum="150" TickFrequency="5" Decimals="0" Unit="%" Value="{Binding UiScale, Mode=TwoWay}" DefaultValue="{Binding Defaults.UiScale, Mode=OneWay}" HorizontalAlignment="Left" />
+
+                                <local:GroupHeader Title="Icons" />
+                                <local:SectionHeader Title="LOGO" Info="The icon of the window, in the taskbar and by the clock. Legacy is the logo on the enclosure. A pinned taskbar button, a shortcut and the program file keep the knob." />
+                                <local:ChoiceButton ItemsSource="{Binding LogoOptions}" SelectedItem="{Binding SelectedLogo, Mode=TwoWay}" DisplayMemberPath="DisplayName" />
+
+                                <local:SectionHeader Title="CONNECTION INDICATOR" Info="How the knob box's connection shows in the sidebar. Hover over it, or expand the sidebar, to read it." />
+                                <local:ChoiceButton ItemsSource="{Binding ConnectionIndicators}" SelectedValue="{Binding ConnectionIndicator, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" />
                             </StackPanel>
 
                             <!-- Overlay -->
@@ -1121,7 +1142,7 @@
                                 <local:GroupHeader Title="Where it shows" />
                                 <local:SectionHeader Title="POSITION" Info="Pick a quick spot, or move it anywhere with X and Y: 0 is the left or top edge, 100 the right or bottom edge. It shows while you adjust." />
                                 <local:ChoiceButton ItemsSource="{Binding OverlayPositions}" SelectedValue="{Binding OverlayPosition, Mode=TwoWay}" SelectedValuePath="Name"
-                                                    DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
+                                                    DisplayMemberPath="Label" />
                                 <Grid HorizontalAlignment="Left" Margin="0,8,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
@@ -1143,7 +1164,7 @@
                                 <local:ValueSlider Minimum="50" Maximum="200" TickFrequency="1" Decimals="0" Unit="%" Value="{Binding OverlayScale, Mode=TwoWay}" DefaultValue="{Binding Defaults.OverlayScale, Mode=OneWay}" HorizontalAlignment="Left" />
                                 <local:GroupHeader Title="What it shows" />
                                 <local:SectionHeader Title="LAYOUT" Info="How the overlay draws a knob." />
-                                <local:ChoiceButton ItemsSource="{Binding OverlayStyles}" SelectedValue="{Binding OverlayStyle, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" />
+                                <local:ChoiceButton ItemsSource="{Binding OverlayStyles}" SelectedValue="{Binding OverlayStyle, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Show all knobs (the one you turn is highlighted)" IsChecked="{Binding OverlayShowAll}" Margin="0,8,0,0" HorizontalAlignment="Left" />
                                 <local:SectionHeader Title="SHOWS" Info="Choose what the overlay draws. What is offered depends on the layout." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Percentage" IsChecked="{Binding OverlayNumber}" HorizontalAlignment="Left" />
@@ -1193,7 +1214,7 @@
                                 </Grid>
                                 </StackPanel>
                                 <local:SectionHeader Title="HALO" Info="A soft glow around the text, or around the shapes too. It keeps the overlay readable when there is no background." />
-                                <local:ChoiceButton ItemsSource="{Binding OverlayHaloModes}" SelectedValue="{Binding OverlayHalo, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" ToolTip="Where the halo is drawn" />
+                                <local:ChoiceButton ItemsSource="{Binding OverlayHaloModes}" SelectedValue="{Binding OverlayHalo, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" ToolTip="Where the halo is drawn" />
                                 <StackPanel Visibility="{Binding OverlayHaloOn, Converter={StaticResource ShowIf}}">
                                 <Grid Margin="0,8,0,0">
                                     <Grid.ColumnDefinitions>
@@ -1247,7 +1268,7 @@
                                 <!-- Pick from the known apps, like a knob's targets; typing a name that is not listed can add it too -->
                                 <Button Content="+  Add an app" HorizontalAlignment="Left" Padding="12,0"
                                         Background="Transparent" Foreground="{DynamicResource BrushMuted}" BorderThickness="1"
-                                        Click="AddBlacklist_Click" ToolTip="Choose an app that Other apps should leave alone" />
+                                        kit:Press.Size="1" Click="AddBlacklist_Click" ToolTip="Choose an app that Other apps should leave alone" />
 
                                 <local:SectionHeader Title="ADD A MISSING APP" Info="Apps appear by themselves once they have played sound. To give an app a knob before that, add its process name here, for example Discord." />
                                 <DockPanel Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource CapWidth}, ConverterParameter=420}" HorizontalAlignment="Left">
@@ -1260,7 +1281,80 @@
                             <StackPanel x:Name="PageHardware" Visibility="Collapsed" SizeChanged="PageHardware_SizeChanged">
                                 <TextBlock Text="Hardware" Style="{StaticResource PageTitle}" />
 
-                                <local:GroupHeader Title="Knobs" First="True" />
+                                <local:GroupHeader x:Name="ConnectionSection" Title="Knob box" First="True" />
+                                <local:SectionHeader Title="CONNECTION" Info="The knob box connects over USB. Automatic finds it on any COM port; choose a port only if that fails." />
+                                <TextBlock Text="{Binding ConnectionText}" FontWeight="SemiBold" FontSize="14" />
+                                <TextBlock Text="{Binding ConnectionDetail}" Style="{StaticResource Hint}" Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding FirmwareText}" Style="{StaticResource Hint}" Margin="0" />
+                                <local:ChoiceButton ItemsSource="{Binding PortChoices}" SelectedValue="{Binding SerialPortChoice, Mode=TwoWay}" SelectedValuePath="Name"
+                                                    DisplayMemberPath="Label" Margin="0,8,0,0"
+                                                    ToolTip="The COM port of the knob box" />
+                                <local:SectionHeader Title="USB DRIVER" />
+                                <TextBlock Text="{Binding DriverText}" Style="{StaticResource Hint}" />
+                                <Button Content="{Binding DriverButtonText}" HorizontalAlignment="Left" Click="Driver_Click" IsEnabled="{Binding DeviceIdle}"
+                                        ToolTip="Downloads the Silicon Labs driver from Windows Update and installs it. Windows asks for permission." />
+                                <local:SectionHeader x:Name="FirmwareSection" Title="FIRMWARE" Info="Writes the MAVC-NG firmware to the knob box over USB, for a new board or to update one. It takes about half a minute. The first time, MAVC-NG downloads Espressif's esptool (about 65 MB)." />
+                                <Button Content="Flash firmware…" HorizontalAlignment="Left" Click="Flash_Click" IsEnabled="{Binding DeviceIdle}" />
+                                <!-- Progress while writing: a plain bar, filled by scaling -->
+                                <Grid Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource CapWidth}, ConverterParameter=320}" Height="8" HorizontalAlignment="Left" Margin="0,8,0,0">
+                                    <Grid.Style>
+                                        <Style TargetType="Grid">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Flashing}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Grid.Style>
+                                    <Border CornerRadius="4" Background="{DynamicResource BrushLine}" />
+                                    <Border CornerRadius="4" Background="{DynamicResource BrushAccent}" RenderTransformOrigin="0,0.5">
+                                        <Border.RenderTransform>
+                                            <ScaleTransform ScaleX="{Binding FlashFraction}" />
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Grid>
+                                <TextBlock Text="{Binding DeviceStatus}" Margin="0,8,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding DeviceStatus}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <local:SectionHeader Title="WIRING" Info="How the knobs in the box are wired. Standard: they get their power from the 3.3 V pin. D1 mini: each knob gets it from a pin of its own. It is stored in the knob box; a new choice also puts the pins back." />
+                                <local:ChoiceButton ItemsSource="{Binding WiringChoices}" SelectedValue="{Binding WiringChoice, Mode=TwoWay}" SelectedValuePath="Name"
+                                                    DisplayMemberPath="Label" IsEnabled="{Binding WiringAvailable}"
+                                                    ToolTip="How the knobs in the box are wired" />
+                                <TextBlock Text="{Binding WiringHint}" Margin="0,8,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding WiringHint}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <!-- The choice does not match what the box seems to be: the same look as the connection notice -->
+                                <Border Margin="0,8,0,0" Padding="12,8" HorizontalAlignment="Left">
+                                    <Border.Style>
+                                        <Style TargetType="Border" BasedOn="{StaticResource DangerNotice}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding WiringWarning}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding WiringWarning}" TextWrapping="Wrap" />
+                                </Border>
+
+                                <local:GroupHeader Title="Knobs" />
                                 <!-- One table: each knob once, with where it is, its direction and its pin -->
                                 <Grid Margin="0,16,0,8">
                                     <Grid.Style>
@@ -1317,7 +1411,6 @@
                                                     <local:ChoiceButton Grid.Column="4" ItemsSource="{Binding DataContext.PinChoices, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                         IsEnabled="{Binding DataContext.PinsAvailable, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                         SelectedValue="{Binding Pin, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label"
-                                                                        HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0"
                                                                         Loaded="PinButton_Loaded" ToolTip="The pin this knob's wiper is connected to. Open the list and turn a knob: its pin lights up." />
                                                 </Grid>
                                             </Border>
@@ -1340,7 +1433,6 @@
                                                     <local:ChoiceButton Grid.Row="1" ItemsSource="{Binding DataContext.PinChoices, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                         IsEnabled="{Binding DataContext.PinsAvailable, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                         SelectedValue="{Binding Pin, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label"
-                                                                        HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0"
                                                                         Loaded="PinButton_Loaded" ToolTip="The pin this knob's wiper is connected to. Open the list and turn a knob: its pin lights up." />
                                                     <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Knob.Raw, StringFormat='Raw {0}'}" Margin="0,0,12,0" Typography.NumeralAlignment="Tabular" />
@@ -1380,70 +1472,9 @@
                                 <local:SectionHeader Title="KNOB ORDER" Info="Use this if the knob box numbers its knobs from the other side." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Number the knobs from the right"
                                               IsChecked="{Binding ReverseKnobOrder}" ToolTip="Knob 1 is on the right" HorizontalAlignment="Left" />
-                                <local:GroupHeader x:Name="ConnectionSection" Title="Knob box" />
-                                <local:SectionHeader Title="CONNECTION" Info="The knob box connects over USB. Automatic finds it on any COM port; choose a port only if that fails." />
-                                <TextBlock Text="{Binding ConnectionText}" FontWeight="SemiBold" FontSize="14" />
-                                <TextBlock Text="{Binding ConnectionDetail}" Style="{StaticResource Hint}" Margin="0,4,0,0" />
-                                <TextBlock Text="{Binding FirmwareText}" Style="{StaticResource Hint}" Margin="0" />
-                                <local:ChoiceButton ItemsSource="{Binding PortChoices}" SelectedValue="{Binding SerialPortChoice, Mode=TwoWay}" SelectedValuePath="Name"
-                                                    DisplayMemberPath="Label" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0" Margin="0,8,0,0"
-                                                    ToolTip="The COM port of the knob box" />
-                                <local:SectionHeader Title="WIRING" Info="How the knobs in the box are wired. Standard: they get their power from the 3.3 V pin. D1 mini: each knob gets it from a pin of its own. It is stored in the knob box; a new choice also puts the pins back." />
-                                <local:ChoiceButton ItemsSource="{Binding WiringChoices}" SelectedValue="{Binding WiringChoice, Mode=TwoWay}" SelectedValuePath="Name"
-                                                    DisplayMemberPath="Label" IsEnabled="{Binding WiringAvailable}" MaxWidth="320" HorizontalAlignment="Left" Style="{StaticResource ButtonBase}" MinWidth="0"
-                                                    ToolTip="How the knobs in the box are wired" />
-                                <TextBlock Text="{Binding WiringHint}" Margin="0,8,0,0">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding WiringHint}" Value="">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <!-- The choice does not match what the box seems to be: the same look as the connection notice -->
-                                <Border Margin="0,8,0,0" Padding="12,8" CornerRadius="{DynamicResource RadiusControl}" HorizontalAlignment="Left"
-                                        Background="{DynamicResource BrushDangerTint}" BorderBrush="{DynamicResource BrushDangerLine}" BorderThickness="1">
-                                    <Border.Style>
-                                        <Style TargetType="Border">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding WiringWarning}" Value="">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Border.Style>
-                                    <TextBlock Text="{Binding WiringWarning}" TextWrapping="Wrap" />
-                                </Border>
-                                <local:SectionHeader Title="USB DRIVER" />
-                                <TextBlock Text="{Binding DriverText}" Style="{StaticResource Hint}" />
-                                <Button Content="{Binding DriverButtonText}" HorizontalAlignment="Left" Click="Driver_Click" IsEnabled="{Binding DeviceIdle}"
-                                        ToolTip="Downloads the Silicon Labs driver from Windows Update and installs it. Windows asks for permission." />
-                                <local:SectionHeader Title="FIRMWARE" Info="Writes the MAVC-NG firmware to the knob box over USB, for a new board or to update one. It takes about half a minute. The first time, MAVC-NG downloads Espressif's esptool (about 65 MB)." />
-                                <Button Content="Flash firmware…" HorizontalAlignment="Left" Click="Flash_Click" IsEnabled="{Binding DeviceIdle}" />
-                                <!-- Progress while writing: a plain bar, filled by scaling -->
-                                <Grid Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource CapWidth}, ConverterParameter=320}" Height="8" HorizontalAlignment="Left" Margin="0,8,0,0">
-                                    <Grid.Style>
-                                        <Style TargetType="Grid">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Flashing}" Value="True">
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Grid.Style>
-                                    <Border CornerRadius="4" Background="{DynamicResource BrushLine}" />
-                                    <Border CornerRadius="4" Background="{DynamicResource BrushAccent}" RenderTransformOrigin="0,0.5">
-                                        <Border.RenderTransform>
-                                            <ScaleTransform ScaleX="{Binding FlashFraction}" />
-                                        </Border.RenderTransform>
-                                    </Border>
-                                </Grid>
-                                <TextBlock Text="{Binding DeviceStatus}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
-                                <local:SectionHeader Title="DEBUG" Info="Shows what the knob box sends, newest first. a,2314# means knob 1 (b is knob 2, and so on) reads 2314 of 4095. Uppercase letters come from older firmware and carry percent." />
+
+                                <local:GroupHeader Title="Debug" />
+                                <local:SectionHeader Title="OUTPUT" Info="Shows what the knob box sends, newest first. a,2314# means knob 1 (b is knob 2, and so on) reads 2314 of 4095. Uppercase letters come from older firmware and carry percent." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Show the knob box output" IsChecked="{Binding ShowBoxOutput}" HorizontalAlignment="Left" />
                                 <TextBox Text="{Binding BoxOutput, Mode=OneWay}" IsReadOnly="True" Height="160" HorizontalAlignment="Stretch" Margin="0,8,0,0"
                                          Padding="8,6" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" FontFamily="Consolas">
@@ -1460,23 +1491,6 @@
                             </StackPanel>
                         </Grid>
                     </ScrollViewer>
-                    <!-- Fades: only where there is more to scroll (see ScrollFade). They stop short of the scrollbar. -->
-                    <Rectangle x:Name="SettingsFadeTop" Height="24" VerticalAlignment="Top" Margin="0,0,10,0" Opacity="0" IsHitTestVisible="False" Fill="{DynamicResource BrushSurface}">
-                        <Rectangle.OpacityMask>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                <GradientStop Color="#FFFFFFFF" Offset="0" />
-                                <GradientStop Color="#00FFFFFF" Offset="1" />
-                            </LinearGradientBrush>
-                        </Rectangle.OpacityMask>
-                    </Rectangle>
-                    <Rectangle x:Name="SettingsFadeBottom" Height="24" VerticalAlignment="Bottom" Margin="0,0,10,0" Opacity="0" IsHitTestVisible="False" Fill="{DynamicResource BrushSurface}">
-                        <Rectangle.OpacityMask>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                <GradientStop Color="#00FFFFFF" Offset="0" />
-                                <GradientStop Color="#FFFFFFFF" Offset="1" />
-                            </LinearGradientBrush>
-                        </Rectangle.OpacityMask>
-                    </Rectangle>
                     </Grid>
                 </Border>
             </Grid>

@@ -51,6 +51,8 @@ however many requests arrive; after that it stays off until the requests have pa
 pin list is open, stops with `S,0#` when it closes, and ends the scan itself after a minute. A frame is about 90 bytes, ten a
 second, which is under a tenth of the serial line; knob frames are sent as usual in between.
 
+When the box reports an older version than the firmware image in the app, the app reminds the user to flash it. So a change that users should flash needs a new protocol version.
+
 Firmware older than version 2 answers `?#` with `V,1#` only; the app then shows that pins cannot be changed. Version 2 has no `T`; the wiring cannot be chosen then.
 
 ## Compatibility

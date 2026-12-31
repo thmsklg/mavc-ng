@@ -21,6 +21,23 @@
                 <Setter Property="CornerRadius" Value="{DynamicResource RadiusCard}" />
             </Style>
 
+            <!-- A message on a page that stays until it is dealt with; the Danger one says that something does not work -->
+            <Style x:Key="Notice" TargetType="Border">
+                <Setter Property="CornerRadius" Value="{DynamicResource RadiusControl}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Background" Value="{DynamicResource BrushRaised}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource BrushEdge}" />
+            </Style>
+            <Style x:Key="DangerNotice" TargetType="Border" BasedOn="{StaticResource Notice}">
+                <Setter Property="Background" Value="{DynamicResource BrushDangerTint}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource BrushDangerLine}" />
+            </Style>
+
+            <Style TargetType="local:ChoiceButton" BasedOn="{StaticResource ButtonBase}">
+                <Setter Property="MaxWidth" Value="320" />
+                <Setter Property="HorizontalAlignment" Value="Left" />
+            </Style>
+
             <Style x:Key="Muted" TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{DynamicResource BrushMuted}" />
             </Style>
@@ -63,7 +80,8 @@
             </Style>
 
             <!-- Scroll bars: 4 px, hidden until the page scrolls or the mouse comes near (AutoHideBar). The bar itself is
-                 10 px wide, so it is easy to grab; the negative margin keeps those extra 6 px from taking up room. -->
+                 10 px wide, so it is easy to grab; the negative margins lay it over the edge of the content,
+                 so nothing gets narrower when it appears. -->
             <Style x:Key="ScrollThumb" TargetType="Thumb">
                 <Setter Property="Template">
                     <Setter.Value>
@@ -77,7 +95,7 @@
                 <Setter Property="helpers:AutoHideBar.On" Value="True" />
                 <Setter Property="Width" Value="10" />
                 <Setter Property="MinWidth" Value="0" />
-                <Setter Property="Margin" Value="-3,0" />
+                <Setter Property="Margin" Value="-7,0,-3,0" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ScrollBar">

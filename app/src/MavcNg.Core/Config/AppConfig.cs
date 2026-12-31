@@ -182,6 +182,9 @@ public sealed class AppConfig
     /// <summary>Whether MAVC-NG looks for a newer release on GitHub when it starts. Nothing is installed without a click.</summary>
     public bool CheckForUpdates { get; set; } = true;
 
+    /// <summary>The newest firmware version the user chose not to flash. MAVC-NG reminds them again when it ships a newer one.</summary>
+    public int SkippedFirmware { get; set; }
+
     /// <summary>Legacy overlay corner: "TopLeft", "TopRight", "BottomLeft" or "BottomRight". Read once into OverlayX and OverlayY.</summary>
     public string OverlayCorner { get; set; } = "BottomRight";
 

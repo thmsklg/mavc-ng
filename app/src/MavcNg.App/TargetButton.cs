@@ -16,6 +16,7 @@ public sealed class TargetButton : Button
 {
     public TargetButton()
     {
+        HouseStyle.Themes.Press.SetSize(this, 1);   // a dropdown stays still when pressed
         Click += (_, _) => { if (!Dropdown.ConsumeClosingPress()) ShowMenu(); };
     }
 
