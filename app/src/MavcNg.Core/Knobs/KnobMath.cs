@@ -20,6 +20,9 @@ public static class KnobMath
     /// <summary>The position of an uncalibrated knob. The same mapping as KnobFilter::map in the firmware.</summary>
     public static int ToPercent(int raw) => Math.Min(Math.Clamp(raw, RawMin, RawMax) * (LevelMax + 1) / RawMax, LevelMax);
 
+    /// <summary>Where a reading lies between the lowest and the highest, 0 to 1. For drawing it.</summary>
+    public static double ToShare(int raw) => (Math.Clamp(raw, RawMin, RawMax) - RawMin) / (double)(RawMax - RawMin);
+
     /// <summary>
     /// A reading in the middle of those that give this percentage. For older firmware, which sends percent, and for
     /// calibrations saved in percent.
