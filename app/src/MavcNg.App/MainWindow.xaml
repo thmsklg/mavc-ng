@@ -624,11 +624,43 @@
                 </Grid.RowDefinitions>
                 <!-- The knob box is not working: say so where the levels are, with the reason and the way to fix it.
                      Shown after a few seconds without a connection, so it never flashes up at the start (see ConnectionNotice in code). -->
-                <Border x:Name="ConnectionNotice" Visibility="Collapsed" Margin="6,6,6,2" Padding="12,4,4,4" CornerRadius="{DynamicResource RadiusControl}"
-                        Background="{DynamicResource BrushDangerTint}" BorderBrush="{DynamicResource BrushDangerLine}" BorderThickness="1">
+                <Border x:Name="ConnectionNotice" Visibility="Collapsed" Margin="6,6,6,2" Padding="12,4,4,4" Style="{StaticResource DangerNotice}">
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="Fix it" Margin="12,0,0,0" Padding="12,0" Click="ConnectionFix_Click" ToolTip="Opens Settings, Hardware: the port, the driver and the firmware" />
                         <TextBlock Text="{Binding ConnectionProblem}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </DockPanel>
+                </Border>
+                <!-- The app came with newer firmware than the box has. Only while the box is connected, so never together with the notice above. -->
+                <Border Margin="6,6,6,2" Padding="12,4,4,4">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource Notice}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding FlashReminder}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <DockPanel>
+                        <WrapPanel>
+                            <WrapPanel.Style>
+                                <Style TargetType="WrapPanel">
+                                    <Setter Property="DockPanel.Dock" Value="Right" />
+                                    <Setter Property="Margin" Value="12,0,0,0" />
+                                    <Style.Triggers>
+                                        <!-- Very narrow: the text needs the whole width, so the buttons go below it -->
+                                        <DataTrigger Binding="{Binding Compact, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                            <Setter Property="DockPanel.Dock" Value="Bottom" />
+                                            <Setter Property="Margin" Value="0,8,0,0" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </WrapPanel.Style>
+                            <Button Content="Skip…" Margin="0,0,8,0" Click="SkipFirmware_Click" ToolTip="Keep the firmware the knob box has now" />
+                            <Button Content="Flash firmware…" Style="{StaticResource PrimaryButton}" Click="Flash_Click" IsEnabled="{Binding DeviceIdle}" />
+                        </WrapPanel>
+                        <TextBlock Text="The knob box needs the new firmware that came with this version." VerticalAlignment="Center" TextWrapping="Wrap" />
                     </DockPanel>
                 </Border>
                 <!-- Above the cards: the presets on the left, the tools of this page on the right -->
@@ -1404,10 +1436,9 @@
                                     </TextBlock.Style>
                                 </TextBlock>
                                 <!-- The choice does not match what the box seems to be: the same look as the connection notice -->
-                                <Border Margin="0,8,0,0" Padding="12,8" CornerRadius="{DynamicResource RadiusControl}" HorizontalAlignment="Left"
-                                        Background="{DynamicResource BrushDangerTint}" BorderBrush="{DynamicResource BrushDangerLine}" BorderThickness="1">
+                                <Border Margin="0,8,0,0" Padding="12,8" HorizontalAlignment="Left">
                                     <Border.Style>
-                                        <Style TargetType="Border">
+                                        <Style TargetType="Border" BasedOn="{StaticResource DangerNotice}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding WiringWarning}" Value="">
                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -1421,7 +1452,7 @@
                                 <TextBlock Text="{Binding DriverText}" Style="{StaticResource Hint}" />
                                 <Button Content="{Binding DriverButtonText}" HorizontalAlignment="Left" Click="Driver_Click" IsEnabled="{Binding DeviceIdle}"
                                         ToolTip="Downloads the Silicon Labs driver from Windows Update and installs it. Windows asks for permission." />
-                                <local:SectionHeader Title="FIRMWARE" Info="Writes the MAVC-NG firmware to the knob box over USB, for a new board or to update one. It takes about half a minute. The first time, MAVC-NG downloads Espressif's esptool (about 65 MB)." />
+                                <local:SectionHeader x:Name="FirmwareSection" Title="FIRMWARE" Info="Writes the MAVC-NG firmware to the knob box over USB, for a new board or to update one. It takes about half a minute. The first time, MAVC-NG downloads Espressif's esptool (about 65 MB)." />
                                 <Button Content="Flash firmware…" HorizontalAlignment="Left" Click="Flash_Click" IsEnabled="{Binding DeviceIdle}" />
                                 <!-- Progress while writing: a plain bar, filled by scaling -->
                                 <Grid Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource CapWidth}, ConverterParameter=320}" Height="8" HorizontalAlignment="Left" Margin="0,8,0,0">

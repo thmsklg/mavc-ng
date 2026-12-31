@@ -794,12 +794,15 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Opens the settings. Pressing it again does nothing: Home, right above, is the way back.</summary>
-    private void ConnectionFix_Click(object sender, RoutedEventArgs e)
+    private void ConnectionFix_Click(object sender, RoutedEventArgs e) => ShowHardware(ConnectionSection);
+
+    /// <summary>Opens Settings, Hardware with one of its parts at the top of the page.</summary>
+    private void ShowHardware(FrameworkElement part)
     {
         _viewModel.SettingsOpen = true;
         ShowSection("hardware");
         UpdateLayout();
-        ConnectionSection.BringIntoView(new Rect(0, 0, 1, SettingsScroll.ViewportHeight));   // its top at the top of the page
+        part.BringIntoView(new Rect(0, 0, 1, SettingsScroll.ViewportHeight));
     }
 
     /// <summary>Shows the notice on Home once the knob box has been away for a few seconds, and hides it when it is back.</summary>
@@ -853,8 +856,18 @@ public partial class MainWindow : Window
         string? answer = Dialog.Show(this, $"Write the firmware to the knob box on {port}?",
             "It takes about half a minute. Keep the knob box plugged in until it is done.",
             new("Cancel", null), new("Flash firmware", "flash", DialogKind.Primary));
-        if (answer is not null)
-            await _viewModel.FlashFirmwareAsync(port);
+        if (answer is null) return;
+        ShowHardware(FirmwareSection);   // the progress is there, also when this started on Home
+        await _viewModel.FlashFirmwareAsync(port);
+    }
+
+    /// <summary>Asks once more, then stops the reminder on Home for this firmware.</summary>
+    private void SkipFirmware_Click(object sender, RoutedEventArgs e)
+    {
+        if (Dialog.Ask(this, "Skip the new firmware?",
+            "The knob box keeps working, but without what is new in this firmware. You can still flash it under Settings > Hardware. The reminder comes back when there is newer firmware.",
+            "Skip"))
+            _viewModel.SkipFirmware();
     }
 
     private async void Driver_Click(object sender, RoutedEventArgs e) => await _viewModel.InstallDriverAsync();

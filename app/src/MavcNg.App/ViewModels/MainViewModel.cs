@@ -78,7 +78,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _pinsKnown = false;
         _wiring = null;
         WiringChanged();
-        Changed(nameof(FirmwareText), nameof(PinChoices), nameof(PinRows), nameof(PinsAvailable), nameof(PinsHint));
+        Changed(nameof(FirmwareText), nameof(FlashReminder), nameof(PinChoices), nameof(PinRows), nameof(PinsAvailable), nameof(PinsHint));
         _serial = new SerialService(_config.SerialPort, _config.BaudRate);
         _serial.TextReceived += text => { if (_showBoxOutput) _serialLog.Add(text); };
         _serial.FrameReceived += frame => _work.Writer.TryWrite(new Work(frame.KnobIndex, frame.Value, FromHardware: true));
@@ -97,7 +97,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _serial.VersionReceived += version => Post(() =>
         {
             _firmwareVersion = version;
-            Changed(nameof(FirmwareText));
+            Changed(nameof(FirmwareText), nameof(FlashReminder));
         });
         _serial.PinsReceived += pins => Post(() =>
         {
@@ -533,8 +533,20 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>What the firmware reported about itself.</summary>
     public string FirmwareText => _firmwareVersion.Length > 0
-        ? $"MAVC-NG firmware, protocol version {_firmwareVersion}"
+        ? $"MAVC-NG firmware, protocol version {_firmwareVersion}{(FirmwareVersion.IsOlder(BoxFirmware, DeviceTools.FirmwareImageVersion) ? $". Version {DeviceTools.FirmwareImageVersion} is ready to flash." : "")}"
         : "Firmware not identified yet";
+
+    private int? BoxFirmware => int.TryParse(_firmwareVersion, out int version) ? version : null;
+
+    /// <summary>True while Home reminds the user to flash: this MAVC-NG came with newer firmware than the connected box has.</summary>
+    public bool FlashReminder => Connected && FirmwareVersion.Remind(BoxFirmware, DeviceTools.FirmwareImageVersion, _config.SkippedFirmware);
+
+    /// <summary>No more reminders for the firmware this MAVC-NG came with. A newer one is announced again.</summary>
+    public void SkipFirmware()
+    {
+        SaveViewChoice(c => c.SkippedFirmware = DeviceTools.FirmwareImageVersion ?? 0);
+        Changed(nameof(FlashReminder));
+    }
 
     /// <summary>"Automatic" plus every COM port Windows lists right now, each with what device it is.</summary>
     public IReadOnlyList<Choice> PortChoices
@@ -838,7 +850,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public bool Connected
     {
         get => _connected;
-        private set => SetField(ref _connected, value, nameof(Connected), nameof(ConnectionText), nameof(PinsAvailable), nameof(PinsHint));
+        private set => SetField(ref _connected, value, nameof(Connected), nameof(ConnectionText), nameof(FlashReminder), nameof(PinsAvailable), nameof(PinsHint));
     }
 
     public string ConnectionText => Connected ? "Connected" : "Not connected";
@@ -1993,7 +2005,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>
-    /// A view choice (layout, sidebar) is saved straight away, but on its own: other changes that are not saved
+    /// A view choice (layout, sidebar, skipped firmware) is saved straight away, but on its own: other changes that are not saved
     /// yet stay unsaved.
     /// </summary>
     private void SaveViewChoice(Action<AppConfig> set)

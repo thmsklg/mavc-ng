@@ -21,6 +21,18 @@
                 <Setter Property="CornerRadius" Value="{DynamicResource RadiusCard}" />
             </Style>
 
+            <!-- A message on a page that stays until it is dealt with; the Danger one says that something does not work -->
+            <Style x:Key="Notice" TargetType="Border">
+                <Setter Property="CornerRadius" Value="{DynamicResource RadiusControl}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Background" Value="{DynamicResource BrushRaised}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource BrushEdge}" />
+            </Style>
+            <Style x:Key="DangerNotice" TargetType="Border" BasedOn="{StaticResource Notice}">
+                <Setter Property="Background" Value="{DynamicResource BrushDangerTint}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource BrushDangerLine}" />
+            </Style>
+
             <Style x:Key="Muted" TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{DynamicResource BrushMuted}" />
             </Style>

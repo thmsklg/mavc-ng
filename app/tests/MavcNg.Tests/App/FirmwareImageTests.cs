@@ -1,7 +1,7 @@
 using System.IO;
-using System.Text;
 using System.Text.RegularExpressions;
 using MavcNg.App.Services;
+using MavcNg.Core.Protocol;
 
 namespace MavcNg.Tests.App;
 
@@ -25,12 +25,12 @@ public class FirmwareImageTests
     {
         string root = RepositoryRoot();
         string code = File.ReadAllText(Path.Combine(root, "firmware", "include", "protocol.h"));
-        Match reply = Regex.Match(code, "IDENTITY_REPLY = \"(V,\\d+#)\"");
+        Match reply = Regex.Match(code, "IDENTITY_REPLY = \"V,(\\d+)#\"");
         Assert.True(reply.Success, "IDENTITY_REPLY was not found in protocol.h");
 
         string image = Path.Combine(root, "app", "src", "MavcNg.App", "Firmware", Path.GetFileName(DeviceTools.FirmwareImage));
-        string inImage = Regex.Match(Encoding.Latin1.GetString(File.ReadAllBytes(image)), "V,\\d+#").Value;
+        string inImage = $"{FirmwareVersion.InImage(File.ReadAllBytes(image))}";
         Assert.True(inImage == reply.Groups[1].Value,
-            $"The firmware code answers {reply.Groups[1].Value}, the image in the app {inImage}. Run tools\\Build-Firmware.ps1 and commit the image.");
+            $"The firmware code has protocol version {reply.Groups[1].Value}, the image in the app {inImage}. Run tools\\Build-Firmware.ps1 and commit the image.");
     }
 }
