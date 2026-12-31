@@ -1,5 +1,9 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
+using Orientation = System.Windows.Controls.Orientation;
+using Point = System.Windows.Point;
 using ScrollBar = System.Windows.Controls.Primitives.ScrollBar;
 
 namespace MavcNg.App.Helpers;
@@ -30,9 +34,31 @@ public static class AutoHideBar
         bar.MouseLeave += (_, _) => Show(bar);
     }
 
+    /// <summary>On a ScrollViewer: the page it scrolls. Its bar then sits in the middle of the space between the content and the page's right edge.</summary>
+    public static readonly DependencyProperty PageProperty = DependencyProperty.RegisterAttached(
+        "Page", typeof(Border), typeof(AutoHideBar), new PropertyMetadata(null));
+
+    public static Border? GetPage(DependencyObject d) => (Border?)d.GetValue(PageProperty);
+
+    public static void SetPage(DependencyObject d, Border? value) => d.SetValue(PageProperty, value);
+
+    /// <summary>
+    /// Moves an upright bar to the middle of its page's padding. Measured, because the padding differs between the styles
+    /// and some scroll areas reach into it. Only the picture moves, so the content keeps its width.
+    /// </summary>
+    private static void PutInTheMiddle(ScrollBar bar)
+    {
+        if (bar.Orientation != Orientation.Vertical || bar.TemplatedParent is not ScrollViewer viewer
+            || GetPage(viewer) is not { } page || !page.IsAncestorOf(bar)) return;
+        double moved = (bar.RenderTransform as TranslateTransform)?.X ?? 0;
+        double middle = bar.TransformToAncestor(page).Transform(new Point(bar.ActualWidth / 2, 0)).X - moved;
+        bar.RenderTransform = new TranslateTransform(page.ActualWidth - page.Padding.Right / 2 - middle, 0);
+    }
+
     /// <summary>Shows the bar at once. It fades out again after a moment, unless the mouse is on it or drags it.</summary>
     private static void Show(ScrollBar bar)
     {
+        PutInTheMiddle(bar);
         var show = new DoubleAnimationUsingKeyFrames { KeyFrames = { new DiscreteDoubleKeyFrame(1, TimeSpan.Zero) } };
         if (!bar.IsMouseOver && !bar.IsMouseCaptureWithin)
         {
