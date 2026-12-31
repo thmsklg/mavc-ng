@@ -178,9 +178,8 @@ quick click shows too. Use it for refresh buttons.
 **Scroll bars** (style in `App.xaml`, `AutoHideBar.cs`): 4 px and hidden, everywhere by themselves. A bar shows when it
 appears, while the page scrolls and while the mouse is on it, then fades out.
 
-**`ScrollFade`** (`ScrollFade.cs`): fades at the top and bottom of a scroll area that only show where there is more
-to scroll. Set `local:ScrollFade.Top` and `local:ScrollFade.Bottom` on a `ScrollViewer` to two rectangles placed
-over it (see the settings and preset pages).
+**`ScrollFade`** (`Kit/ScrollFade.cs`): nothing that scrolls is cut off hard. Set `ScrollFade.Colour` on a `ScrollViewer` to the
+brush behind it (`BrushSurface`, or `BrushHome` behind the knob cards); it fades out over 12 px where there is more.
 
 **Converters** (`Helpers/`): `FillOrMinimumWidth` (cards fill the window but never get narrower than a minimum;
 below that the row scrolls).

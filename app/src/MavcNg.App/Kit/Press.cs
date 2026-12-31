@@ -8,10 +8,13 @@ namespace HouseStyle.Themes;
 
 /// <summary>
 /// A button gets a little smaller while it is pressed, quickly in and gently back. The button template in Theme.xaml sets
-/// both properties on the part that is drawn; a button style sets <c>Size</c> on the button (an icon shrinks a little more).
+/// both properties on the part that is drawn; a button style sets <c>Size</c> on the button (an icon shrinks a little more; 1
+/// keeps it still, for a dropdown).
 /// </summary>
 public static class Press
 {
+    private const double Edge = 2.5;   // no edge moves in by more than this, so a wide button shrinks less
+
     private static readonly Duration In = TimeSpan.FromSeconds(0.05);
     private static readonly Duration Out = TimeSpan.FromSeconds(0.14);
 
@@ -41,7 +44,7 @@ public static class Press
         }
         // without animations in Windows it changes at once
         var time = SystemParameters.ClientAreaAnimation ? (down ? In : Out) : new Duration(TimeSpan.Zero);
-        var change = new DoubleAnimation(down ? GetSize(part) : 1, time) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
+        var change = new DoubleAnimation(down ? Math.Max(GetSize(part), 1 - 2 * Edge / Math.Max(part.RenderSize.Width, 1)) : 1, time) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
         scale.BeginAnimation(ScaleTransform.ScaleXProperty, change);
         scale.BeginAnimation(ScaleTransform.ScaleYProperty, change);
     }

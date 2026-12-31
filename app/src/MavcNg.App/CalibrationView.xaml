@@ -18,7 +18,7 @@
     <!-- Quick setup takes the page while it runs -->
     <local:CalibrationGuideView x:Name="Guide" Visibility="Collapsed" />
     <!-- Wide: three parts side by side. Narrow: the same parts stacked, and the page scrolls (see Arrange). -->
-    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled" kit:ScrollFade.Colour="{DynamicResource BrushSurface}">
     <Grid x:Name="Layout">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -36,12 +36,17 @@
         </Grid.RowDefinitions>
 
         <!-- Knob picker: a tick marks knobs that have their own calibration -->
-        <Border x:Name="KnobsPart" Style="{StaticResource PagePart}" Padding="4,6">
+        <Border x:Name="KnobsPart" Style="{StaticResource PagePart}">
             <DockPanel Margin="{x:Static helpers:PageParts.MenuRoom}">
                 <Button DockPanel.Dock="Bottom" x:Name="QuickButton" Content="Quick setup" Margin="0,12,0,0" Click="Quick_Click" ToolTipService.ShowOnDisabled="True" />
                 <ListBox x:Name="KnobList" Background="Transparent" BorderThickness="0"
                          SelectionChanged="KnobList_SelectionChanged" ItemsSource="{Binding Knobs}"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False">
+                    <ListBox.Resources>
+                        <Style TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
+                            <Setter Property="kit:ScrollFade.Colour" Value="{DynamicResource BrushSurface}" />
+                        </Style>
+                    </ListBox.Resources>
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
                             <Setter Property="Padding" Value="10,8" />
