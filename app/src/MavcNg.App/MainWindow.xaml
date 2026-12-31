@@ -266,8 +266,8 @@
                                                              KeyDown="Level_KeyDown" />
                                                     <Slider MinWidth="0" Minimum="0" Maximum="100" SmallChange="2" Value="{Binding Level, Mode=TwoWay}" ToolTip="Drag it or turn the mouse wheel to set the volume" />
 
-                                                    <!-- Targets: up to four rows visible, scrolls beyond that -->
-                                                    <ListBox ItemsSource="{Binding Chosen}" MaxHeight="176" Margin="0,14,0,0" Background="Transparent" BorderThickness="0"
+                                                    <!-- Targets: up to four rows visible, scrolls beyond that. The list reaches into the card's padding, so its scroll bar stands beside the bubbles. -->
+                                                    <ListBox ItemsSource="{Binding Chosen}" MaxHeight="176" Margin="0,14,-8,0" Padding="0,0,8,0" Background="Transparent" BorderThickness="0"
                                                              SelectionMode="Extended" AllowDrop="True" DragOver="Targets_DragOver" Drop="Targets_Drop" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False"
                                                              PreviewMouseLeftButtonDown="Targets_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="Targets_PreviewMouseLeftButtonUp"
                                                              PreviewMouseMove="Targets_PreviewMouseMove" GiveFeedback="Targets_GiveFeedback" PreviewKeyDown="Targets_PreviewKeyDown"
@@ -1113,7 +1113,7 @@
 
                                 <local:GroupHeader Title="Text" />
                                 <local:SectionHeader Title="FONT" Info="The font of all text. Symbol and icon fonts are not listed." />
-                                <Button Content="{Binding FontLabel}" MaxWidth="320" HorizontalAlignment="Left" Click="FontPicker_Click" ToolTip="Choose the font of all text" />
+                                <Button Content="{Binding FontLabel}" MaxWidth="320" HorizontalAlignment="Left" kit:Press.Size="1" Click="FontPicker_Click" ToolTip="Choose the font of all text" />
 
                                 <local:SectionHeader Title="SCALE" Info="Makes everything in the window bigger or smaller. 100 is the normal size." />
                                 <local:ValueSlider Minimum="75" Maximum="150" TickFrequency="5" Decimals="0" Unit="%" Value="{Binding UiScale, Mode=TwoWay}" DefaultValue="{Binding Defaults.UiScale, Mode=OneWay}" HorizontalAlignment="Left" />
@@ -1268,7 +1268,7 @@
                                 <!-- Pick from the known apps, like a knob's targets; typing a name that is not listed can add it too -->
                                 <Button Content="+  Add an app" HorizontalAlignment="Left" Padding="12,0"
                                         Background="Transparent" Foreground="{DynamicResource BrushMuted}" BorderThickness="1"
-                                        Click="AddBlacklist_Click" ToolTip="Choose an app that Other apps should leave alone" />
+                                        kit:Press.Size="1" Click="AddBlacklist_Click" ToolTip="Choose an app that Other apps should leave alone" />
 
                                 <local:SectionHeader Title="ADD A MISSING APP" Info="Apps appear by themselves once they have played sound. To give an app a knob before that, add its process name here, for example Discord." />
                                 <DockPanel Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource CapWidth}, ConverterParameter=420}" HorizontalAlignment="Left">
