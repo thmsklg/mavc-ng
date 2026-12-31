@@ -787,7 +787,7 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ItemsControl">
-                                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" controls:ScrollFade.Colour="{DynamicResource BrushPage}">
                                             <!-- The cards, then "+" right after the last one; it scrolls with them -->
                                             <StackPanel Orientation="Horizontal">
                                                 <ItemsPresenter />

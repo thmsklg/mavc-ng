@@ -11,8 +11,8 @@ using Size = System.Windows.Size;
 namespace HouseStyle.Controls;
 
 /// <summary>
-/// A scrolling area never cuts its content off hard: it fades out over 12 px at the top and the bottom, only where there is
-/// more. Set <c>ScrollFade.Colour</c> on a ScrollViewer to the brush behind it, as DynamicResource: BrushPage on a page,
+/// A scrolling area never cuts its content off hard: it fades out over 12 px at each end, also sideways, only where there
+/// is more. Set <c>ScrollFade.Colour</c> on a ScrollViewer to the brush behind it, as DynamicResource: BrushPage on a page,
 /// BrushSurface on a side panel, BrushRaised on a card. The fade is painted in that colour over the content, not made with
 /// an OpacityMask, so the text stays sharp.
 /// </summary>
@@ -69,15 +69,24 @@ public static class ScrollFade
         protected override void OnRender(DrawingContext drawing)
         {
             if (GetColour(_viewer) is not SolidColorBrush { Color: var colour } || VisualTreeHelper.GetParent(this) is not AdornerLayer layer) return;
+            // the layer is as big as the part you see; this adorner moves with the content
+            Rect seen = new(layer.TranslatePoint(new Point(), AdornedElement), layer.RenderSize);
             // a ListBox counts what it scrolls in rows, not in pixels: one hidden row is the whole fade
             double unit = _viewer.CanContentScroll ? FadeSize : 1;
-            double top = Math.Min(FadeSize, _viewer.VerticalOffset * unit);
-            double end = Math.Min(FadeSize, (_viewer.ScrollableHeight - _viewer.VerticalOffset) * unit);
-            // the layer is as big as the part you see; this adorner moves with the content
-            Point corner = layer.TranslatePoint(new Point(), AdornedElement);
             Color clear = Color.FromArgb(0, colour.R, colour.G, colour.B);
-            if (top > 0) drawing.DrawRectangle(new LinearGradientBrush(colour, clear, 90), null, new Rect(corner, new Size(layer.ActualWidth, top)));
-            if (end > 0) drawing.DrawRectangle(new LinearGradientBrush(clear, colour, 90), null, new Rect(new Point(corner.X, corner.Y + layer.ActualHeight - end), new Size(layer.ActualWidth, end)));
+
+            double Depth(double hidden) => Math.Clamp(hidden * unit, 0, FadeSize);
+            void Paint(Color from, Color to, double angle, double x, double y, double width, double height)
+            {
+                if (width > 0 && height > 0) drawing.DrawRectangle(new LinearGradientBrush(from, to, angle), null, new Rect(x, y, width, height));
+            }
+
+            double top = Depth(_viewer.VerticalOffset), bottom = Depth(_viewer.ScrollableHeight - _viewer.VerticalOffset);
+            double left = Depth(_viewer.HorizontalOffset), right = Depth(_viewer.ScrollableWidth - _viewer.HorizontalOffset);
+            Paint(colour, clear, 90, seen.Left, seen.Top, seen.Width, top);
+            Paint(clear, colour, 90, seen.Left, seen.Bottom - bottom, seen.Width, bottom);
+            Paint(colour, clear, 0, seen.Left, seen.Top, left, seen.Height);
+            Paint(clear, colour, 0, seen.Right - right, seen.Top, right, seen.Height);
         }
     }
 }
