@@ -217,13 +217,13 @@
             <Setter Property="FontSize" Value="16" />
             <Setter Property="ToolTip" Value="Settings for this knob. A right-click on the card opens them too." />
             <Setter Property="AutomationProperties.Name" Value="Knob settings" />
-            <Setter Property="Opacity" Value="0" />
+            <Setter Property="helpers:Fade.Shown" Value="False" />
             <Style.Triggers>
                 <Trigger Property="local:CardHover.Over" Value="True">
-                    <Setter Property="Opacity" Value="1" />
+                    <Setter Property="helpers:Fade.Shown" Value="True" />
                 </Trigger>
                 <Trigger Property="IsKeyboardFocused" Value="True">
-                    <Setter Property="Opacity" Value="1" />
+                    <Setter Property="helpers:Fade.Shown" Value="True" />
                 </Trigger>
             </Style.Triggers>
         </Style>

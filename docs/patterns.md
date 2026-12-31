@@ -107,7 +107,7 @@ resources, so a style that a shared control needs must be app-wide.
 | `TargetBubble`, `TargetItem`, `TargetItemInRow` | The target bubbles on a knob card: status edge, name, remove button on hover.                   |
 | `KnobHeader`                                    | A knob card's title: the fixed number (`#2`) and the editable name.                             |
 | `KnobCardColumn`, `KnobCardRow`                 | The two knob card layouts. Switched by `RowsLayout`.                                            |
-| `KnobCardArea`, `KnobGear`                      | Every knob card: right-click opens its settings; the gear shows on hover (`CardHover`).         |
+| `KnobCardArea`, `KnobGear`                      | Every knob card: right-click opens its settings; the gear fades in on hover (`Fade`).           |
 | `AddKnobButton`                                 | The "+" / "+ Add knob" after the last card.                                                     |
 | `OverlayScrollViewer`                           | A scroll area whose scrollbar floats over the edge instead of taking width.                     |
 
