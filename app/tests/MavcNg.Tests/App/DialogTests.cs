@@ -18,7 +18,10 @@ public class DialogTests
         {
             try
             {
-                var owner = new Window { Width = 500, Height = 400, Left = -3000, Top = 0, ShowInTaskbar = false, ShowActivated = false };
+                using var quiet = new NoFocus();
+                const double width = 500;
+                // Left of every screen, however many there are and however wide
+                var owner = new Window { Width = width, Height = 400, Left = SystemParameters.VirtualScreenLeft - 2 * width, Top = 0, ShowInTaskbar = false, ShowActivated = false };
                 owner.Show();
                 owner.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
                 {

@@ -165,6 +165,7 @@ public partial class App : System.Windows.Application
         _window = new MainWindow(configPath ?? (IsDev ? DevConfigPath : null));
         if (startupReport is not null)
         {
+            KeepOutOfTheWay(_window);
             _window.ContentRendered += (_, _) =>
             {
                 double ms = (DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds;
@@ -178,6 +179,25 @@ public partial class App : System.Windows.Application
 
         CreateTray();
     }
+
+    /// <summary>
+    /// For the tests: the window starts and is drawn as always, but nobody sees it on any screen and it leaves the
+    /// keyboard focus where it is, so someone can go on working meanwhile.
+    /// </summary>
+    private static void KeepOutOfTheWay(Window window)
+    {
+        const int cloak = 13;   // DWMWA_CLOAK: drawn, but not shown
+        window.ShowActivated = false;
+        window.ShowInTaskbar = false;
+        window.SourceInitialized += (_, _) =>
+        {
+            int on = 1;
+            _ = DwmSetWindowAttribute(new System.Windows.Interop.WindowInteropHelper(window).Handle, cloak, ref on, sizeof(int));
+        };
+    }
+
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(nint window, int attribute, ref int value, int size);
 
     /// <summary>
     /// Sets the mode and accent everywhere at once: brushes, the window and taskbar icon, and the tray icon.
