@@ -19,7 +19,7 @@ namespace HouseStyle.Controls;
 /// Notes in the bottom-right corner of the screen, drawn by the app itself: not Windows notifications, so they ignore
 /// the user's notification settings and make no sound. Each card slides in from the right edge and out again, up to
 /// four stack upwards. The host window never takes focus and has no taskbar button. Text in the past tense
-/// ("Moved 4 files"). Safe to call from any thread.
+/// ("Moved 4 files"). As big as the app (<see cref="Scaling"/>), as far as the screen has room. Safe to call from any thread.
 /// </summary>
 public static class Toasts
 {
@@ -65,6 +65,7 @@ public static class Toasts
         Open.Add(handle);
         _host ??= new HostWindow();
         _host.Stack.Children.Add(root);
+        _host.Fit();
         if (!_host.IsVisible) _host.Show();
         handle.SlideIn();
         return handle;
@@ -141,7 +142,6 @@ public static class Toasts
             ResizeMode = ResizeMode.NoResize;
             Focusable = false;
             SizeToContent = SizeToContent.Height;
-            Width = CardWidth + 2 * ShadowRoom;
             Content = Stack;
             SourceInitialized += (_, _) =>
             {
@@ -152,12 +152,23 @@ public static class Toasts
             Loaded += (_, _) => Place();
         }
 
+        /// <summary>Puts the app's size on the cards, as far as the screen has room for it.</summary>
+        public void Fit()
+        {
+            const double cardWidth = CardWidth + 2 * ShadowRoom;
+            double scale = Math.Min(Scaling.Current() / 100.0, SystemParameters.WorkArea.Width / cardWidth);
+            Stack.LayoutTransform = new ScaleTransform(scale, scale);
+            Width = cardWidth * scale;
+        }
+
         // Bottom-right of the primary work area, so the stack grows upwards and clears the taskbar.
         void Place()
         {
             var area = SystemParameters.WorkArea;
             Left = area.Right - Width;
             Top = area.Bottom - ActualHeight;
+            // big cards: the oldest makes room before the stack grows past the top
+            if (ActualHeight > area.Height && Open.Count > 1) Open[0].Close();
         }
 
         [DllImport("user32.dll")]

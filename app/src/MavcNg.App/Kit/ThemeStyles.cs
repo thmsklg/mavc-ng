@@ -205,6 +205,9 @@ public static class ThemeStyles
         };
         if (_current["fields"] == "edge") res["BrushFieldEdge"] = res["BrushEdge"];
         else res.Remove("BrushFieldEdge");   // an area then uses the app's, which Paint sets
+        // a sunken field has the page's colour, but on the page itself a step away from it, or it can't be seen
+        if (_current["fields"] == "sunk") res["BrushField"] = ThemePalettes.Brush(under == b.Background ? b.Control : b.Background);
+        else res.Remove("BrushField");
     }
 
     private static readonly List<WeakReference<FrameworkElement>> Areas = new();
@@ -212,8 +215,8 @@ public static class ThemeStyles
 
     /// <summary>
     /// What an element is, so that the buttons on it get their grey from its colour: "content", "status", "side" or "card".
-    /// The Border styles in Theme.xaml set it. It gives the element its own BrushButton, BrushButtonHover, BrushButtonEdge
-    /// and BrushEdge, so everything inside that uses those as DynamicResource follows.
+    /// The Border styles in Theme.xaml set it. It gives the element its own BrushButton, BrushButtonHover, BrushButtonEdge,
+    /// BrushEdge and BrushField, so everything inside that uses those as DynamicResource follows.
     /// </summary>
     public static readonly DependencyProperty AreaProperty = DependencyProperty.RegisterAttached(
         "Area", typeof(string), typeof(ThemeStyles), new PropertyMetadata(null, OnAreaChanged));
