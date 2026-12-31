@@ -1,6 +1,7 @@
 name: Release
 
-# Publishes a release for every push to main, once CI has passed for it. The version is the date and a number for that day.
+# Publishes a preview (a pre-release) for every push to main, once CI has passed for it. stable.yml makes a preview stable.
+# The version is the date and a number for that day.
 # The in-app updater downloads the zip and checks it against the .sha256 file published beside it.
 on:
   workflow_run:
@@ -42,11 +43,11 @@ jobs:
       - name: Package
         shell: powershell
         run: powershell -ExecutionPolicy Bypass -File tools\Package.ps1 -Version $env:VERSION
-      - name: Publish the release
+      - name: Publish the preview
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v$VERSION" \
             dist/MAVC-NG-win-x64.zip dist/MAVC-NG-win-x64.zip.sha256 \
-            --title "MAVC-NG $VERSION" --generate-notes --target "$COMMIT"
+            --title "MAVC-NG $VERSION" --prerelease --generate-notes --target "$COMMIT"

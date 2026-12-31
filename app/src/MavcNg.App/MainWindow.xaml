@@ -1043,6 +1043,12 @@
                                     </Button.Style>
                                 </Button>
                                 <ToggleButton Style="{StaticResource Switch}" Content="Check for updates when MAVC-NG starts" IsChecked="{Binding CheckForUpdates}" HorizontalAlignment="Left" />
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <TextBlock Text="Versions" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <local:ChoiceButton ItemsSource="{Binding UpdateChannels}" DisplayMemberPath="DisplayName"
+                                                        SelectedItem="{Binding SelectedUpdateChannel, Mode=TwoWay}" ToolTip="Which versions are offered as updates" />
+                                    <local:InfoButton Margin="8,0,0,0" VerticalAlignment="Center" Text="Stable versions were tried out first. Previews bring every new feature as soon as it is ready, and may have mistakes. When you go back to Stable, your version stays until a newer stable one is out." />
+                                </StackPanel>
 
                                 <local:SectionHeader Title="FILES" Info="Close MAVC-NG before you change the settings file by hand. Otherwise the app can overwrite your change." />
                                 <WrapPanel>

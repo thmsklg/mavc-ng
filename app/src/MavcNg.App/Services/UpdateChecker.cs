@@ -11,13 +11,13 @@ public sealed record ReleaseInfo(string Version, string PageUrl, string Notes, s
 public sealed record UpdateResult(bool Available, string LatestVersion, string Message, ReleaseInfo? Release = null);
 
 /// <summary>
-/// Looks for a newer MAVC-NG release on GitHub (the latest release that is not a pre-release). It sends nothing about
-/// the user or the PC: one plain request for the public release list.
+/// Looks for a newer MAVC-NG release on GitHub: the stable one, or also the previews (GitHub calls them pre-releases)
+/// that every push to main makes. It sends nothing about the user or the PC: one plain request for the public releases.
 /// </summary>
 public static class UpdateChecker
 {
     public const string Repository = "thmsklg/mavc-ng";
-    public const string ReleasesApi = "https://api.github.com/repos/" + Repository + "/releases/latest";
+    private const string ReleasesApi = "https://api.github.com/repos/" + Repository + "/releases";
     public const string ReleasesPage = "https://github.com/" + Repository + "/releases";
     public const string ZipName = "MAVC-NG-win-x64.zip";
     public const string HashName = ZipName + ".sha256";
@@ -25,15 +25,16 @@ public static class UpdateChecker
     /// <summary>Downloads are only taken from this repository's release files.</summary>
     private const string DownloadPrefix = "https://github.com/" + Repository + "/releases/download/";
 
-    public static async Task<UpdateResult> CheckAsync(Version current, CancellationToken cancel = default)
+    public static async Task<UpdateResult> CheckAsync(Version current, bool previews, CancellationToken cancel = default)
     {
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("MAVC-NG-updater");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-            string json = await http.GetStringAsync(ReleasesApi, cancel).ConfigureAwait(false);
-            return Evaluate(current, json);
+            // The newest stable release has its own address: many previews can lie between it and the top of the list.
+            string json = await http.GetStringAsync(previews ? ReleasesApi : ReleasesApi + "/latest", cancel).ConfigureAwait(false);
+            return Evaluate(current, json, previews);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
@@ -41,25 +42,33 @@ public static class UpdateChecker
         }
     }
 
-    /// <summary>Reads a release from GitHub's answer and compares it with the running version.</summary>
-    public static UpdateResult Evaluate(Version current, string json)
+    /// <summary>Compares the newest release in GitHub's answer with the running version.</summary>
+    public static UpdateResult Evaluate(Version current, string json, bool previews)
     {
-        ReleaseDto? release;
-        try { release = JsonSerializer.Deserialize<ReleaseDto>(json); }
-        catch (JsonException) { release = null; }
-
-        string tag = (release?.TagName ?? "").Trim().TrimStart('v', 'V');
-        if (release is null || release.Prerelease || !Version.TryParse(tag, out Version? latest))
-            return new UpdateResult(false, tag, "No version to install was found on GitHub.");
+        ReleaseDto? release = Releases(json).Where(r => (previews || !r.Prerelease) && r.Version is not null).MaxBy(r => r.Version);
+        if (release?.Version is not { } latest) return new UpdateResult(false, "", "No version to install was found on GitHub.");
+        string tag = latest.ToString();
 
         string? zip = Asset(release, ZipName);
         string? hash = Asset(release, HashName);
         var info = new ReleaseInfo(tag, release.PageUrl is { } page && page.StartsWith("https://github.com/", StringComparison.Ordinal) ? page : ReleasesPage,
             release.Body ?? "", zip, hash);
 
-        return Newer(latest, current)
-            ? new UpdateResult(true, tag, $"Version {tag} is available.", info)
-            : new UpdateResult(false, tag, "You have the latest version.", info);
+        if (Newer(latest, current)) return new UpdateResult(true, tag, $"{(release.Prerelease ? "Preview" : "Version")} {tag} is available.", info);
+        // Back from previews to stable: nothing older is ever installed, so it waits for the next stable release.
+        return new UpdateResult(false, tag, Newer(current, latest) ? $"Your version is newer than the latest release, {tag}." : "You have the latest version.", info);
+    }
+
+    /// <summary>The releases in GitHub's answer, which is one release or a list of them. Empty when it cannot be read.</summary>
+    private static List<ReleaseDto> Releases(string json)
+    {
+        try
+        {
+            return json.AsSpan().TrimStart().StartsWith("[")
+                ? JsonSerializer.Deserialize<List<ReleaseDto>>(json) ?? []
+                : JsonSerializer.Deserialize<ReleaseDto>(json) is { } one ? [one] : [];
+        }
+        catch (JsonException) { return []; }
     }
 
     /// <summary>True when <paramref name="candidate"/> is newer than <paramref name="current"/>, comparing major, minor and patch.</summary>
@@ -85,6 +94,9 @@ public static class UpdateChecker
         [JsonPropertyName("body")] public string? Body { get; set; }
         [JsonPropertyName("prerelease")] public bool Prerelease { get; set; }
         [JsonPropertyName("assets")] public List<AssetDto>? Assets { get; set; }
+
+        /// <summary>The version in the tag, or null for a tag that is not one.</summary>
+        [JsonIgnore] public Version? Version => System.Version.TryParse((TagName ?? "").Trim().TrimStart('v', 'V'), out Version? version) ? version : null;
     }
 
     private sealed class AssetDto

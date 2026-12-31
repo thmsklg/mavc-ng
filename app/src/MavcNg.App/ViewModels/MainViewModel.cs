@@ -174,6 +174,27 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>Look for a newer release when MAVC-NG starts (a setting; nothing is installed without a click).</summary>
     public bool CheckForUpdates { get => _checkUpdates; set { if (value == _checkUpdates) return; _checkUpdates = value; Changed(nameof(CheckForUpdates)); MarkDirty(); } }
 
+    /// <summary>Which releases are offered as updates.</summary>
+    public sealed record UpdateChannel(bool Previews, string DisplayName);
+
+    public IReadOnlyList<UpdateChannel> UpdateChannels { get; } = [new(false, "Stable"), new(true, "Preview")];
+
+    private bool _previewUpdates;
+
+    /// <summary>Stable releases only, or previews too. A change looks for an update straight away.</summary>
+    public UpdateChannel SelectedUpdateChannel
+    {
+        get => UpdateChannels.First(channel => channel.Previews == _previewUpdates);
+        set
+        {
+            if (value is null || value.Previews == _previewUpdates) return;
+            _previewUpdates = value.Previews;
+            Changed(nameof(SelectedUpdateChannel));
+            MarkDirty();
+            _ = CheckForUpdatesAsync(quiet: false);
+        }
+    }
+
     /// <summary>What the last check found, or what the download is doing.</summary>
     public string UpdateStatus { get => _updateStatus; private set => SetField(ref _updateStatus, value, nameof(UpdateStatus)); }
 
@@ -206,7 +227,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         if (!quiet) UpdateStatus = "Checking…";
         try
         {
-            UpdateResult result = await UpdateChecker.CheckAsync(AppVersion.Number);
+            UpdateResult result;
+            bool previews;
+            do
+            {
+                previews = _previewUpdates;
+                result = await UpdateChecker.CheckAsync(AppVersion.Number, previews);
+            } while (previews != _previewUpdates);   // changed meanwhile: that answer is for the other choice
             _release = result.Release;
             UpdateAvailable = result.Available;
             Changed(nameof(ReleasePage));
@@ -248,6 +275,15 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             CanCheckUpdates = true;
             UpdateBusy = false;
         }
+    }
+
+    /// <summary>Back to the saved choice. An update that was found for the other choice is looked up again.</summary>
+    private void RevertUpdateChannel()
+    {
+        if (_previewUpdates == _config.PreviewUpdates) return;
+        _previewUpdates = _config.PreviewUpdates;
+        Changed(nameof(SelectedUpdateChannel));
+        _ = CheckForUpdatesAsync(quiet: false);
     }
 
     // ---------------------------------------------------------------- wiring
@@ -688,6 +724,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovOpacity = _config.OverlayOpacity;
         ReadOverlayLook();
         _checkUpdates = _config.CheckForUpdates;
+        _previewUpdates = _config.PreviewUpdates;
 
         Targets.Add(KnobTarget.None);
         Targets.Add(KnobTarget.Master);
@@ -2061,6 +2098,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.OverlayOpacity = _ovOpacity;
         _config.OverlayIndex = _ovIndex;
         _config.CheckForUpdates = _checkUpdates;
+        _config.PreviewUpdates = _previewUpdates;
         _config.OverlayTextColor = _ovTextColor;
         _config.OverlayBackgroundColor = _ovBackColor;
         _config.OverlayBarColor = _ovBarColor;
@@ -2108,6 +2146,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         Changed(nameof(OverlayOpacity));
         ReadOverlayLook();
         _checkUpdates = _config.CheckForUpdates;
+        RevertUpdateChannel();
         Changed(nameof(CheckForUpdates), nameof(OverlayIndex), nameof(OverlayTextColor), nameof(OverlayBackgroundColor), nameof(OverlayBarColor), nameof(OverlayHalo), nameof(OverlayHaloOn), nameof(OverlayHaloSize), nameof(OverlayHaloColor));
         Changed(nameof(OverlayNeedle));
         StyleShown();
