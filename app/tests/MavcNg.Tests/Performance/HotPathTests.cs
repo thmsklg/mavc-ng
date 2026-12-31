@@ -10,18 +10,21 @@ namespace MavcNg.Tests.Performance;
 /// work needs on an ordinary PC, so normal noise does not fail them; a real slowdown (an accidental O(n²), a
 /// lock, file access in a hot path) does.
 /// </summary>
+[Collection(TimingTests.Name)]
 public class HotPathTests
 {
     /// <summary>The raw reading a knob gives at this position.</summary>
     private static int Raw(int percent) => KnobMath.FromPercent(percent);
 
-    private static TimeSpan Time(Action work)
+    private const int Runs = 5;
+
+    /// <summary>The fastest of a few runs: the first one includes compiling, and whatever else the PC does only ever adds time.</summary>
+    private static TimeSpan Time(Action work) => Enumerable.Range(0, Runs).Min(_ =>
     {
-        work();                                          // warm up: the first run includes compiling
         var watch = Stopwatch.StartNew();
         work();
         return watch.Elapsed;
-    }
+    });
 
     [Fact]
     public void ParsingAKnobStreamIsFast()

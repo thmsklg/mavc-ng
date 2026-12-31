@@ -9,6 +9,7 @@ namespace MavcNg.Tests.App;
 /// Starts the real app with <c>--startup-check</c> on a throwaway config and fails when the window takes too long to
 /// appear. The app writes the time from process start to the first drawn frame, then exits by itself.
 /// </summary>
+[Collection(TimingTests.Name)]
 public class StartupTests
 {
     /// <summary>Generous for a debug build on a cold start; a healthy start is well under two seconds. A shared CI machine gets more room.</summary>
