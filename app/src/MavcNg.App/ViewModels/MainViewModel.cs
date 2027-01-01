@@ -697,6 +697,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             _config.HiddenApps = _hidden.Names.ToList();
             _config.SystemAppsVersion = 7;
         }
+        if (_config.SystemAppsVersion < 8)
+        {
+            _hidden.Add(HiddenApps.NvidiaRecorder);
+            _config.HiddenApps = _hidden.Names.ToList();
+            _config.SystemAppsVersion = 8;
+        }
         if (_config.SystemAppsVersion != startVersion)
         {
             try { _config.Save(_configPath); }
