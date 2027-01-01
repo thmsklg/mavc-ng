@@ -66,7 +66,7 @@ There are two kinds:
 - **Preview:** every merge into `main` makes one on its own once CI has passed. Only people who chose **Preview** in the app are offered it.
 - **Stable:** what everyone else gets. When a preview has proved itself, open **Actions > Make stable > Run workflow**. Leave the version empty for the newest preview. Nothing is built again: it becomes stable as it is, with notes on everything since the last stable release.
 
-The name is the date (UTC) and a number for that day: `v<year>.<month and day>.<number>`. `v2026.1220.1` is the second release of 20 December 2026.
+The name is the date (UTC) and a number for that day: `v<year>.<month and day>.<number>`. `v2026.1220.1` is the second release of 20 December 2026, `v2027.0105.0` the first of 5 January 2027.
 
 The release workflow builds the installer for new users and the zip for updates inside the app, and publishes them with generated notes. Installed copies then find it under **Settings > General > Updates**. If several pull requests are merged quickly, the newest one is published with all of them in it.
 

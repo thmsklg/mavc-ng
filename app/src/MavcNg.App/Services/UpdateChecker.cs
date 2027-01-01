@@ -47,7 +47,7 @@ public static class UpdateChecker
     {
         ReleaseDto? release = Releases(json).Where(r => (previews || !r.Prerelease) && r.Version is not null).MaxBy(r => r.Version);
         if (release?.Version is not { } latest) return new UpdateResult(false, "", "No version to install was found on GitHub.");
-        string tag = latest.ToString();
+        string tag = release.Name;
 
         string? zip = Asset(release, ZipName);
         string? hash = Asset(release, HashName);
@@ -96,7 +96,10 @@ public static class UpdateChecker
         [JsonPropertyName("assets")] public List<AssetDto>? Assets { get; set; }
 
         /// <summary>The version in the tag, or null for a tag that is not one.</summary>
-        [JsonIgnore] public Version? Version => System.Version.TryParse((TagName ?? "").Trim().TrimStart('v', 'V'), out Version? version) ? version : null;
+        [JsonIgnore] public Version? Version => System.Version.TryParse(Name, out Version? version) ? version : null;
+
+        /// <summary>The version as it is written, with the zero of a month such as 0105.</summary>
+        [JsonIgnore] public string Name => (TagName ?? "").Trim().TrimStart('v', 'V');
     }
 
     private sealed class AssetDto
