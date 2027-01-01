@@ -46,15 +46,15 @@ You can change all of this on the same page later. It is stored in the box or th
 
 ## Something is off
 
-| What you see                               | What to do                                                                                                                          |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| The app does not find the box              | Try another USB cable, then **USB driver** in Settings > Hardware. It installs the CP2102 driver. A CH340 board needs WCH's driver. |
-| A knob turns the wrong way                 | Switch on **Reverse** for it.                                                                                                       |
-| The knobs are numbered from the wrong side | Switch on **Number the knobs from the right**.                                                                                      |
-| A knob stops below 100%                    | Calibrate it. The ESP32 reads less exactly near 3.3 V, so this is normal.                                                           |
-| A knob in the middle does not show 50%     | Calibrate it and press **Set the middle** while the knob points where its middle should be.                                         |
-| A knob jumps around by itself              | Nothing is wired to its pin, or a wire is loose. Set the number of knobs to what the box really has.                                |
-| You do not know which pin a knob is on     | Open its pin list and turn the knob. A dot shows the pin that moves.                                                                |
+| What you see                               | What to do                                                                                                                                    |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| The app does not find the box              | Try another USB cable, then **USB driver** under **Settings > Hardware**, which installs the CP2102 driver. A CH340 board needs WCH's driver. |
+| A knob turns the wrong way                 | Switch on **Reverse** for it.                                                                                                                 |
+| The knobs are numbered from the wrong side | Switch on **Number the knobs from the right**.                                                                                                |
+| A knob stops below 100%                    | Calibrate it. The ESP32 reads less exactly near 3.3 V, so this is normal.                                                                     |
+| A knob in the middle does not show 50%     | Calibrate it and press **Set the middle** while the knob points where its middle should be.                                                   |
+| A knob jumps around by itself              | Nothing is wired to its pin, or a wire is loose. Set the number of knobs to what the box really has.                                          |
+| You do not know which pin a knob is on     | Open its pin list and turn the knob. A dot shows the pin that moves.                                                                          |
 
 ## Other pins
 

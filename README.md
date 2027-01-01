@@ -10,7 +10,10 @@
 
 [Download](https://github.com/thmsklg/mavc-ng/releases/latest) · [Build the box](docs/hardware.md) · [Contribute](CONTRIBUTING.md)
 
-![The app: five knobs, each with its volume and the apps it controls](docs/images/app-columns.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/app-light.png">
+  <img src="docs/images/app-dark.png" alt="The app: five knobs, each with its volume, the sound that is playing and the apps it controls">
+</picture>
 
 </div>
 
@@ -26,12 +29,17 @@ It has two parts: a small USB box with real knobs that you build yourself, and a
 ## What it does
 
 - **Any app on any knob.** One app, several apps, the app in front, all other apps, the master volume or a microphone.
+- **See what is loud.** Each slider lights up with the sound of its apps, so you know which knob to turn.
 - **Presets.** One hotkey turns the game down for a call. Press it again and everything goes back.
-- **An overlay** that shows the level while you turn, in four styles, wherever you want it.
 - **Your box, your layout.** Up to 12 knobs. Choose the pins, reverse a knob or calibrate it in the app, without touching code.
+- **Your look.** Dark or light, six styles and any accent colour.
 - **Easy to keep up to date.** The app updates itself when you click, and flashes the box over USB.
 
-![The four overlay styles: dial, slim ring, bar, and large number with bar](docs/images/overlay.png)
+### The overlay
+
+Turn a knob and its level shows up on the screen, also over a game in borderless mode. Pick a dial, a slim ring, a bar or a large number, give it your own colours, and show one knob or all of them, with or without a background.
+
+![Overlay examples: dials, a slim ring, bars and a large number in several colours, and all five knobs at once](docs/images/overlay.png)
 
 ## Get started
 
@@ -43,6 +51,8 @@ You need Windows 10 or 11 (64-bit) and a [knob box](docs/hardware.md). No box ye
 4. On **Home**, click **Add target** on a knob and pick an app. Press **Ctrl+S** to save.
 
 An app missing from the list? It appears once it has played a sound.
+
+Want new features first? Choose **Preview** under **Settings > General > Updates**. Otherwise you get the stable versions.
 
 ## Build the box
 
