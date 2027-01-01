@@ -37,56 +37,73 @@ BASES = {
 # Accent presets. Each base has its own values, so the accent stays readable on that background.
 ACCENTS = {
     "dark": {
-        "green": ("#7EBC0A", "#A3B86A"),
-        "violet": ("#A78BFA", "#2DD4BF"),
-        "amber": ("#F2B33D", "#F472B6"),
-        "rose": ("#F47A8E", "#A78BFA"),
-        "blue": ("#4AA3E8", "#22D3EE"),
-        "teal": ("#3DBBAE", "#4AA3E8"),
+        "green": "#7EBC0A",
+        "violet": "#A78BFA",
+        "amber": "#F2B33D",
+        "rose": "#F47A8E",
+        "blue": "#4AA3E8",
+        "teal": "#3DBBAE",
     },
     "light": {
-        "green": ("#5B8700", "#6E9A3C"),
-        "violet": ("#6D4FD8", "#0E9F8E"),
-        "amber": ("#A35F0B", "#BE185D"),
-        "rose": ("#C8284A", "#7C5CF0"),
-        "blue": ("#1F6FB8", "#0891B2"),
-        "teal": ("#1D7F75", "#1F6FB8"),
+        "green": "#5B8700",
+        "violet": "#6D4FD8",
+        "amber": "#A35F0B",
+        "rose": "#C8284A",
+        "blue": "#1F6FB8",
+        "teal": "#1D7F75",
     },
 }
 
 
+# The knob turns 270 degrees, from the lower left over the top to the lower right. The logo shows it at two thirds.
+KNOB_START, KNOB_LEVEL, KNOB_END = 135, 315, 405
+
+# Shares of the icon's size: the ring's middle line and width, and the pointer's two ends and width.
+# The small icons have a larger ring, so it stays readable next to the clock.
+KNOB = {"ring": 0.31, "ring_width": 0.115, "from": 0.02, "to": 0.145, "pointer_width": 0.10}
+SMALL_KNOB = {"ring": 0.36, "ring_width": 0.14, "from": 0.03, "to": 0.17, "pointer_width": 0.13}
+SMALL_SIZE = 32
+
+
+def point_at(centre: float, radius: float, degrees: float) -> tuple[float, float]:
+    return centre + radius * math.cos(math.radians(degrees)), centre + radius * math.sin(math.radians(degrees))
+
+
+def draw_dot(d: ImageDraw.ImageDraw, x: float, y: float, width: float, fill) -> None:
+    d.ellipse([x - width / 2, y - width / 2, x + width / 2, y + width / 2], fill=fill)
+
+
+def draw_round_arc(d: ImageDraw.ImageDraw, centre: float, radius: float, width: float, start: int, end: int, fill) -> None:
+    """An arc with round ends; the radius is the middle of the line."""
+    outer = radius + width / 2
+    d.arc([centre - outer, centre - outer, centre + outer, centre + outer], start=start, end=end, fill=fill, width=round(width))
+    for degrees in (start, end):
+        draw_dot(d, *point_at(centre, radius, degrees), width, fill)
+
+
 def draw_icon(size: int, base: str, accent: str) -> Image.Image:
     b = BASES[base]
-    a1, a2 = ACCENTS[base][accent]
+    knob = SMALL_KNOB if size <= SMALL_SIZE else KNOB
     s = size * SUPER
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, s - 1, s - 1], radius=int(s * 0.235), fill=hex_rgb(b["background"]))
 
-    d.rounded_rectangle([0, 0, s - 1, s - 1], radius=int(s * 0.22), fill=hex_rgb(b["background"]))
+    centre, ring, width = s / 2, s * knob["ring"], s * knob["ring_width"]
+    draw_round_arc(d, centre, ring, width, KNOB_START, KNOB_END, hex_rgb(b["track"]))
+    draw_round_arc(d, centre, ring, width, KNOB_START, KNOB_LEVEL, hex_rgb(ACCENTS[base][accent]))
 
-    # Knob: 270 degree sweep from 135 degrees (bottom-left) to 405 (bottom-right)
-    cx = cy = s / 2
-    r_out = s * 0.40
-    stroke = max(2, int(s * 0.12))
-    box = [cx - r_out, cy - r_out, cx + r_out, cy + r_out]
-    d.arc(box, start=135, end=405, fill=hex_rgb(b["track"]), width=stroke)
-    d.arc(box, start=135, end=270, fill=hex_rgb(a1), width=stroke)
-    d.arc(box, start=270, end=340, fill=hex_rgb(a2), width=stroke)
-
-    angle = math.radians(340)
-    inner, outer = r_out * 0.35, r_out * 0.78
-    x1, y1 = cx + inner * math.cos(angle), cy + inner * math.sin(angle)
-    x2, y2 = cx + outer * math.cos(angle), cy + outer * math.sin(angle)
-    pointer = hex_rgb(b["pointer"])
-    d.line([x1, y1, x2, y2], fill=pointer, width=max(2, int(s * 0.05)))
-    dot = s * 0.05
-    d.ellipse([cx - dot, cy - dot, cx + dot, cy + dot], fill=pointer)
+    pointer, pointer_width = hex_rgb(b["pointer"]), s * knob["pointer_width"]
+    ends = [point_at(centre, s * knob[end], KNOB_LEVEL) for end in ("from", "to")]
+    d.line(ends, fill=pointer, width=round(pointer_width))
+    for x, y in ends:
+        draw_dot(d, x, y, pointer_width, pointer)
 
     return img.resize((size, size), Image.LANCZOS)
 
 
 def draw_legacy_icon(size: int, base: str, accent: str) -> Image.Image:
-    accent_colour = hex_rgb(ACCENTS[base][accent][0])
+    accent_colour = hex_rgb(ACCENTS[base][accent])
     s = size * SUPER
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -140,10 +157,8 @@ def main() -> None:
         for base in BASES:
             for accent in ACCENTS[base]:
                 frames = [draw(size, base, accent) for size in SIZES]
-                # The knob is the same at every size, so its small sizes come from the big one; the legacy logo has its own
-                own_sizes = frames[:-1] if draw is draw_legacy_icon else []
                 frames[-1].save(res / f"{logo}-{base}-{accent}.ico", format="ICO",
-                                sizes=[(f.width, f.height) for f in frames], append_images=own_sizes)
+                                sizes=[(f.width, f.height) for f in frames], append_images=frames[:-1])
                 count += 1
                 if draw is draw_icon:
                     for frame in frames:
