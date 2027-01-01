@@ -12,8 +12,12 @@ public static class AppVersion
     /// <summary>The number to compare with a release.</summary>
     public static Version Number => Program.GetName().Version ?? new Version(0, 0);
 
-    public static string Text(bool dev) =>
-        Describe(Program.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? Number.ToString(3), dev);
+    private static string Build => Program.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? Number.ToString(3);
+
+    /// <summary>The number as the release is called.</summary>
+    public static string Release => Build.Split('+', 2)[0];
+
+    public static string Text(bool dev) => Describe(Build, dev);
 
     /// <summary>A release shows its number. A development copy shows its commit, because only a release build gets a number.</summary>
     public static string Describe(string build, bool dev)

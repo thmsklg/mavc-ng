@@ -31,7 +31,7 @@ public static class UpdateInstaller
         string folder = InstallFolder;
         if (folder.Contains(@"\bin\Debug", StringComparison.OrdinalIgnoreCase) || folder.Contains(@"\bin\Release", StringComparison.OrdinalIgnoreCase))
         {
-            reason = "This copy runs from a build folder. Install the release zip instead.";
+            reason = "This copy runs from a build folder. Install a release instead.";
             return false;
         }
         try
@@ -42,7 +42,7 @@ public static class UpdateInstaller
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
         {
-            reason = "MAVC-NG is in a folder that needs administrator rights. Download the zip from the release page and unpack it there.";
+            reason = "MAVC-NG is in a folder that needs administrator rights, so it cannot update itself. Run the installer from the release page; your settings stay.";
             return false;
         }
         reason = "";

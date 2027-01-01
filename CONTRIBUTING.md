@@ -26,14 +26,14 @@ This starts a development copy next to your installed one. It has its own settin
 
 Only one program can read the knob box. To test with the box, close the installed copy first (tray icon > **Exit**).
 
-| Script or command                     | What it does                                                    |
-| ------------------------------------- | --------------------------------------------------------------- |
-| `tools\Check.ps1 [-Fix]`              | Every check: formatting, tests, speed and start-up time         |
-| `tools\Package.ps1 [-Install]`        | Builds the release zip; `-Install` replaces your installed copy |
-| `tools\Build-Firmware.ps1`            | Builds the firmware image that the app flashes                  |
-| `tools\Capture-Window.ps1`            | Saves a picture of the app window                               |
-| `python -m platformio test -e native` | Tests the firmware without a board (run it in `firmware/`)      |
-| `python assets/generate_icons.py`     | Draws the icons and the logo again                              |
+| Script or command                     | What it does                                                                                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tools\Check.ps1 [-Fix]`              | Every check: formatting, tests, speed and start-up time                                                                                     |
+| `tools\Package.ps1 [-Install]`        | Builds the installer and the release zip (needs [Inno Setup 6](https://jrsoftware.org/isinfo.php)); `-Install` replaces your installed copy |
+| `tools\Build-Firmware.ps1`            | Builds the firmware image that the app flashes                                                                                              |
+| `tools\Capture-Window.ps1`            | Saves a picture of the app window                                                                                                           |
+| `python -m platformio test -e native` | Tests the firmware without a board (run it in `firmware/`)                                                                                  |
+| `python assets/generate_icons.py`     | Draws the icons and the logo again                                                                                                          |
 
 ## Where things are
 
@@ -68,7 +68,7 @@ There are two kinds:
 
 The name is the date (UTC) and a number for that day: `v<year>.<month and day>.<number>`. `v2026.1220.1` is the second release of 20 December 2026.
 
-The release workflow builds the zip, publishes it with generated notes and adds its checksum. Installed copies then find it under **Settings > General > Updates**. If several pull requests are merged quickly, the newest one is published with all of them in it.
+The release workflow builds the installer for new users and the zip for updates inside the app, and publishes them with generated notes. Installed copies then find it under **Settings > General > Updates**. If several pull requests are merged quickly, the newest one is published with all of them in it.
 
 ## Reporting a problem
 
