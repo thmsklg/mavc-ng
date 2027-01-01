@@ -181,8 +181,9 @@ quick click shows too. Use it for refresh buttons.
 `SmallChange` a notch, unless the page was already scrolling when the slider came under the mouse (`SmoothScroll`).
 
 **Scroll bars** (style in `App.xaml`, `AutoHideBar.cs`): 4 px and hidden, everywhere by themselves. A bar shows when it
-appears, while the page scrolls and while the mouse is on it, then fades out. Set `AutoHideBar.Page` on a page's `ScrollViewer` to
-the `Border` that has the page's padding: the bar then sits in the middle of that space.
+appears, while the page scrolls and while the mouse is on it, then fades out. An upright bar sits in the middle of the free space
+between the content and the edge. The frame of a page says how wide that space is (`AutoHideBar.Space`): the main area does, and
+`PageParts` does it for every menu and page part, so a new page needs nothing. A frame of its own inside a page sets it too.
 
 **`ScrollFade`** (`Kit/ScrollFade.cs`): nothing that scrolls is cut off hard. Set `ScrollFade.Colour` on a `ScrollViewer` to the
 brush behind it (`BrushSurface`, or `BrushPage` for a page); it fades out over 12 px where there is more.

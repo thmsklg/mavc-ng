@@ -20,6 +20,9 @@ public static class PageParts
     /// <summary>The ring's room round the entries of a menu.</summary>
     public static readonly Thickness MenuRoom = new(RingRoom);
 
+    /// <summary>The free space beside parts that scroll together: as little as beside the menu, which reaches closest to the edge.</summary>
+    public static readonly Thickness StackedSpace = new(MenuGap);
+
     /// <summary>Puts part, line, part… side by side, or one below the other when stacked. The first part is the menu.</summary>
     public static void Arrange(bool stacked, params Border[] parts)
     {
@@ -32,9 +35,17 @@ public static class PageParts
             Grid.SetRowSpan(parts[i], stacked ? 1 : parts.Length);
             Grid.SetColumnSpan(parts[i], stacked ? parts.Length : 1);
 
-            if (i == 0) parts[i].Margin = new Thickness(MenuGap - RingRoom);
+            if (i == 0)
+            {
+                parts[i].Margin = new Thickness(MenuGap - RingRoom);
+                AutoHideBar.SetSpace(parts[i], MenuRoom);
+            }
             else if (i % 2 == 1) parts[i].SetResourceReference(FrameworkElement.StyleProperty, stacked ? "PartLineAcross" : "PartLine");
-            else parts[i].SetResourceReference(Border.PaddingProperty, "CardPadding");
+            else
+            {
+                parts[i].SetResourceReference(Border.PaddingProperty, "CardPadding");
+                parts[i].SetResourceReference(AutoHideBar.SpaceProperty, "CardPadding");
+            }
         }
     }
 }

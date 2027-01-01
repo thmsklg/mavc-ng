@@ -5,6 +5,7 @@ using System.Windows.Media.Animation;
 using Orientation = System.Windows.Controls.Orientation;
 using Point = System.Windows.Point;
 using ScrollBar = System.Windows.Controls.Primitives.ScrollBar;
+using TextBoxBase = System.Windows.Controls.Primitives.TextBoxBase;
 
 namespace MavcNg.App.Helpers;
 
@@ -32,33 +33,47 @@ public static class AutoHideBar
         bar.IsVisibleChanged += (_, _) => { if (bar.IsVisible) Show(bar); };
         bar.MouseEnter += (_, _) => Show(bar);
         bar.MouseLeave += (_, _) => Show(bar);
+        // After every layout, because the bar's place is only right then. Not before it is loaded, or the layout would keep it alive.
+        void Place(object? sender, EventArgs e) => PutInTheMiddle(bar);
+        bar.Loaded += (_, _) => { bar.LayoutUpdated -= Place; bar.LayoutUpdated += Place; };
+        bar.Unloaded += (_, _) => bar.LayoutUpdated -= Place;
     }
 
-    /// <summary>On a ScrollViewer: the page it scrolls. Its bar then sits in the middle of the space between the content and the page's right edge.</summary>
-    public static readonly DependencyProperty PageProperty = DependencyProperty.RegisterAttached(
-        "Page", typeof(Border), typeof(AutoHideBar), new PropertyMetadata(null));
+    /// <summary>
+    /// On the Border round a page or a menu: the free space between its content and its edge. Every upright bar inside then sits
+    /// in the middle of that space, without anything set on its ScrollViewer. Only the right side counts.
+    /// </summary>
+    public static readonly DependencyProperty SpaceProperty = DependencyProperty.RegisterAttached(
+        "Space", typeof(Thickness?), typeof(AutoHideBar), new PropertyMetadata(null));
 
-    public static Border? GetPage(DependencyObject d) => (Border?)d.GetValue(PageProperty);
+    public static Thickness? GetSpace(DependencyObject d) => (Thickness?)d.GetValue(SpaceProperty);
 
-    public static void SetPage(DependencyObject d, Border? value) => d.SetValue(PageProperty, value);
+    public static void SetSpace(DependencyObject d, Thickness? value) => d.SetValue(SpaceProperty, value);
 
     /// <summary>
-    /// Moves an upright bar to the middle of its page's padding. Measured, because the padding differs between the styles
-    /// and some scroll areas reach into it. Only the picture moves, so the content keeps its width.
+    /// Moves an upright bar to the middle of the space at the edge of its page. Measured, because some scroll areas reach into
+    /// that space. Only the picture moves, so the content keeps its width.
     /// </summary>
     private static void PutInTheMiddle(ScrollBar bar)
     {
-        if (bar.Orientation != Orientation.Vertical || bar.TemplatedParent is not ScrollViewer viewer
-            || GetPage(viewer) is not { } page || !page.IsAncestorOf(bar)) return;
-        double moved = (bar.RenderTransform as TranslateTransform)?.X ?? 0;
-        double middle = bar.TransformToAncestor(page).Transform(new Point(bar.ActualWidth / 2, 0)).X - moved;
-        bar.RenderTransform = new TranslateTransform(page.ActualWidth - page.Padding.Right / 2 - middle, 0);
+        if (!bar.IsVisible || bar.Orientation != Orientation.Vertical || PageOf(bar) is not { } page) return;
+        if (bar.RenderTransform is not TranslateTransform { IsFrozen: false } move) bar.RenderTransform = move = new TranslateTransform();
+        double middle = bar.TransformToAncestor(page).Transform(new Point(bar.ActualWidth / 2, 0)).X - move.X;
+        double x = page.ActualWidth - GetSpace(page)!.Value.Right / 2 - middle;
+        if (Math.Abs(x - move.X) > 0.1) move.X = x;
+    }
+
+    /// <summary>The page a bar scrolls. None for a text box, whose bar belongs in the box, and for a menu that popped up.</summary>
+    private static Border? PageOf(ScrollBar bar)
+    {
+        for (DependencyObject? part = VisualTreeHelper.GetParent(bar); part is not null and not TextBoxBase; part = VisualTreeHelper.GetParent(part))
+            if (part is Border page && GetSpace(page) is not null) return page;
+        return null;
     }
 
     /// <summary>Shows the bar at once. It fades out again after a moment, unless the mouse is on it or drags it.</summary>
     private static void Show(ScrollBar bar)
     {
-        PutInTheMiddle(bar);
         var show = new DoubleAnimationUsingKeyFrames { KeyFrames = { new DiscreteDoubleKeyFrame(1, TimeSpan.Zero) } };
         if (!bar.IsMouseOver && !bar.IsMouseCaptureWithin)
         {
