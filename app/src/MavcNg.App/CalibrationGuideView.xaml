@@ -1,9 +1,10 @@
 <UserControl x:Class="MavcNg.App.CalibrationGuideView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:helpers="clr-namespace:MavcNg.App.Helpers"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:kit="clr-namespace:HouseStyle.Controls">
     <!-- Quick setup: all knobs at once. The buttons stand above the list, so they stay in reach and in place however many knobs there are. -->
-    <Border Style="{StaticResource PagePart}" Padding="{DynamicResource CardPadding}">
+    <Border Style="{StaticResource PagePart}" Padding="{DynamicResource CardPadding}" helpers:AutoHideBar.Space="{DynamicResource CardPadding}">
         <DockPanel MaxWidth="720" HorizontalAlignment="Left">
             <TextBlock DockPanel.Dock="Top" x:Name="HeadingText" Style="{StaticResource PageTitle}" TextWrapping="Wrap" />
             <!-- Room for two lines in every step, so the buttons never move -->
