@@ -34,9 +34,18 @@ jobs:
           dotnet-version: 10.0.x
       - name: Next version
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          released=$(git tag --points-at "$COMMIT" --list "v*")
-          if [ -n "$released" ]; then echo "This commit is already released as $released"; exit 1; fi
+          tag=$(git tag --points-at "$COMMIT" --list "v*" | sort -V | tail -1)
+          if [ -n "$tag" ]; then
+            # A run that failed while publishing leaves the tag, or the tag and a draft. Running it again finishes that version.
+            draft=$(gh release view "$tag" --json isDraft --jq .isDraft || echo none)
+            if [ "$draft" = "false" ]; then echo "::error::This commit is already released as $tag."; exit 1; fi
+            if [ "$draft" = "true" ]; then gh release delete "$tag" --yes; fi
+            echo "VERSION=${tag#v}" >> "$GITHUB_ENV"
+            exit 0
+          fi
           day=$(date -u +%Y.%m%d)
           # Until 2027.101 the month had no zero, and the app reads both forms as the same day. So both count.
           last=$(git tag --list "v$day.*" "v$(date -u +%Y.%-m%d).*" | cut -d. -f3 | sort -n | tail -1)
