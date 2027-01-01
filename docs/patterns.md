@@ -149,13 +149,11 @@ goes back to it. Put each one in a settings row with a muted 88 px label on the 
 <local:ColorField Hex="{Binding OverlayBarColor, Mode=TwoWay}" EmptyText="Accent" EmptyButton="Use accent" />
 ```
 
-**`GroupHeader`** and **`SectionHeader`**: how a long settings page is cut up. A `GroupHeader` is a card-title line with a
-1 px rule under it ("Knob box", "Knobs"): a page has two to four, in the order a user needs them. Inside a group, each `SectionHeader` is the grey capitals
-heading of one setting, with an info icon (`Info="…"`) for any explanation longer than a line. Set `First="True"` on the first
-group, which needs no space above it.
+**`SectionHeader`**: the grey capitals heading of one setting, with an info icon (`Info="…"`) for any explanation longer than a line.
+A settings page that gets too long becomes two entries in the settings menu, never one page with groups. A new page needs its
+entry in `SettingsItems` and a `StackPanel` with the same `Tag` in `SettingsPages`.
 
 ```xml
-<local:GroupHeader Title="Knob box" First="True" />
 <local:SectionHeader Title="REVERSE DIRECTION" Info="Turn a knob's direction around." />
 ```
 
@@ -242,7 +240,7 @@ looks rather than what the knobs do.
   for putting things back after a preset. A microphone on a knob with "Keep it at this level" is held (`keep: true`): if
   another program changes it, the mixer sets it back; the view model also re-checks it every 2 seconds.
 - **Live sound levels** (`MavcNg.Audio/SoundLevels.cs`): how loud each knob's targets are, about 20 times a second, only while
-  something shows it: the cards (`ShowSoundLevels`, Settings > Appearance) or the overlay (`OverlaySound`, Settings > Overlay). Both are on until someone turns them off. It reads what Windows measures anyway and never opens a microphone. Which programs and microphones a target means
+  something shows it: the cards (`ShowSoundLevels`, Settings > General) or the overlay (`OverlaySound`, Settings > Overlay look). Both are on until someone turns them off. It reads what Windows measures anyway and never opens a microphone. Which programs and microphones a target means
   is decided in `AudioMixer.AppsOf` and `MicrophonesOf`, for setting volumes and for reading levels alike.
 - **Presets**: a preset's hotkey switches it on and, pressed again, off. Off means: its knobs go back to where they were, and other targets to
   the volume they had. A knob you turned by hand in the meantime stays where you put it.

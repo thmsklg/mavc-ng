@@ -52,7 +52,7 @@ You need Windows 10 or 11 (64-bit) and a [knob box](docs/hardware.md). No box ye
 
 An app missing from the list? It appears once it has played a sound.
 
-Want new features first? Choose **Preview** under **Settings > General > Updates**. Otherwise you get the stable versions.
+Want new features first? Choose **Preview** under **Settings > Updates**. Otherwise you get the stable versions.
 
 To remove MAVC-NG, uninstall it in the Windows settings like any other app. Your settings stay in `Documents\MAVC-NG`.
 
