@@ -19,6 +19,9 @@ public sealed record DropdownRow(string Text, bool Checked, Brush? Swatch, Actio
     /// <summary>A small picture before the text, such as a logo.</summary>
     public System.Windows.Media.ImageSource? Picture { get; init; }
 
+    /// <summary>Another name the search also finds, such as the program's name of a game.</summary>
+    public string Alias { get; init; } = "";
+
     /// <summary>Text at the right edge of the row that is read again on every <see cref="Dropdown.UpdateLive"/>, such as a live value.</summary>
     public Func<string>? Detail { get; init; }
 
@@ -133,7 +136,7 @@ public static class Dropdown
         if (_build is null) return Array.Empty<DropdownRow>();
         string filter = _search?.Text.Trim() ?? "";
         var rows = _build().Where(r => r.Pick is null || r.KeepOpen || filter.Length == 0
-            || r.Text.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
+            || r.Text.Contains(filter, StringComparison.OrdinalIgnoreCase) || r.Alias.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
         return rows.Where((r, i) => !r.IsHeader || (i + 1 < rows.Count && rows[i + 1].Pick is not null && !rows[i + 1].KeepOpen));
     }
 

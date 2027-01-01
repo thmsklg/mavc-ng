@@ -703,6 +703,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             _savedJson = _config.ToJson();
         }
         foreach (string known in _config.KnownApps) _known.Add(known);
+        AppNames.Learn(_config.AppNames);
 
         ReadTheme();
         _reverseKnobOrder = _config.ReverseKnobOrder;
@@ -1596,14 +1597,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void RebuildTargets(IReadOnlyList<string> apps)
     {
-        int knownBefore = _known.Count;
         _suppressDirty++;
         try { RebuildTargetsCore(apps); }
         finally { _suppressDirty--; }
 
-        // Apps found playing sound are remembered automatically. That is not an edit by the user, so it is saved
+        // Apps found playing sound, and the names of games, are remembered automatically. That is not an edit by the user, so it is saved
         // straight away when nothing else is unsaved, and never shows up as an unsaved change.
-        if (_known.Count > knownBefore && !_dirty && !_restoring)
+        bool isNew = _known.Count > _config.KnownApps.Count || AppNames.All.Count > _config.AppNames.Count;
+        if (isNew && !_dirty && !_restoring)
         {
             WriteToConfig();
             try { _config.Save(_configPath); }
@@ -1623,7 +1624,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         foreach (string a in apps) _known.Add(a);
         var names = apps.Concat(needed).Concat(_known)
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(n => n, MenuOrder.Names);
+            .OrderBy(AppNames.Of, MenuOrder.Names);
 
         var list = new List<KnobTarget> { KnobTarget.None, KnobTarget.Master, KnobTarget.AllMicrophones, KnobTarget.Microphone };
         // Each microphone by name, plus any chosen one that is unplugged right now, so it stays listed.
@@ -1642,8 +1643,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 Targets.RemoveAt(i);
         for (int i = 0; i < list.Count; i++)
         {
-            if (i < Targets.Count && Targets[i] == list[i]) continue;
-            if (!Targets.Contains(list[i])) Targets.Insert(i, list[i]);
+            int at = Targets.IndexOf(list[i]);
+            if (at < 0) Targets.Insert(i, list[i]);
+            else if (at != i) Targets.Move(at, i);   // a game whose name was learned has another place in the list
         }
 
         RebuildHiddenList();
@@ -1652,7 +1654,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private void RebuildHiddenList()
     {
         HiddenNames.Clear();
-        foreach (string n in _hidden.Names.OrderBy(x => x, MenuOrder.Names))
+        foreach (string n in _hidden.Names.OrderBy(AppNames.Of, MenuOrder.Names))
             HiddenNames.Add(n);
 
         var all = _known.Concat(Knobs.SelectMany(k => k.Chosen)
@@ -2157,6 +2159,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             Knobs[i].ApplyTo(_config.Knobs[i]);
         _config.HiddenApps = _hidden.Names.ToList();
         _config.KnownApps = _known.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
+        _config.AppNames = AppNames.All.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase).ToDictionary();
         _config.ReverseKnobOrder = _reverseKnobOrder;
         _config.ShowOverlay = _showOverlay;
         _config.OverlayStyle = _overlayStyle;
@@ -2239,6 +2242,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         Changed(nameof(KnobCount), nameof(CanAddKnob), nameof(PinRows));
         _known.Clear();
         foreach (string known in _config.KnownApps) _known.Add(known);
+        AppNames.Learn(_config.AppNames);
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReverseKnobOrder)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowOverlay)));
         Changed(nameof(OverlayStyle), nameof(OverlayIsDial), nameof(OverlayHasName));
@@ -2264,15 +2268,17 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private void StartPresence()
     {
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        var asked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // whose name was looked up, once per start
         timer.Tick += async (_, _) =>
         {
             // Online means the app is running at all, not only that it is playing sound right now.
             // Everything is read off the UI thread, so the window never stutters.
-            (HashSet<string> running, IReadOnlyList<string> playing, IReadOnlyList<string> mics) = await Task.Run(() =>
+            (HashSet<string> running, IReadOnlyList<string> playing, IReadOnlyList<string> mics, Dictionary<string, string> games) = await Task.Run(() =>
             {
                 var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 IReadOnlyList<string> apps = Array.Empty<string>();
                 IReadOnlyList<string> microphones = Array.Empty<string>();
+                var named = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 try
                 {
                     apps = _mixer.ListApplications();
@@ -2282,16 +2288,20 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 catch (Exception) { /* audio device gone for a moment */ }
                 foreach (System.Diagnostics.Process process in System.Diagnostics.Process.GetProcesses())
                 {
-                    set.Add(process.ProcessName);
+                    string program = process.ProcessName;
+                    set.Add(program);
+                    if (apps.Contains(program, StringComparer.OrdinalIgnoreCase) && asked.Add(program)
+                        && Services.SteamGames.NameFromPath(Services.SteamGames.FileOf(process.Id)) is { } game) named[program] = game;
                     process.Dispose();
                 }
-                return (set, apps, microphones);
+                return (set, apps, microphones, named);
             });
+            AppNames.Learn(games);
             AppPresence.Running = running;
             foreach (KnobViewModel knob in Knobs) knob.NotifyPresence();
 
             string signature = string.Join('|', playing) + "#" + string.Join('|', mics);
-            if (signature == _targetsSignature) return;
+            if (signature == _targetsSignature && games.Count == 0) return;
             _targetsSignature = signature;
             RebuildTargets(playing);
             AppsRefreshed?.Invoke(this, EventArgs.Empty);

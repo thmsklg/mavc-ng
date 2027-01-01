@@ -26,16 +26,25 @@ public static class AppPresence
     };
 }
 
+/// <summary>The name to show for a program, in lists that hold program names.</summary>
+public sealed class AppNameConverter : IValueConverter
+{
+    public object? Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is string program ? AppNames.Of(program) : null;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 /// <summary>
 /// How a target's bubble shows whether it is running: an accent edge and normal text, or a grey edge and grey text.
 /// Not running is normal (a game that is closed), so it is quiet, not red. The parameter picks the part:
-/// "edge" (the default), "text", or "tip" for the tooltip. Refreshed with the presence table.
+/// "edge" (the default), "text", "name" for the label, or "tip" for the tooltip. Refreshed with the presence table.
 /// </summary>
 public sealed class PresenceBrushConverter : IMultiValueConverter
 {
     public object? Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
     {
         bool running = values.Length > 0 && values[0] is KnobTarget target && AppPresence.IsRunning(target);
+        if (parameter as string == "name") return values.FirstOrDefault()?.ToString();
         if (parameter as string == "tip")
             return running ? null : "Not running or not connected right now. The knob takes over as soon as it is.";
         string brush = parameter as string == "text" ? (running ? "BrushText" : "BrushMuted") : running ? "BrushAccent" : "BrushEdge";

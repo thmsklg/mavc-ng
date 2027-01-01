@@ -173,6 +173,9 @@ public sealed class AppConfig
     /// <summary>Apps seen before. They stay in the target lists while closed, so their settings survive a restart.</summary>
     public List<string> KnownApps { get; set; } = new();
 
+    /// <summary>The names of games whose program is called something else, by program name (see AppNames).</summary>
+    public Dictionary<string, string> AppNames { get; set; } = new();
+
     /// <summary>Maps knob 1 to the last knob and so on, for hardware wired in the opposite direction.</summary>
     public bool ReverseKnobOrder { get; set; }
 
