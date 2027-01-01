@@ -18,8 +18,13 @@ public sealed class HiddenApps
 
     public IReadOnlyList<string> Names => _names;
 
-    /// <summary>Windows audio sessions that are not apps: the system sounds and the widgets. Ignored by default.</summary>
-    public static readonly string[] SystemDefaults = { "System sounds", "widgets", "widgetservice" };
+    /// <summary>
+    /// NVIDIA's recorder. It plays nothing but listens to all sound, so Windows reports everything you hear as its level.
+    /// </summary>
+    public const string NvidiaRecorder = "nvcontainer";
+
+    /// <summary>Audio sessions that are not apps you hear: the system sounds, the widgets and NVIDIA's recorder. Ignored by default.</summary>
+    public static readonly string[] SystemDefaults = { "System sounds", "widgets", "widgetservice", NvidiaRecorder };
 
     public static string Normalize(string name)
     {
