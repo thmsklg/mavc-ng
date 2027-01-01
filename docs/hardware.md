@@ -58,7 +58,7 @@ You can change all of this on the same page later. It is stored in the box or th
 
 ## Other pins
 
-Choose the pin of each knob under **Settings > Knobs**. These work:
+Choose the pin of each knob under **Settings > Hardware > Knobs**. These work:
 
 | GPIO                   | Note                                                                  |
 | ---------------------- | --------------------------------------------------------------------- |

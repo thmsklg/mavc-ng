@@ -833,6 +833,7 @@ public partial class MainWindow : Window
     {
         _viewModel.SettingsOpen = true;
         ShowSection("hardware");
+        HardwareBox.IsChecked = true;
         UpdateLayout();
         part.BringIntoView(new Rect(0, 0, 1, SettingsScroll.ViewportHeight));
     }
@@ -859,6 +860,9 @@ public partial class MainWindow : Window
         foreach (FrameworkElement page in SettingsPages.Children) page.Visibility = (string)page.Tag == name ? Visibility.Visible : Visibility.Collapsed;
         SettingsScroll.ScrollToTop();   // each section starts at its top
     }
+
+    /// <summary>The switch beside a settings page's title: each part starts at the top too.</summary>
+    private void SettingsPart_Checked(object sender, RoutedEventArgs e) => SettingsScroll?.ScrollToTop();   // null while the window is being built
 
     /// <summary>The sidebar's Calibrate button. Pressing it while the page is open does nothing (it would break off a calibration).</summary>
     private void Calibrate_Click(object sender, RoutedEventArgs e)
@@ -908,12 +912,9 @@ public partial class MainWindow : Window
         new NavItem("general", "General"),
         new NavItem("updates", "Updates"),
         new NavItem("appearance", "Appearance"),
-        new NavItem("style", "Style"),
         new NavItem("overlay", "Overlay"),
-        new NavItem("overlaylook", "Overlay look"),
         new NavItem("apps", "Apps"),
         new NavItem("hardware", "Hardware"),
-        new NavItem("knobs", "Knobs"),
     };
 
     /// <summary>Registers every preset's hotkey, in preset order.</summary>
