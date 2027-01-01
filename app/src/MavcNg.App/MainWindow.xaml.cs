@@ -694,7 +694,26 @@ public partial class MainWindow : Window
 
     private void KnobSettings_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not FrameworkElement { DataContext: KnobViewModel knob } anchor) return;
+        if (sender is FrameworkElement { DataContext: KnobViewModel knob } button) ShowKnobSettings(knob, button, System.Windows.Controls.Primitives.PlacementMode.Bottom);
+    }
+
+    /// <summary>The right button does not select a target or put a cursor in a box: it is for the knob's settings.</summary>
+    private void Card_PreviewMouseRightButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e) => e.Handled = !IsInTypedBox(e);
+
+    private void Card_PreviewMouseRightButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (IsInTypedBox(e) || sender is not FrameworkElement { DataContext: KnobViewModel knob } card) return;
+        ShowKnobSettings(knob, card, System.Windows.Controls.Primitives.PlacementMode.MousePoint);
+        e.Handled = true;
+    }
+
+    /// <summary>Whether the mouse is in the text box being typed in. That one keeps its own menu, with Cut, Copy and Paste.</summary>
+    private static bool IsInTypedBox(RoutedEventArgs e) =>
+        System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.TextBox box && e.OriginalSource is DependencyObject origin && IsInside(origin, box);
+
+    /// <summary>Opens the settings of one knob, at the button or the card that was clicked.</summary>
+    private void ShowKnobSettings(KnobViewModel knob, FrameworkElement anchor, System.Windows.Controls.Primitives.PlacementMode placement)
+    {
         System.Windows.Controls.Primitives.ToggleButton Switch(string text, string path, string? tip = null)
         {
             var toggle = new System.Windows.Controls.Primitives.ToggleButton { Content = text, ToolTip = tip, Style = (Style)FindResource("Switch"), Margin = new Thickness(0, 0, 0, 10) };
@@ -756,7 +775,7 @@ public partial class MainWindow : Window
         popup = new System.Windows.Controls.Primitives.Popup
         {
             PlacementTarget = anchor,
-            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+            Placement = placement,
             StaysOpen = false,
             AllowsTransparency = true,
             Child = new System.Windows.Controls.Border
@@ -778,6 +797,9 @@ public partial class MainWindow : Window
         popup.PreviewMouseDown += (_, m) => { if (m.ChangedButton == System.Windows.Input.MouseButton.XButton1) { popup.IsOpen = false; m.Handled = true; } };
         calibrate.Click += (_, _) => { popup.IsOpen = false; OpenCalibration(knob); };
         remove.Click += (_, _) => { popup.IsOpen = false; _viewModel.RemoveKnob(knob.Index); };
+        // The mouse leaves the card for the menu; what the menu hangs on stays in view until it closes.
+        CardHover.SetOver(anchor, true);
+        popup.Closed += (_, _) => anchor.ClearValue(CardHover.OverProperty);
         popup.IsOpen = true;
     }
 

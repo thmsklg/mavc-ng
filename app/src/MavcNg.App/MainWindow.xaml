@@ -200,6 +200,34 @@
             </Setter>
         </Style>
 
+        <!-- A knob card: right-click anywhere on it opens the knob's settings. Its parts know when the mouse is over it (CardHover). -->
+        <Style x:Key="KnobCardArea" TargetType="Grid">
+            <EventSetter Event="PreviewMouseRightButtonDown" Handler="Card_PreviewMouseRightButtonDown" />
+            <EventSetter Event="PreviewMouseRightButtonUp" Handler="Card_PreviewMouseRightButtonUp" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="local:CardHover.Over" Value="True" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- The gear on a card: seen while the mouse is over the card, or when Tab reaches it. Its place stays free, so nothing moves. -->
+        <Style x:Key="KnobGear" TargetType="Button" BasedOn="{StaticResource GlyphButton}">
+            <Setter Property="Content" Value="&#xE713;" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="ToolTip" Value="Settings for this knob. A right-click on the card opens them too." />
+            <Setter Property="AutomationProperties.Name" Value="Knob settings" />
+            <Setter Property="helpers:Fade.Shown" Value="False" />
+            <Style.Triggers>
+                <Trigger Property="local:CardHover.Over" Value="True">
+                    <Setter Property="helpers:Fade.Shown" Value="True" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="helpers:Fade.Shown" Value="True" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <!-- Where a knob is and the volume that gives. Each part has its own place, so the numbers line up in a list. -->
         <DataTemplate x:Key="KnobPosition">
             <Grid>
@@ -218,8 +246,8 @@
         <DataTemplate x:Key="KnobHeader">
             <DockPanel>
                 <!-- This knob's own settings: knob box on or off, direction, live position, calibration -->
-                <Button DockPanel.Dock="Right" Style="{StaticResource GlyphButton}" Content="&#xE713;" FontSize="16"
-                        Margin="4,0,-4,0" Click="KnobSettings_Click" ToolTip="Settings for this knob" AutomationProperties.Name="Knob settings" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource KnobGear}"
+                        Margin="4,0,-4,0" Click="KnobSettings_Click" />
                 <!-- The number is the handle: drag it onto another card to move this knob there; the numbers follow -->
                 <TextBlock Text="{Binding IndexText}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource BrushMuted}"
                            VerticalAlignment="Center" Margin="0,0,6,0" Cursor="SizeAll" Background="Transparent"
@@ -266,7 +294,7 @@
 
         <!-- Knob card, columns layout: one tall card per knob, side by side -->
         <DataTemplate x:Key="KnobCardColumn">
-                                        <Grid Margin="6">
+                                        <Grid Style="{StaticResource KnobCardArea}" Margin="6">
                                             <Border Padding="12,10" CornerRadius="{DynamicResource RadiusCard}" Background="{DynamicResource BrushRaised}" kit:ThemeStyles.Area="card"
                                                     AllowDrop="True" DragOver="Card_DragOver" Drop="Card_Drop" PreviewDragOver="Card_PreviewDragOver" PreviewDrop="Card_PreviewDrop"
                                                     BorderThickness="1" BorderBrush="{DynamicResource BrushLine}">
@@ -308,7 +336,7 @@
         <!-- Knob card, compact rows (a very narrow window): only the name, the slider and a three-dot menu.
              The menu holds everything else: targets, Add target and the knob's settings. -->
         <DataTemplate x:Key="KnobCardCompact">
-            <Grid Margin="6,2">
+            <Grid Style="{StaticResource KnobCardArea}" Margin="6,2">
                 <Border Padding="12,6" CornerRadius="{DynamicResource RadiusCard}" Background="{DynamicResource BrushRaised}" kit:ThemeStyles.Area="card" ToolTip="{Binding LongTitle}"
                         AllowDrop="True" DragOver="Card_DragOver" Drop="Card_Drop" PreviewDragOver="Card_PreviewDragOver" PreviewDrop="Card_PreviewDrop"
                         BorderThickness="1" BorderBrush="{DynamicResource BrushLine}">
@@ -336,7 +364,7 @@
         <!-- Knob card, stacked rows (a window too narrow for one line). First line: what it is, how loud, and the number right
              where the slider ends. Second line, under the slider: what it controls, with "+" right behind it. -->
         <DataTemplate x:Key="KnobCardStacked">
-            <Grid Margin="6,2">
+            <Grid Style="{StaticResource KnobCardArea}" Margin="6,2">
                 <Border Padding="12,6" CornerRadius="{DynamicResource RadiusCard}" Background="{DynamicResource BrushRaised}" kit:ThemeStyles.Area="card"
                         AllowDrop="True" DragOver="Card_DragOver" Drop="Card_Drop" PreviewDragOver="Card_PreviewDragOver" PreviewDrop="Card_PreviewDrop"
                         BorderThickness="1" BorderBrush="{DynamicResource BrushLine}">
@@ -357,8 +385,7 @@
                                  Foreground="{DynamicResource BrushText}" Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" Typography.NumeralAlignment="Tabular"
                                  CaretBrush="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="Click to type the volume, 0 to 100, then press Enter"
                                  KeyDown="Level_KeyDown" />
-                        <Button Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource GlyphButton}" Content="&#xE713;" FontSize="16" Margin="6,0,0,0"
-                                Click="KnobSettings_Click" ToolTip="Settings for this knob" AutomationProperties.Name="Knob settings" />
+                        <Button Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource KnobGear}" Margin="6,0,0,0" Click="KnobSettings_Click" />
                         <helpers:TailPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3">
                                 <ListBox ItemsSource="{Binding Chosen}" Background="Transparent" BorderThickness="0" Padding="0"
                                          SelectionMode="Extended" AllowDrop="True" DragOver="Targets_DragOver" Drop="Targets_Drop"
@@ -382,7 +409,7 @@
 
         <!-- Knob card, rows layout: one wide card per knob, stacked -->
         <DataTemplate x:Key="KnobCardRow">
-            <Grid Margin="6">
+            <Grid Style="{StaticResource KnobCardArea}" Margin="6">
                 <Border Padding="18,10" CornerRadius="{DynamicResource RadiusCard}" Background="{DynamicResource BrushRaised}" kit:ThemeStyles.Area="card"
                         AllowDrop="True" DragOver="Card_DragOver" Drop="Card_Drop" PreviewDragOver="Card_PreviewDragOver" PreviewDrop="Card_PreviewDrop"
                         BorderThickness="1" BorderBrush="{DynamicResource BrushLine}">
@@ -419,8 +446,8 @@
                                 <local:TargetButton Content="&#xE710;" FontSize="12" Style="{StaticResource GlyphButton}" Margin="0,2,0,2"
                                                     ToolTip="Add an app, device or function to this knob. You can add several." AutomationProperties.Name="Add target" />
                         </helpers:TailPanel>
-                        <Button Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource GlyphButton}" Content="&#xE713;" FontSize="16"
-                                Click="KnobSettings_Click" ToolTip="Settings for this knob" AutomationProperties.Name="Knob settings" />
+                        <Button Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource KnobGear}"
+                                Click="KnobSettings_Click" />
                     </Grid>
                 </Border>
             </Grid>
