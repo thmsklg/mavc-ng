@@ -37,8 +37,9 @@ jobs:
         run: |
           released=$(git tag --points-at "$COMMIT" --list "v*")
           if [ -n "$released" ]; then echo "This commit is already released as $released"; exit 1; fi
-          day=$(date -u +%Y.%-m%d)
-          last=$(git tag --list "v$day.*" | sed "s/^v$day\.//" | sort -n | tail -1)
+          day=$(date -u +%Y.%m%d)
+          # Until 2027.101 the month had no zero, and the app reads both forms as the same day. So both count.
+          last=$(git tag --list "v$day.*" "v$(date -u +%Y.%-m%d).*" | cut -d. -f3 | sort -n | tail -1)
           echo "VERSION=$day.$(( ${last:--1} + 1 ))" >> "$GITHUB_ENV"
       - name: Package
         shell: powershell

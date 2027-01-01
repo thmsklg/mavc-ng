@@ -30,6 +30,17 @@ public class UpdateTests
     public void TheSameOrAnOlderReleaseIsNotOffered(string tag) =>
         Assert.False(UpdateChecker.Evaluate(new Version(2, 0, 0, 0), Release(tag), previews: false).Available);
 
+    [Theory]
+    [InlineData("2027.101.3", true)]   // from the time before the month had a zero
+    [InlineData("2027.0102.0", true)]
+    [InlineData("2027.0102.1", false)]
+    public void AMonthWithAZeroIsComparedAsANumberAndShownAsWritten(string current, bool offered)
+    {
+        UpdateResult result = UpdateChecker.Evaluate(Version.Parse(current), Release("v2027.0102.1"), previews: false);
+        Assert.Equal(offered, result.Available);
+        Assert.Equal("2027.0102.1", result.LatestVersion);
+    }
+
     [Fact]
     public void APreReleaseIsNotOffered() =>
         Assert.False(UpdateChecker.Evaluate(new Version(2, 0, 0, 0), Release(prerelease: true), previews: false).Available);
