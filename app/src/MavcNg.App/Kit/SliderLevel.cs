@@ -7,7 +7,7 @@ namespace AppKit.Themes;
 
 /// <summary>
 /// A live level in a slider: how loud the sound is right now. Set <c>SliderLevel.Value</c> on the Slider, 0 to 1. That much
-/// of the filled part lights up in the accent, up to the thumb at 1; at 0 the slider looks like any other.
+/// of the filled part lights up in a lighter accent, up to the thumb at 1; at 0 the slider looks like any other.
 /// </summary>
 public static class SliderLevel
 {
@@ -38,7 +38,7 @@ public sealed class SliderLevelBar : FrameworkElement
     public SliderLevelBar()
     {
         IsHitTestVisible = false;
-        SetResourceReference(FillProperty, "BrushAccent");
+        SetResourceReference(FillProperty, "BrushAccentLoud");
     }
 
     internal void Move()

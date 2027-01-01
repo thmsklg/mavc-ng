@@ -459,7 +459,7 @@ public partial class MainWindow : Window
         var look = new OverlayLook(_viewModel.OverlayStyle, _viewModel.OverlayNeedle, _viewModel.OverlayNumber, _viewModel.OverlayIndicator,
             _viewModel.OverlayName, _viewModel.OverlayBackground, _viewModel.OverlayScale / 100.0, _viewModel.OverlayOpacity,
             _viewModel.OverlayIndex, _viewModel.OverlayTextColor, _viewModel.OverlayBackgroundColor, _viewModel.OverlayBarColor,
-            _viewModel.OverlayHalo, _viewModel.OverlayHaloSize, _viewModel.OverlayHaloColor);
+            _viewModel.OverlayHalo, _viewModel.OverlayHaloSize, _viewModel.OverlayHaloColor, _viewModel.OverlaySound);
         var knobs = _viewModel.Knobs;
         // A knob switched off for the overlay is left out, and turning it shows nothing.
         if (knob < knobs.Count && !knobs[knob].ShowInOverlay) return;

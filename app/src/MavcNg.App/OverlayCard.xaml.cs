@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using AppKit.Themes;
 
 // WinForms is imported implicitly; these names exist in both libraries.
 using Brushes = System.Windows.Media.Brushes;
@@ -15,7 +16,7 @@ namespace MavcNg.App;
 /// <summary>How the overlay looks: the settings every card shares.</summary>
 public sealed record OverlayLook(string Style, bool Needle = false, bool Number = true, bool Indicator = true, bool Name = true,
     bool Background = true, double Scale = 0.6, double Opacity = 0.6, bool Index = true, string TextColor = "#FFFFFF",
-    string BackColor = "#202020", string BarColor = "", string Halo = "text", int HaloSize = 6, string HaloColor = "#000000");
+    string BackColor = "#202020", string BarColor = "", string Halo = "text", int HaloSize = 6, string HaloColor = "#000000", bool Sound = false);
 
 /// <summary>
 /// One knob on the overlay: a dial, a slim ring, a bar, or a large number with a bar, as chosen in the settings.
@@ -59,7 +60,6 @@ public partial class OverlayCard : UserControl
         if (KnobNumber != knobNumber) _sound = 0;   // the card showed another knob until now
         KnobNumber = knobNumber;
         _level = level;
-        ColourSound();
         DrawSound();
         PointerPath.Data = Pointer(level);
         PlaceIndicator(level);
@@ -78,21 +78,6 @@ public partial class OverlayCard : UserControl
         if (loudness == _sound) return;
         _sound = loudness;
         DrawSound();
-    }
-
-    /// <summary>Half see-through over the level's colour: lighter, or darker where the level itself is light.</summary>
-    private static readonly Brush Lighter = Frozen(new SolidColorBrush(Color.FromArgb(0x80, 255, 255, 255)));
-    private static readonly Brush Darker = Frozen(new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0)));
-
-    /// <summary>From this brightness (0 to 255) on, white could not be told from the level.</summary>
-    private const double LightFrom = 190;
-
-    private void ColourSound()
-    {
-        Color level = (LevelFill.Background as SolidColorBrush)?.Color ?? Colors.Black;
-        Brush sound = 0.299 * level.R + 0.587 * level.G + 0.114 * level.B < LightFrom ? Lighter : Darker;
-        SoundPath.Stroke = sound;
-        SoundFill.Background = sound;
     }
 
     private void DrawSound()
@@ -146,7 +131,7 @@ public partial class OverlayCard : UserControl
         Card.LayoutTransform = new ScaleTransform(look.Scale, look.Scale);
     }
 
-    private (string, string, string, string, int, string)? _colourKey;
+    private (string, string, string, string, int, string, bool)? _colourKey;
 
     /// <summary>
     /// The text colour, the level colour and the halo. Done only when one of them changed: a turning knob redraws the
@@ -154,7 +139,7 @@ public partial class OverlayCard : UserControl
     /// </summary>
     private void ApplyColours(OverlayLook look)
     {
-        var key = (look.TextColor, look.BackColor, look.BarColor, look.Halo, look.HaloSize, look.HaloColor);
+        var key = (look.TextColor, look.BackColor, look.BarColor, look.Halo, look.HaloSize, look.HaloColor, look.Sound);
         if (_colourKey == key) return;
         _colourKey = key;
 
@@ -173,17 +158,26 @@ public partial class OverlayCard : UserControl
         TitleText.Foreground = soft;
         Card.BorderBrush = Frozen(new SolidColorBrush(Color.FromArgb(0x33, text.R, text.G, text.B)));
 
-        // The level follows the accent until a colour is chosen.
+        // The level follows the accent until a colour is chosen. With the live level on, it is the darker one, as in the sliders,
+        // so that the loud part stands out from it.
         if (string.IsNullOrWhiteSpace(look.BarColor))
         {
-            ValuePath.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "BrushAccent");
-            LevelFill.SetResourceReference(Border.BackgroundProperty, "BrushAccent");
+            string level = look.Sound ? "BrushAccentDim" : "BrushAccent";
+            ValuePath.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, level);
+            LevelFill.SetResourceReference(Border.BackgroundProperty, level);
+            SoundPath.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "BrushAccentLoud");
+            SoundFill.SetResourceReference(Border.BackgroundProperty, "BrushAccentLoud");
         }
         else
         {
-            Brush bar = Frozen(new SolidColorBrush(ParseColour(look.BarColor, text)));
-            ValuePath.Stroke = bar;
-            LevelFill.Background = bar;
+            Color chosen = ParseColour(look.BarColor, text);
+            string hex = $"#{chosen.R:X2}{chosen.G:X2}{chosen.B:X2}";
+            Brush level = Frozen(new SolidColorBrush(look.Sound ? ParseColour(ThemePalettes.Dim(hex), chosen) : chosen));
+            Brush loud = Frozen(new SolidColorBrush(ParseColour(ThemePalettes.Loud(hex), chosen)));
+            ValuePath.Stroke = level;
+            LevelFill.Background = level;
+            SoundPath.Stroke = loud;
+            SoundFill.Background = loud;
         }
 
         // The halo: around the text only, or around the shapes too.
