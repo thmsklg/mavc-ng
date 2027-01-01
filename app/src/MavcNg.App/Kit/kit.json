@@ -1,18 +1,18 @@
 {
-  "house-style": "c181627",
+  "app-kit": "9c65420",
   "files": {
-    "Busy.cs": "bb5b585ff35d28b0686bb3dbd8d9c38fafc84d993e498f845a86215fe62c59f4",
-    "Dialog.cs": "2a9b023f51463999063f6d7746e501d576f49dae26d5475f47ce2e7fe8f75c9a",
-    "KeyboardRing.cs": "5028fc3731eb8d8418d377743401337ca9906cb18d0eb2c6a0ab3cdf3dcc8d59",
-    "Meter.cs": "1c064d777128b93ecc6006d523b73f6d5f89ab72152547929cd58c5949a14072",
-    "Press.cs": "7a4797475ca06762ffffccddb298f8ff6b3094760c70f56d36c7cb52579c5d89",
-    "Scaling.cs": "5d3fafead806d462c7e220ef9f7af52373bb55b09d71b23cac85597264dcd4e5",
-    "ScrollFade.cs": "95bb30cc90491ee7c8bd7c22458f5c32b1249aa1d38c97cbb41013cff522c0d8",
-    "SliderLevel.cs": "ef6f6ade9a696b5c124fd0c81727837d5dfb4d15c45754e1517f06af53f8b803",
-    "SliderWheel.cs": "7e45e05d34ae315cfa5595f6eec7019c246c4edb34b33264618c58dc11c61aed",
-    "Theme.xaml": "b580a17a73318973c0a0586a2dc295d093921b7ff86eb7dbc90e056a214ff5ae",
-    "ThemePalettes.cs": "b208a4009fba4090320918950cefcfe38bc5ecb62bde8ed0d176dcc3f0e0b029",
-    "ThemeStyles.cs": "63b57656ab8f0ee56af81bb45ea4a05dc62f393c42e2626514a4ce707a82eb53",
-    "ToastHost.cs": "5ad61cedee83b4afeee46e3093e6c00ee6050b760f0bc3d86f6fbbf50a45b6d6"
+    "Busy.cs": "d76ad7a91bc42b2ec5984982e7d7c620f13c6187ba321d2c4b63fe35ab173089",
+    "Dialog.cs": "dfbe3679431680449f777b0a71aa41711177330fa58399ac7f8c204de7098033",
+    "KeyboardRing.cs": "c2b71c805a20a60d3eef3e91b8c2601fb16421030b4aed619370e17855531dc6",
+    "Meter.cs": "c46974da73f39b1e6c89b5c70331f54edbbbffd7d93ecc01a8d5074b98823560",
+    "Press.cs": "2aaba3d77b5746656e12e62d7eea8d559df5e2360ce5a32ee1dc25957ef59317",
+    "Scaling.cs": "3ee1f1cb1bbacbce66bfe873b4ec3d86621d214cf60d21f40623acbecb2f1096",
+    "ScrollFade.cs": "7a4d59b664af9cf3bbd6569baf47514b77b5e71eb7a0c5643c2f0c68d437810c",
+    "SliderLevel.cs": "83f7f5e76ca090cd1b9f6b992bc4061000c96f92c1e0f6783210cf8b11af20b7",
+    "SliderWheel.cs": "2770cab160ffedee65e7e4169edfc1e129ce2f1fec673b3953bbab0ae9a3c8eb",
+    "Theme.xaml": "6f35bb873af2fdaf43f4ebe4703688b9de63d51577e6bde0d3bd7134120f28bd",
+    "ThemePalettes.cs": "eee49cb3042c68e25956e3b3c8a61ac969ec57bd3aa24dd1a7e75e7f898c4521",
+    "ThemeStyles.cs": "38e589e1702cd54a1910abbe8444f19c16238700808a771142f204c73b87c2c0",
+    "ToastHost.cs": "2bbde353ddbe0d69106d426026dc88cac385fee4c4df3e78b8a2eec3bdfed7b9"
   }
 }

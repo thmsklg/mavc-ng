@@ -188,10 +188,10 @@ public class ViewModelTests
         while (!System.IO.Directory.Exists(System.IO.Path.Combine(dir, "src", "MavcNg.App", "Resources")))
             dir = System.IO.Path.GetDirectoryName(dir.TrimEnd('\\', '/'))!;
         foreach (var logo in MavcNg.App.Themes.Logo.All)
-            foreach (var mode in HouseStyle.Themes.ThemePalettes.Modes)
-                foreach (var accent in HouseStyle.Themes.ThemePalettes.Accents)
+            foreach (var mode in AppKit.Themes.ThemePalettes.Modes)
+                foreach (var accent in AppKit.Themes.ThemePalettes.Accents)
                 {
-                    var uri = HouseStyle.Themes.ThemePalettes.IconUri(logo, HouseStyle.Themes.ThemePalettes.Resolve(mode), accent);
+                    var uri = AppKit.Themes.ThemePalettes.IconUri(logo, AppKit.Themes.ThemePalettes.Resolve(mode), accent);
                     string file = System.IO.Path.Combine(dir, "src", "MavcNg.App", "Resources", System.IO.Path.GetFileName(uri.LocalPath));
                     Assert.True(System.IO.File.Exists(file), $"{logo.Name}/{mode.Name}/{accent.Name}: {file}");
                 }
@@ -291,7 +291,7 @@ public class ViewModelTests
     [InlineData("", null)]
     public void CustomColoursAreReadFromHexText(string text, string? expected)
     {
-        Assert.Equal(expected, HouseStyle.Themes.ThemePalettes.NormalHex(text));
+        Assert.Equal(expected, AppKit.Themes.ThemePalettes.NormalHex(text));
     }
 
     [Fact]
@@ -300,7 +300,7 @@ public class ViewModelTests
         AppConfig config = AppConfig.FromJson("""{ "accent": "violet" }""");
         Assert.Equal("violet", config.Accent);
         Assert.Equal("", config.FontFamily);
-        Assert.NotNull(HouseStyle.Themes.ThemePalettes.NormalHex(config.AccentCustom));
+        Assert.NotNull(AppKit.Themes.ThemePalettes.NormalHex(config.AccentCustom));
     }
 
     [Fact]

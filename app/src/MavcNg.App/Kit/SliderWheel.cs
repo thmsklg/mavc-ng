@@ -3,7 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace HouseStyle.Controls;
+namespace AppKit.Controls;
 
 /// <summary>
 /// The mouse wheel over a slider moves it by its SmallChange a notch, as UI.slider() does on the web. Call

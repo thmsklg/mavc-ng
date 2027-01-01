@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using HouseStyle.Themes;
+using AppKit.Themes;
 
 // WinForms is imported implicitly; these names exist in both libraries.
 using Color = System.Windows.Media.Color;

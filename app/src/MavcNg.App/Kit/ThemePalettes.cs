@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-namespace HouseStyle.Themes;
+namespace AppKit.Themes;
 
 /// <summary>
 /// Colours for the window: a base (dark or light) plus an accent preset. The same values as web/tokens.css and

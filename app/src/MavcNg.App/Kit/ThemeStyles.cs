@@ -4,7 +4,7 @@ using System.Windows.Media;
 using Brush = System.Windows.Media.Brush;
 using Brushes = System.Windows.Media.Brushes;
 
-namespace HouseStyle.Themes;
+namespace AppKit.Themes;
 
 /// <summary>
 /// How the parts look, apart from the colours: corners, size, buttons, fields, the window. The same parts, options and

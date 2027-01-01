@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 
-namespace HouseStyle.Controls;
+namespace AppKit.Controls;
 
 /// <summary>
 /// The size of the whole app in percent, as UI.scaling() does on the web: Ctrl + wheel anywhere in the window,

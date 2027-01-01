@@ -1,6 +1,6 @@
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using HouseStyle.Themes;
+using AppKit.Themes;
 
 namespace MavcNg.App.Themes;
 

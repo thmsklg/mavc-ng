@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:helpers="clr-namespace:MavcNg.App.Helpers"
              xmlns:local="clr-namespace:MavcNg.App"
-             xmlns:kit="clr-namespace:HouseStyle.Controls">
+             xmlns:kit="clr-namespace:AppKit.Controls">
     <UserControl.Resources>
         <!-- A plain bar: no theme animation, so it never flickers while the knob moves. -->
         <Style x:Key="BarTrack" TargetType="Grid">

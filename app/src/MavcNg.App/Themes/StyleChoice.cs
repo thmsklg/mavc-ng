@@ -1,4 +1,4 @@
-using HouseStyle.Themes;
+using AppKit.Themes;
 
 namespace MavcNg.App.Themes;
 

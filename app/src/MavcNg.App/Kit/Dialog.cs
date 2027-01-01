@@ -5,7 +5,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
-using HouseStyle.Themes;
+using AppKit.Themes;
 using Border = System.Windows.Controls.Border;
 using Brushes = System.Windows.Media.Brushes;
 using Button = System.Windows.Controls.Button;
@@ -16,7 +16,7 @@ using Orientation = System.Windows.Controls.Orientation;
 using StackPanel = System.Windows.Controls.StackPanel;
 using TextBlock = System.Windows.Controls.TextBlock;
 
-namespace HouseStyle.Controls;
+namespace AppKit.Controls;
 
 /// <summary>How a dialog button looks: an ordinary button, the main action, or one that ends or deletes something.</summary>
 public enum DialogKind { Normal, Primary, Danger }
