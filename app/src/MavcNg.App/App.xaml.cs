@@ -178,6 +178,7 @@ public partial class App : System.Windows.Application
             _window.Hide();
 
         CreateTray();
+        if (!IsDev && !IsTestRun) Services.InstalledEntry.Refresh();
     }
 
     /// <summary>

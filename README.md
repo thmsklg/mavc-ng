@@ -45,14 +45,16 @@ Turn a knob and its level shows up on the screen, also over a game in borderless
 
 You need Windows 10 or 11 (64-bit) and a [knob box](docs/hardware.md). No box yet? The sliders in the app work without one.
 
-1. Download `MAVC-NG-win-x64.zip` from the [latest release](https://github.com/thmsklg/mavc-ng/releases/latest) and unpack it to a folder of your choice.
-2. Start `MavcNg.exe`. If Windows warns about an unknown publisher, choose **More info > Run anyway**.
+1. Download `MAVC-NG-Setup.exe` from the [latest release](https://github.com/thmsklg/mavc-ng/releases/latest) and open it. If Windows warns about an unknown publisher, choose **More info > Run anyway**.
+2. Click **Install**. MAVC-NG opens by itself and is in the Start menu from then on. No administrator rights are needed.
 3. Plug in the box. If it is new, open **Settings > Hardware** and click **Flash firmware…**
 4. On **Home**, click **Add target** on a knob and pick an app. Press **Ctrl+S** to save.
 
 An app missing from the list? It appears once it has played a sound.
 
 Want new features first? Choose **Preview** under **Settings > General > Updates**. Otherwise you get the stable versions.
+
+To remove MAVC-NG, uninstall it in the Windows settings like any other app. Your settings stay in `Documents\MAVC-NG`.
 
 ## Build the box
 

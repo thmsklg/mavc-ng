@@ -262,7 +262,7 @@ for it there.
 | `MavcNg.exe --config <copy of config.json>` | Any manual check, so your real settings stay as they are.                                                                            |
 | `MavcNg.exe --overlay-test <folder>`        | After touching the overlay: it shows every style, size and corner and saves a screenshot of each, plus a report of the window sizes. |
 | `tools/Capture-Window.ps1`                  | Screenshot of the app window for reviews.                                                                                            |
-| `tools/Package.ps1 -Install`                | Builds the self-contained app and installs it for the current user with a Start Menu entry.                                          |
+| `tools/Package.ps1 -Install`                | Builds the installer and runs it, so you get the app exactly as a user does (needs Inno Setup 6).                                    |
 | `tools/Build-Firmware.ps1`                  | Rebuilds the firmware image the app ships (needs PlatformIO).                                                                        |
 
 Only one copy of the app runs at a time. A second start hands over to the running copy and exits, so close the
