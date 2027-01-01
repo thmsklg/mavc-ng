@@ -993,10 +993,10 @@ public partial class MainWindow : Window
             foreach (var (label, group) in TargetButton.Grouped(apps))
             {
                 rows.Add(DropdownRow.Header(label));
-                rows.AddRange(group.Select(t => new DropdownRow(t.Name, false, null, () => _viewModel.AddHidden(t.Name))));
+                rows.AddRange(group.Select(t => new DropdownRow(t.ToString(), false, null, () => _viewModel.AddHidden(t.Name)) { Alias = t.Name }));
             }
             string typed = Dropdown.SearchText;
-            if (typed.Length > 0 && !apps.Any(t => t.Name.Equals(typed, StringComparison.OrdinalIgnoreCase)) && !hidden.Contains(typed))
+            if (typed.Length > 0 && !apps.Any(t => t.Name.Equals(typed, StringComparison.OrdinalIgnoreCase) || t.ToString().Equals(typed, StringComparison.OrdinalIgnoreCase)) && !hidden.Contains(typed))
             {
                 rows.Add(DropdownRow.Separator);
                 rows.Add(new DropdownRow($"Add “{typed}”", false, null, () => _viewModel.AddHidden(typed)));

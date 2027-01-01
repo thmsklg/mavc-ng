@@ -67,7 +67,7 @@ public sealed class TargetButton : Button
             foreach (KnobTarget option in group)
             {
                 KnobTarget choice = option;
-                rows.Add(new DropdownRow(choice.ToString(), knob.Chosen.Contains(choice), null, () => knob.ToggleTarget(choice)));
+                rows.Add(new DropdownRow(choice.ToString(), knob.Chosen.Contains(choice), null, () => knob.ToggleTarget(choice)) { Alias = choice.Name });
             }
         }
 

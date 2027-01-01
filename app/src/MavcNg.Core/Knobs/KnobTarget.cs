@@ -50,7 +50,7 @@ public sealed record KnobTarget(TargetKind Kind, string Name = "")
     public override string ToString() => Kind switch
     {
         TargetKind.Master => "Master volume",
-        TargetKind.Application => Name,
+        TargetKind.Application => AppNames.Of(Name),
         TargetKind.Focused => "Focused app",
         TargetKind.OtherApps => "Other apps",
         TargetKind.Microphone => Name.Length == 0 ? "Default microphone" : Name,

@@ -163,7 +163,7 @@ group, which needs no space above it.
 Call `Dropdown.Show(owner, buildRows, searchable)`. `buildRows` returns `DropdownRow`s and is called again whenever
 the menu redraws, so a refresh shows up while it is open. Rows can be ticked (`Checked`), separators
 (`DropdownRow.Separator`) or group labels (`DropdownRow.Header("Input")`); a label hides when search empties its
-group. A press outside closes it; `Dropdown.ConsumeClosingPress()` stops that same press from reopening it.
+group. Search also finds a row by its `Alias`. A press outside closes it; `Dropdown.ConsumeClosingPress()` stops that same press from reopening it.
 
 **`TargetButton`** (`TargetButton.cs`): the "+ Add target" button. Its `DataContext` is anything that implements
 `ITargetHolder` (a knob card or a preset). A preset also implements `IKnobPicker`, which adds a "Knobs" group so a
@@ -234,6 +234,8 @@ looks rather than what the knobs do.
   parsed in Core (`FrameParser`) and queued; one worker applies them to the mixer.
 - **Threads**: audio and serial work runs off the UI thread. Changes to bound properties go back through `Post(...)`.
   A queued UI update looks things up again by index when it runs (the cards may have been rebuilt meanwhile).
+- **Names of apps** (`AppNames.cs`): a target holds the name of the program, and `KnobTarget.ToString` shows the name people know. Those of
+  Steam games come from the folder the game is in (`SteamGames.cs`), read once when the game first plays sound and kept in the config.
 - **Levels and reverse**: `KnobViewModel.Level` is the volume in percent, everywhere. A reversed knob is turned around once,
   where a reading becomes a level (`KnobMath.ToLevel`). Never apply it again further on.
 - **Audio** (`MavcNg.Audio/AudioMixer.cs`): `Apply(target, level)` for every kind of target, `ReadVolume(target)`
