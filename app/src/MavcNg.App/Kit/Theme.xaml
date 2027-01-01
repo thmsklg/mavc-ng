@@ -39,7 +39,6 @@
     <SolidColorBrush x:Key="BrushTintHover" Color="#39491B" />
     <SolidColorBrush x:Key="BrushAccentLine" Color="#3A4B1B" />
     <SolidColorBrush x:Key="BrushAccentDim" Color="#588407" />
-    <SolidColorBrush x:Key="BrushAccentLoud" Color="#BEDE84" />
     <SolidColorBrush x:Key="BrushDanger" Color="#F2706E" />
     <SolidColorBrush x:Key="BrushDangerTint" Color="#493030" />
     <SolidColorBrush x:Key="BrushDangerTintHover" Color="#553534" />

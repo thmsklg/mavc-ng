@@ -206,8 +206,7 @@ public static partial class ThemePalettes
         res["BrushTint"] = Brush(Mix(accentHex, b.Surface, 0.20));
         res["BrushTintHover"] = Brush(Mix(accentHex, b.Surface, 0.26));
         res["BrushAccentLine"] = Brush(Mix(accentHex, b.Surface, 0.27));
-        res["BrushAccentDim"] = Brush(Dim(accentHex));   // large accent areas: timeline fill, progress
-        res["BrushAccentLoud"] = Brush(Loud(accentHex));
+        res["BrushAccentDim"] = Brush(Mix(accentHex, "#000000", 0.70));   // large accent areas: timeline fill, progress
         res["BrushDanger"] = Brush(b.Danger);
         res["BrushDangerTint"] = Brush(Mix(b.Danger, b.Surface, 0.19));
         res["BrushDangerTintHover"] = Brush(Mix(b.Danger, b.Surface, 0.25));
@@ -226,12 +225,6 @@ public static partial class ThemePalettes
     {
         if (_painted is var (b, accent)) Apply(b, accent);
     }
-
-    /// <summary>The darker accent of large areas. An app uses it for a colour of its own that is drawn like the accent.</summary>
-    public static string Dim(string hex) => Mix(hex, "#000000", 0.70);
-
-    /// <summary>The lighter accent of a live level, drawn on <see cref="Dim"/>: about three times as bright, so the two can be told apart at a glance.</summary>
-    public static string Loud(string hex) => Mix(hex, "#FFFFFF", 0.50);
 
     /// <summary>Mixes <paramref name="top"/> over <paramref name="under"/> by the given amount (like CSS color-mix).</summary>
     internal static string Mix(string top, string under, double amount)

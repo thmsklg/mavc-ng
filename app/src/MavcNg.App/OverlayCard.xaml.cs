@@ -16,7 +16,7 @@ namespace MavcNg.App;
 /// <summary>How the overlay looks: the settings every card shares.</summary>
 public sealed record OverlayLook(string Style, bool Needle = false, bool Number = true, bool Indicator = true, bool Name = true,
     bool Background = true, double Scale = 0.6, double Opacity = 0.6, bool Index = true, string TextColor = "#FFFFFF",
-    string BackColor = "#202020", string BarColor = "", string Halo = "text", int HaloSize = 6, string HaloColor = "#000000", bool Sound = false);
+    string BackColor = "#202020", string BarColor = "", string Halo = "text", int HaloSize = 6, string HaloColor = "#000000");
 
 /// <summary>
 /// One knob on the overlay: a dial, a slim ring, a bar, or a large number with a bar, as chosen in the settings.
@@ -60,6 +60,7 @@ public partial class OverlayCard : UserControl
         if (KnobNumber != knobNumber) _sound = 0;   // the card showed another knob until now
         KnobNumber = knobNumber;
         _level = level;
+        ColourSound();
         DrawSound();
         PointerPath.Data = Pointer(level);
         PlaceIndicator(level);
@@ -80,11 +81,39 @@ public partial class OverlayCard : UserControl
         DrawSound();
     }
 
+    /// <summary>The live level is a thin line inside the level, this much of its width, so the level itself always stays in sight.</summary>
+    private const double SoundShare = 0.4;
+
+    /// <summary>How much of the level's colour the line keeps; the rest is black, or white on a level that is dark itself.</summary>
+    private const double SoundTint = 0.2;
+
+    /// <summary>Below this brightness (0 to 255) black could not be told from the level.</summary>
+    private const double DarkTo = 70;
+
+    private Color? _soundOn;
+
+    private void ColourSound()
+    {
+        Color level = (LevelFill.Background as SolidColorBrush)?.Color ?? Colors.Black;
+        if (_soundOn == level) return;
+        _soundOn = level;
+        bool dark = 0.299 * level.R + 0.587 * level.G + 0.114 * level.B < DarkTo;
+        Brush sound = ThemePalettes.Brush(ThemePalettes.Mix($"#{level.R:X2}{level.G:X2}{level.B:X2}", dark ? "#FFFFFF" : "#000000", SoundTint));
+        SoundPath.Stroke = sound;
+        SoundFill.Background = sound;
+    }
+
     private void DrawSound()
     {
         double loud = _level * Math.Clamp(_sound, 0, 1);
         SoundPath.Data = Arc(loud);
-        SoundFill.Width = BarWidth(loud);
+        // Inside the bar, with the same space at its ends as above and below it.
+        double height = LevelBar.Height * SoundShare;
+        double space = (LevelBar.Height - height) / 2;
+        SoundFill.Height = height;
+        SoundFill.CornerRadius = new CornerRadius(height / 2);
+        SoundFill.Margin = new Thickness(space, 0, 0, 0);
+        SoundFill.Width = Math.Max(0, BarWidth(loud) - 2 * space);
     }
 
     private double BarWidth(double level) => LevelBar.Width * Math.Clamp(level, 0, 100) / 100.0;
@@ -111,7 +140,7 @@ public partial class OverlayCard : UserControl
         double width = style == "ring" ? 5 : 9;
         TrackPath.StrokeThickness = width;
         ValuePath.StrokeThickness = width;
-        SoundPath.StrokeThickness = width;
+        SoundPath.StrokeThickness = width * SoundShare;
     }
 
     private static Visibility Visible(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
@@ -131,7 +160,7 @@ public partial class OverlayCard : UserControl
         Card.LayoutTransform = new ScaleTransform(look.Scale, look.Scale);
     }
 
-    private (string, string, string, string, int, string, bool)? _colourKey;
+    private (string, string, string, string, int, string)? _colourKey;
 
     /// <summary>
     /// The text colour, the level colour and the halo. Done only when one of them changed: a turning knob redraws the
@@ -139,7 +168,7 @@ public partial class OverlayCard : UserControl
     /// </summary>
     private void ApplyColours(OverlayLook look)
     {
-        var key = (look.TextColor, look.BackColor, look.BarColor, look.Halo, look.HaloSize, look.HaloColor, look.Sound);
+        var key = (look.TextColor, look.BackColor, look.BarColor, look.Halo, look.HaloSize, look.HaloColor);
         if (_colourKey == key) return;
         _colourKey = key;
 
@@ -158,26 +187,17 @@ public partial class OverlayCard : UserControl
         TitleText.Foreground = soft;
         Card.BorderBrush = Frozen(new SolidColorBrush(Color.FromArgb(0x33, text.R, text.G, text.B)));
 
-        // The level follows the accent until a colour is chosen. With the live level on, it is the darker one, as in the sliders,
-        // so that the loud part stands out from it.
+        // The level follows the accent until a colour is chosen.
         if (string.IsNullOrWhiteSpace(look.BarColor))
         {
-            string level = look.Sound ? "BrushAccentDim" : "BrushAccent";
-            ValuePath.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, level);
-            LevelFill.SetResourceReference(Border.BackgroundProperty, level);
-            SoundPath.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "BrushAccentLoud");
-            SoundFill.SetResourceReference(Border.BackgroundProperty, "BrushAccentLoud");
+            ValuePath.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "BrushAccent");
+            LevelFill.SetResourceReference(Border.BackgroundProperty, "BrushAccent");
         }
         else
         {
-            Color chosen = ParseColour(look.BarColor, text);
-            string hex = $"#{chosen.R:X2}{chosen.G:X2}{chosen.B:X2}";
-            Brush level = Frozen(new SolidColorBrush(look.Sound ? ParseColour(ThemePalettes.Dim(hex), chosen) : chosen));
-            Brush loud = Frozen(new SolidColorBrush(ParseColour(ThemePalettes.Loud(hex), chosen)));
-            ValuePath.Stroke = level;
-            LevelFill.Background = level;
-            SoundPath.Stroke = loud;
-            SoundFill.Background = loud;
+            Brush bar = Frozen(new SolidColorBrush(ParseColour(look.BarColor, text)));
+            ValuePath.Stroke = bar;
+            LevelFill.Background = bar;
         }
 
         // The halo: around the text only, or around the shapes too.

@@ -84,7 +84,7 @@ public static class OverlayTest
 
             Case c = cases[index];
             var look = new OverlayLook(c.Style, c.Needle, c.Number, true, c.Name, c.Background, c.Scale / 100.0, 0.6,
-                c.Index, c.Text, c.BackColor, c.Bar, c.Halo, c.HaloSize, c.HaloColor, c.Sound > 0);
+                c.Index, c.Text, c.BackColor, c.Bar, c.Halo, c.HaloSize, c.HaloColor);
             if (c.All)
                 overlay.ShowKnobs(Enumerable.Range(0, 5).Select(i => new OverlayKnob(i + 1, $"Knob {i + 1}", (i + 1) * 18)).ToList(), 2, look, c.X, c.Y, 30);
             else
