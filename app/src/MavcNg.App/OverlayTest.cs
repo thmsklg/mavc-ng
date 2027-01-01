@@ -14,7 +14,7 @@ public static class OverlayTest
 {
     /// <summary>One overlay to show. Place is a name for the file; X and Y (0..100) are where it goes.</summary>
     private sealed record Case(string Style, bool Background, int Scale, string Place, double X, double Y, int Level, bool Needle, bool Number = true, bool Name = true, bool All = false,
-        bool Index = true, string Text = "#FFFFFF", string Bar = "", string Halo = "text", int HaloSize = 6, string HaloColor = "#000000", string BackColor = "#202020");
+        bool Index = true, string Text = "#FFFFFF", string Bar = "", string Halo = "text", int HaloSize = 6, string HaloColor = "#000000", string BackColor = "#202020", double Sound = 0);
 
     public static void Run(System.Windows.Application app, string folder)
     {
@@ -48,6 +48,12 @@ public static class OverlayTest
         cases.Add(new Case("bar", false, 100, "BarNoIndex", 100, 100, 64, false, Index: false, Halo: "all"));
         cases.Add(new Case("dial", true, 100, "Needle0", 100, 100, 0, true));
         cases.Add(new Case("dial", true, 100, "Needle100", 100, 100, 100, true));
+
+        // The live sound level, in each style, and over a light colour.
+        foreach (string style in new[] { "dial", "ring", "bar", "both" })
+            cases.Add(new Case(style, true, 100, "Sound", 100, 100, 64, true, Sound: 0.6));
+        cases.Add(new Case("dial", true, 100, "SoundOnWhite", 100, 100, 64, false, Bar: "#FFFFFF", Sound: 0.6));
+        cases.Add(new Case("dial", true, 60, "SoundAll", 100, 100, 70, false, All: true, Sound: 0.6));
 
         var overlay = new OverlayWindow();
         var report = new List<string>();
@@ -83,6 +89,7 @@ public static class OverlayTest
                 overlay.ShowKnobs(Enumerable.Range(0, 5).Select(i => new OverlayKnob(i + 1, $"Knob {i + 1}", (i + 1) * 18)).ToList(), 2, look, c.X, c.Y, 30);
             else
                 overlay.ShowLevel(new OverlayKnob(c.Level == 64 ? 12 : 1, null, c.Level), look, c.X, c.Y, 30);
+            overlay.ShowSound(Enumerable.Repeat(c.Sound, 12).ToArray());
             shown = true;
         };
         timer.Start();

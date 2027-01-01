@@ -133,12 +133,17 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     /// <summary>How loud the targets are right now, 0 to 1 of the knob's level. Drawn inside its slider.</summary>
     public double SoundLevel { get => _soundLevel; private set => SetField(ref _soundLevel, value, nameof(SoundLevel)); }
 
-    /// <summary>Takes the loudness Windows measured (0..1): up at once, down step by step.</summary>
-    public void SetSound(float peak) =>
-        SoundLevel = Math.Max(MavcNg.Audio.LevelMeter.ToShare(peak, SoundFloorDb), Math.Max(_soundLevel - SoundFall, 0));
+    /// <summary>How loud the targets are right now, 0 to 1, whether or not the slider shows it.</summary>
+    public double Loudness { get; private set; }
 
-    /// <summary>Takes the live level off the slider.</summary>
-    public void ClearSound() => SoundLevel = 0;
+    /// <summary>Takes the loudness Windows measured (0..1): up at once, down step by step.</summary>
+    public void SetSound(float peak, bool inSlider)
+    {
+        Loudness = Math.Max(MavcNg.Audio.LevelMeter.ToShare(peak, SoundFloorDb), Math.Max(Loudness - SoundFall, 0));
+        SoundLevel = inSlider ? Loudness : 0;
+    }
+
+    public void ClearSound() => Loudness = SoundLevel = 0;
 
     /// <summary>Raw ADC reading of the potentiometer, 0..4095.</summary>
     public int Raw

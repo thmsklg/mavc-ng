@@ -53,13 +53,56 @@ public partial class OverlayCard : UserControl
         DialName.Text = $"{knobNumber}";                   // the arc's gap is narrow: the number alone reads well there
         BarPercentText.Text = $"{level}%";
         LevelText.Text = $"{level}%";
-        LevelFill.Width = LevelBar.Width * Math.Clamp(level, 0, 100) / 100.0;
+        LevelFill.Width = BarWidth(level);
         DialText.Text = $"{level}";
         ValuePath.Data = Arc(level);
+        if (KnobNumber != knobNumber) _sound = 0;   // the card showed another knob until now
+        KnobNumber = knobNumber;
+        _level = level;
+        ColourSound();
+        DrawSound();
         PointerPath.Data = Pointer(level);
         PlaceIndicator(level);
         CentreNumber();
     }
+
+    /// <summary>Which knob this card shows, counted from 1.</summary>
+    public int KnobNumber { get; private set; }
+
+    private int _level;
+    private double _sound;
+
+    /// <summary>The live level: how loud the knob is right now, 0 to 1 of its level. 0 draws nothing.</summary>
+    public void ShowSound(double loudness)
+    {
+        if (loudness == _sound) return;
+        _sound = loudness;
+        DrawSound();
+    }
+
+    /// <summary>Half see-through over the level's colour: lighter, or darker where the level itself is light.</summary>
+    private static readonly Brush Lighter = Frozen(new SolidColorBrush(Color.FromArgb(0x80, 255, 255, 255)));
+    private static readonly Brush Darker = Frozen(new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0)));
+
+    /// <summary>From this brightness (0 to 255) on, white could not be told from the level.</summary>
+    private const double LightFrom = 190;
+
+    private void ColourSound()
+    {
+        Color level = (LevelFill.Background as SolidColorBrush)?.Color ?? Colors.Black;
+        Brush sound = 0.299 * level.R + 0.587 * level.G + 0.114 * level.B < LightFrom ? Lighter : Darker;
+        SoundPath.Stroke = sound;
+        SoundFill.Background = sound;
+    }
+
+    private void DrawSound()
+    {
+        double loud = _level * Math.Clamp(_sound, 0, 1);
+        SoundPath.Data = Arc(loud);
+        SoundFill.Width = BarWidth(loud);
+    }
+
+    private double BarWidth(double level) => LevelBar.Width * Math.Clamp(level, 0, 100) / 100.0;
 
     /// <summary>
     /// Every style shows three things: the level as a picture (arc or bar), the percentage, and which knob it is.
@@ -83,6 +126,7 @@ public partial class OverlayCard : UserControl
         double width = style == "ring" ? 5 : 9;
         TrackPath.StrokeThickness = width;
         ValuePath.StrokeThickness = width;
+        SoundPath.StrokeThickness = width;
     }
 
     private static Visibility Visible(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;

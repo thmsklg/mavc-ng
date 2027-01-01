@@ -28,6 +28,8 @@ public partial class MainWindow : Window
 
         _overlay = new OverlayWindow();
         _overlay.Clicked += () => ShowFromTray();
+        _overlay.IsVisibleChanged += (_, _) => _viewModel.OverlayInView = _overlay.IsVisible;
+        _viewModel.OverlaySoundRead += _overlay.ShowSound;
         _viewModel.LevelShown += (_, e) =>
         {
             if (!_viewModel.ShowOverlay) return;

@@ -41,21 +41,32 @@ public class SoundLevelTests
     public void TheLiveLevelRisesAtOnceAndSinksToZero()
     {
         var knob = new KnobViewModel(0, new KnobSettings(), []);
-        knob.SetSound(1);
+        knob.SetSound(1, true);
         Assert.Equal(1, knob.SoundLevel);
-        knob.SetSound(0);
+        knob.SetSound(0, true);
         Assert.InRange(knob.SoundLevel, 0.5, 0.99);
-        for (int i = 0; i < 40; i++) knob.SetSound(0);
+        for (int i = 0; i < 40; i++) knob.SetSound(0, true);
         Assert.Equal(0, knob.SoundLevel);
-        knob.SetSound(1);
+        knob.SetSound(1, true);
         knob.ClearSound();
         Assert.Equal(0, knob.SoundLevel);
     }
 
     [Fact]
+    public void TheOverlayGetsTheLoudnessWhenTheSliderDoesNotShowIt()
+    {
+        var knob = new KnobViewModel(0, new KnobSettings(), []);
+        knob.SetSound(1, inSlider: false);
+        Assert.Equal(0, knob.SoundLevel);
+        Assert.Equal(1, knob.Loudness);
+    }
+
+    [Fact]
     public void TheLiveLevelIsOnUntilSomeoneTurnsItOff()
     {
-        Assert.True(AppConfig.FromJson("{}").ShowSoundLevels);   // files from before the setting
-        Assert.False(AppConfig.FromJson(new AppConfig { ShowSoundLevels = false }.ToJson()).ShowSoundLevels);
+        AppConfig old = AppConfig.FromJson("{}");   // files from before the setting
+        Assert.True(old.ShowSoundLevels && old.OverlaySound);
+        AppConfig off = AppConfig.FromJson(new AppConfig { ShowSoundLevels = false, OverlaySound = false }.ToJson());
+        Assert.False(off.ShowSoundLevels || off.OverlaySound);
     }
 }

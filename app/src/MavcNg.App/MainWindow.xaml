@@ -1223,6 +1223,8 @@
                                 <ToggleButton Style="{StaticResource Switch}" Content="Knob name" IsChecked="{Binding OverlayName}" Margin="0,8,0,0" HorizontalAlignment="Left"
                                               Visibility="{Binding OverlayHasName, Converter={StaticResource ShowIf}}" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Knob number" IsChecked="{Binding OverlayIndex}" Margin="0,8,0,0" HorizontalAlignment="Left" />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Live sound level" IsChecked="{Binding OverlaySound}" Margin="0,8,0,0" HorizontalAlignment="Left"
+                                              ToolTip="The light part of the level moves with the sound of the knob's apps." />
                                 <StackPanel Visibility="{Binding OverlayIsDial, Converter={StaticResource ShowIf}}">
                                     <ToggleButton Style="{StaticResource Switch}" Content="Needle" IsChecked="{Binding OverlayNeedle}" Margin="0,8,0,0" HorizontalAlignment="Left" />
                                     <ToggleButton Style="{StaticResource Switch}" Content="White position dot on the arc" IsChecked="{Binding OverlayIndicator}" Margin="0,8,0,0" HorizontalAlignment="Left" />
