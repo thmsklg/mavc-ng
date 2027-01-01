@@ -108,6 +108,13 @@ public partial class OverlayWindow : Window
         _hideTimer.Start();
     }
 
+    /// <summary>The live level: how loud each knob is right now (0..1), by its place in the app. The sizes stay, so nothing is measured again.</summary>
+    public void ShowSound(IReadOnlyList<double> byKnob)
+    {
+        foreach (OverlayCard card in Cards.Children)
+            card.ShowSound(card.KnobNumber <= byKnob.Count ? byKnob[card.KnobNumber - 1] : 0);
+    }
+
     private string? _layout;
 
     private static int Digits(int level) => level >= 100 ? 3 : level >= 10 ? 2 : 1;

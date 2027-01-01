@@ -10,6 +10,8 @@
             <Canvas x:Name="DialPanel" Width="112" Height="99" HorizontalAlignment="Left" VerticalAlignment="Top">
                 <Path x:Name="TrackPath" Stroke="#44FFFFFF" StrokeThickness="9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                 <Path x:Name="ValuePath" Stroke="{DynamicResource BrushAccent}" StrokeThickness="9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                <!-- The live level: the part of the value that is loud right now -->
+                <Path x:Name="SoundPath" StrokeThickness="9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                 <Path x:Name="PointerPath" Stroke="#FFFFFF" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                 <Ellipse x:Name="IndicatorDot" Width="9" Height="9" Fill="White" />
                 <TextBlock x:Name="DialText" FontSize="30" FontWeight="SemiBold" Foreground="White" />
@@ -27,6 +29,7 @@
             <Grid x:Name="LevelBar" Width="210" Height="11" HorizontalAlignment="Left" Margin="2,0,2,2">
                 <Border x:Name="LevelTrack" CornerRadius="5.5" Background="#55FFFFFF" />
                 <Border x:Name="LevelFill" CornerRadius="5.5" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Left" Width="0" />
+                <Border x:Name="SoundFill" CornerRadius="5.5" HorizontalAlignment="Left" Width="0" />
             </Grid>
         </StackPanel>
     </Border>

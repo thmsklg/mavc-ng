@@ -226,6 +226,9 @@ public sealed class AppConfig
     /// <summary>A white dot on the arc that marks the current position.</summary>
     public bool OverlayIndicator { get; set; } = true;
 
+    /// <summary>Whether the overlay's level moves with the sound of the knob's targets.</summary>
+    public bool OverlaySound { get; set; } = true;
+
     /// <summary>Whether the overlay can be clicked (a click opens the main window). Off by default, so it never gets clicked by accident.</summary>
     public bool OverlayClickable { get; set; } = false;
 

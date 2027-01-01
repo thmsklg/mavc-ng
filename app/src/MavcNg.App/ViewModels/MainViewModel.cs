@@ -637,6 +637,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private bool _ovName = true;
     private bool _ovShowAll;
     private bool _ovIndicator = true;
+    private bool _ovSound = true;
     private bool _ovClickable;
     private int _ovScale = 60;
     private int _uiScale = 100;
@@ -717,6 +718,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovName = _config.OverlayName;
         _ovShowAll = _config.OverlayShowAll;
         _ovIndicator = _config.OverlayIndicator;
+        _ovSound = _config.OverlaySound;
         _ovClickable = _config.OverlayClickable;
         _ovBackground = _config.OverlayBackground;
         _ovScale = _config.OverlayScale;
@@ -1023,6 +1025,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public bool OverlayIndicator { get => _ovIndicator; set { if (value == _ovIndicator) return; _ovIndicator = value; Changed(nameof(OverlayIndicator)); MarkDirty(); } }
 
+    /// <summary>Whether the overlay's level moves with the sound of the knob's targets.</summary>
+    public bool OverlaySound { get => _ovSound; set { if (value == _ovSound) return; _ovSound = value; Changed(nameof(OverlaySound)); ReadSoundLevelsWhenShown(); MarkDirty(); } }
+
     /// <summary>Shows the knob's number: in the dial, and before a name on the bar styles.</summary>
     public bool OverlayIndex { get => _ovIndex; set { if (value == _ovIndex) return; _ovIndex = value; Changed(nameof(OverlayIndex)); MarkDirty(); } }
 
@@ -1086,6 +1091,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         OverlayName = true;
         OverlayIndex = true;
         OverlayIndicator = true;
+        OverlaySound = true;
         OverlayShowAll = false;
         OverlayBackground = true;
         OverlayOpacity = Defaults.OverlayOpacity;
@@ -1141,13 +1147,33 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    private bool _overlayInView;
+
+    /// <summary>Whether the overlay is on the screen. The window tells it.</summary>
+    public bool OverlayInView
+    {
+        get => _overlayInView;
+        set
+        {
+            _overlayInView = value;
+            ReadSoundLevelsWhenShown();
+        }
+    }
+
+    private bool SoundOnCards => _showSoundLevels && _cardsInView;
+
+    private bool SoundOnOverlay => _ovSound && _overlayInView;
+
+    /// <summary>How loud each knob is right now, 0 to 1, for the overlay. Empty when it shows none.</summary>
+    public event Action<IReadOnlyList<double>>? OverlaySoundRead;
+
     /// <summary>Whether the sound levels are being read right now.</summary>
     internal bool ReadsSoundLevels => _soundStop is not null;
 
     /// <summary>Reads how loud each knob's targets are, about 20 times a second, but only while someone wants and can see it.</summary>
     private void ReadSoundLevelsWhenShown()
     {
-        bool read = _showSoundLevels && _cardsInView;
+        bool read = SoundOnCards || SoundOnOverlay;
         if (read == ReadsSoundLevels) return;
         if (read)
         {
@@ -1172,7 +1198,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 KnobViewModel[] knobs = Knobs.ToArray();
                 var targets = knobs.Select(knob => knob.Chosen.ToArray()).ToArray();
                 float[] peaks = await Task.Run(() => (levels ??= new SoundLevels()).Read(targets, _claimed));
-                for (int i = 0; i < knobs.Length; i++) knobs[i].SetSound(peaks[i]);
+                for (int i = 0; i < knobs.Length; i++) knobs[i].SetSound(peaks[i], SoundOnCards);
+                OverlaySoundRead?.Invoke(SoundOnOverlay ? knobs.Select(knob => knob.Loudness).ToArray() : []);
                 await Task.Delay(SoundEvery, stop);
             }
         }
@@ -1183,6 +1210,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
         levels?.Dispose();
         foreach (KnobViewModel knob in Knobs) knob.ClearSound();
+        OverlaySoundRead?.Invoke([]);
     }
 
     private bool _micListening;
@@ -2168,6 +2196,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.OverlayName = _ovName;
         _config.OverlayShowAll = _ovShowAll;
         _config.OverlayIndicator = _ovIndicator;
+        _config.OverlaySound = _ovSound;
         _config.OverlayClickable = _ovClickable;
         _config.OverlayBackground = _ovBackground;
         _config.OverlayScale = _ovScale;
@@ -2215,8 +2244,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovName = _config.OverlayName;
         _ovShowAll = _config.OverlayShowAll;
         _ovIndicator = _config.OverlayIndicator;
+        _ovSound = _config.OverlaySound;
         _ovClickable = _config.OverlayClickable;
         Changed(nameof(OverlayIndicator));
+        Changed(nameof(OverlaySound));
         _ovBackground = _config.OverlayBackground;
         _ovScale = _config.OverlayScale;
         _uiScale = Math.Clamp(_config.UiScale, 75, 150);
