@@ -24,7 +24,7 @@ body:
     id: version
     attributes:
       label: MAVC-NG version
-      description: At the top of Settings > General.
+      description: At the top of Settings > Updates.
       placeholder: 2026.1231.0
     validations:
       required: true

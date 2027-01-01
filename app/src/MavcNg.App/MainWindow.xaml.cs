@@ -321,7 +321,7 @@ public partial class MainWindow : Window
     }
 
     // The columns need 70 for the name at the very least, then 112, 92 and 160 (the widest pin name).
-    private void PageHardware_SizeChanged(object sender, SizeChangedEventArgs e) => KnobTableNarrow = PageHardware.ActualWidth < 520;
+    private void PageKnobs_SizeChanged(object sender, SizeChangedEventArgs e) => KnobTableNarrow = PageKnobs.ActualWidth < 520;
 
     public static readonly DependencyProperty TargetsRoomProperty =
         DependencyProperty.Register(nameof(TargetsRoom), typeof(double), typeof(MainWindow), new PropertyMetadata(0.0));
@@ -856,11 +856,7 @@ public partial class MainWindow : Window
     private void ShowSection(string name)
     {
         foreach (NavItem item in SettingsItems) item.IsSelected = item.Tag == name;
-        PageGeneral.Visibility = name == "general" ? Visibility.Visible : Visibility.Collapsed;
-        PageAppearance.Visibility = name == "appearance" ? Visibility.Visible : Visibility.Collapsed;
-        PageOverlay.Visibility = name == "overlay" ? Visibility.Visible : Visibility.Collapsed;
-        PageApps.Visibility = name == "apps" ? Visibility.Visible : Visibility.Collapsed;
-        PageHardware.Visibility = name == "hardware" ? Visibility.Visible : Visibility.Collapsed;
+        foreach (FrameworkElement page in SettingsPages.Children) page.Visibility = (string)page.Tag == name ? Visibility.Visible : Visibility.Collapsed;
         SettingsScroll.ScrollToTop();   // each section starts at its top
     }
 
@@ -910,10 +906,14 @@ public partial class MainWindow : Window
     public System.Collections.ObjectModel.ObservableCollection<NavItem> SettingsItems { get; } = new()
     {
         new NavItem("general", "General"),
+        new NavItem("updates", "Updates"),
         new NavItem("appearance", "Appearance"),
+        new NavItem("style", "Style"),
         new NavItem("overlay", "Overlay"),
+        new NavItem("overlaylook", "Overlay look"),
         new NavItem("apps", "Apps"),
         new NavItem("hardware", "Hardware"),
+        new NavItem("knobs", "Knobs"),
     };
 
     /// <summary>Registers every preset's hotkey, in preset order.</summary>

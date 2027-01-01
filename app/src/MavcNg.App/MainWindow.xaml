@@ -84,10 +84,35 @@
 
 
 
+        <!-- A new version is available: a dot on the way to it, the Settings button and then Updates, until it is installed -->
+        <Style x:Key="UpdateDot" TargetType="Ellipse">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="Fill" Value="{DynamicResource BrushAccent}" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Margin" Value="0,4,4,0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.UpdateAvailable, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <!-- Item templates for the shared side menu -->
         <DataTemplate x:Key="SectionTemplate">
-            <Button Style="{StaticResource NavButton}" Content="{Binding Label}" Tag="{Binding Tag}" Click="Section_Click"
-                    local:NavState.IsSelected="{Binding IsSelected}" />
+            <Grid>
+                <Button Style="{StaticResource NavButton}" Content="{Binding Label}" Tag="{Binding Tag}" Click="Section_Click"
+                        local:NavState.IsSelected="{Binding IsSelected}" />
+                <Ellipse x:Name="Dot" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Tag}" Value="updates">
+                    <Setter TargetName="Dot" Property="Style" Value="{StaticResource UpdateDot}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
         <DataTemplate x:Key="PresetNavTemplate">
             <Button Style="{StaticResource NavButton}" CommandParameter="{Binding}"
@@ -542,19 +567,7 @@
                     <Grid>
                         <Button Style="{StaticResource SideButton}" x:Name="SettingsButton" AutomationProperties.Name="Settings" Content="&#xE713;" Tag="Settings"
                                 local:NavState.Shortcut="Ctrl+." Command="{Binding OpenSettingsCommand}" />
-                        <!-- A new version is available: a dot on the Settings button, until it is installed -->
-                        <Ellipse Width="8" Height="8" Fill="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0" IsHitTestVisible="False">
-                            <Ellipse.Style>
-                                <Style TargetType="Ellipse">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding UpdateAvailable}" Value="True">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Ellipse.Style>
-                        </Ellipse>
+                        <Ellipse Style="{StaticResource UpdateDot}" />
                     </Grid>
                     <!-- Connection: hover to read it. A USB-C socket on the board, and the plug that slides into it when the
                          board connects. The socket is red while disconnected and lights up green
@@ -1041,15 +1054,37 @@
                     <Grid>
                     <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="-4,-4,-8,-4" controls:ScrollFade.Colour="{DynamicResource BrushSurface}">
                         <!-- The scroll area reaches into the page's padding: room for the focus ring, and for the scroll bar on the right -->
-                        <Grid Margin="4,4,8,4">
-                            <!-- General: startup, language, font and about -->
-                            <StackPanel x:Name="PageGeneral">
+                        <Grid x:Name="SettingsPages" Margin="4,4,8,4">
+                            <!-- One page per entry of the menu (SettingsItems); its Tag says which. Keep each short enough to need little or no scrolling. -->
+                            <!-- General: startup, sound, files and about -->
+                            <StackPanel Tag="general">
                                 <TextBlock Text="General" Style="{StaticResource PageTitle}" />
 
                                 <local:SectionHeader Title="STARTUP" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Start MAVC-NG when Windows starts" IsChecked="{Binding StartWithWindows}" HorizontalAlignment="Left" />
 
-                                <local:SectionHeader Title="UPDATES" Info="MAVC-NG can look for a new version on GitHub when it starts. It never installs anything without your click." />
+                                <local:SectionHeader Title="SOUND" Info="The bright part of each slider moves with the sound of the knob's apps. Turn it off if the movement distracts you." />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Show the live sound level in the sliders" IsChecked="{Binding ShowSoundLevels}" HorizontalAlignment="Left" />
+
+                                <local:SectionHeader Title="FILES" Info="Close MAVC-NG before you change the settings file by hand. Otherwise the app can overwrite your change." />
+                                <WrapPanel>
+                                    <Button Content="Show settings file" Click="ShowSettingsFile_Click" Margin="0,0,8,8" ToolTip="{Binding ConfigPath}" />
+                                    <Button Content="Show app folder" Click="ShowAppFolder_Click" Margin="0,0,0,8" ToolTip="{x:Static services:UpdateInstaller.InstallFolder}" />
+                                </WrapPanel>
+
+                                <local:SectionHeader Title="ABOUT" />
+                                <TextBlock Style="{StaticResource Hint}">
+                                    <Run Text="Source code and releases:" />
+                                    <Hyperlink NavigateUri="https://github.com/thmsklg/mavc-ng" RequestNavigate="Link_RequestNavigate"
+                                               Foreground="{DynamicResource BrushAccent}">github.com/thmsklg/mavc-ng</Hyperlink>
+                                </TextBlock>
+                            </StackPanel>
+
+                            <!-- Updates -->
+                            <StackPanel Tag="updates" Visibility="Collapsed">
+                                <TextBlock Text="Updates" Style="{StaticResource PageTitle}" />
+
+                                <local:SectionHeader Title="VERSION" Info="MAVC-NG can look for a new version on GitHub when it starts. It never installs anything without your click." />
                                 <!-- One line that says how things stand, with refresh beside it. The button is only there when there is an update. -->
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding VersionText}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
@@ -1097,26 +1132,12 @@
                                                         SelectedItem="{Binding SelectedUpdateChannel, Mode=TwoWay}" ToolTip="Which versions are offered as updates" />
                                     <local:InfoButton Margin="8,0,0,0" VerticalAlignment="Center" Text="Stable versions were tried out first. Previews bring every new feature as soon as it is ready, and may have mistakes. When you go back to Stable, your version stays until a newer stable one is out." />
                                 </StackPanel>
-
-                                <local:SectionHeader Title="FILES" Info="Close MAVC-NG before you change the settings file by hand. Otherwise the app can overwrite your change." />
-                                <WrapPanel>
-                                    <Button Content="Show settings file" Click="ShowSettingsFile_Click" Margin="0,0,8,8" ToolTip="{Binding ConfigPath}" />
-                                    <Button Content="Show app folder" Click="ShowAppFolder_Click" Margin="0,0,0,8" ToolTip="{x:Static services:UpdateInstaller.InstallFolder}" />
-                                </WrapPanel>
-
-                                <local:SectionHeader Title="ABOUT" />
-                                <TextBlock Style="{StaticResource Hint}">
-                                    <Run Text="Source code and releases:" />
-                                    <Hyperlink NavigateUri="https://github.com/thmsklg/mavc-ng" RequestNavigate="Link_RequestNavigate"
-                                               Foreground="{DynamicResource BrushAccent}">github.com/thmsklg/mavc-ng</Hyperlink>
-                                </TextBlock>
                             </StackPanel>
 
                             <!-- Appearance -->
-                            <StackPanel x:Name="PageAppearance" Visibility="Collapsed">
+                            <StackPanel Tag="appearance" Visibility="Collapsed">
                                 <TextBlock Text="Appearance" Style="{StaticResource PageTitle}" />
 
-                                <local:GroupHeader Title="Colours" First="True" />
                                 <local:SectionHeader Title="THEME" Info="Follow Windows, or always use the dark or the light theme." />
                                 <local:ChoiceButton ItemsSource="{Binding ModeOptions}" DisplayMemberPath="DisplayName"
                                                     SelectedItem="{Binding SelectedMode, Mode=TwoWay}" ToolTip="System, or always dark or light" />
@@ -1140,7 +1161,23 @@
                                     <local:ColorField Hex="{Binding CustomAccentHex, Mode=TwoWay}" />
                                 </StackPanel>
 
-                                <local:GroupHeader Title="Shape" />
+                                <local:SectionHeader Title="FONT" Info="The font of all text. Symbol and icon fonts are not listed." />
+                                <Button Content="{Binding FontLabel}" MaxWidth="320" HorizontalAlignment="Left" kit:Press.Size="1" Click="FontPicker_Click" ToolTip="Choose the font of all text" />
+
+                                <local:SectionHeader Title="SCALE" Info="Makes everything in the window bigger or smaller. 100 is the normal size." />
+                                <local:ValueSlider Minimum="75" Maximum="150" TickFrequency="5" Decimals="0" Unit="%" Value="{Binding UiScale, Mode=TwoWay}" DefaultValue="{Binding Defaults.UiScale, Mode=OneWay}" HorizontalAlignment="Left" />
+
+                                <local:SectionHeader Title="LOGO" Info="The icon of the window, in the taskbar and by the clock. Legacy is the logo on the enclosure. A pinned taskbar button, a shortcut and the program file keep the knob." />
+                                <local:ChoiceButton ItemsSource="{Binding LogoOptions}" SelectedItem="{Binding SelectedLogo, Mode=TwoWay}" DisplayMemberPath="DisplayName" />
+
+                                <local:SectionHeader Title="CONNECTION INDICATOR" Info="How the knob box's connection shows in the sidebar. Hover over it, or expand the sidebar, to read it." />
+                                <local:ChoiceButton ItemsSource="{Binding ConnectionIndicators}" SelectedValue="{Binding ConnectionIndicator, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" />
+                            </StackPanel>
+
+                            <!-- Style: the ready-made looks and their parts -->
+                            <StackPanel Tag="style" Visibility="Collapsed">
+                                <TextBlock Text="Style" Style="{StaticResource PageTitle}" />
+
                                 <local:SectionHeader Title="STYLE" Info="How everything looks, apart from the colours: corners, sizes, edges. Single parts of it can be changed below." />
                                 <local:ChoiceButton ItemsSource="{Binding StyleOptions}" DisplayMemberPath="DisplayName"
                                                     SelectedItem="{Binding SelectedStyle, Mode=TwoWay}" ToolTip="Six ready-made looks" />
@@ -1164,31 +1201,12 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-
-                                <local:GroupHeader Title="Text" />
-                                <local:SectionHeader Title="FONT" Info="The font of all text. Symbol and icon fonts are not listed." />
-                                <Button Content="{Binding FontLabel}" MaxWidth="320" HorizontalAlignment="Left" kit:Press.Size="1" Click="FontPicker_Click" ToolTip="Choose the font of all text" />
-
-                                <local:SectionHeader Title="SCALE" Info="Makes everything in the window bigger or smaller. 100 is the normal size." />
-                                <local:ValueSlider Minimum="75" Maximum="150" TickFrequency="5" Decimals="0" Unit="%" Value="{Binding UiScale, Mode=TwoWay}" DefaultValue="{Binding Defaults.UiScale, Mode=OneWay}" HorizontalAlignment="Left" />
-
-                                <local:GroupHeader Title="Icons" />
-                                <local:SectionHeader Title="LOGO" Info="The icon of the window, in the taskbar and by the clock. Legacy is the logo on the enclosure. A pinned taskbar button, a shortcut and the program file keep the knob." />
-                                <local:ChoiceButton ItemsSource="{Binding LogoOptions}" SelectedItem="{Binding SelectedLogo, Mode=TwoWay}" DisplayMemberPath="DisplayName" />
-
-                                <local:SectionHeader Title="CONNECTION INDICATOR" Info="How the knob box's connection shows in the sidebar. Hover over it, or expand the sidebar, to read it." />
-                                <local:ChoiceButton ItemsSource="{Binding ConnectionIndicators}" SelectedValue="{Binding ConnectionIndicator, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" />
-
-                                <local:GroupHeader Title="Home" />
-                                <local:SectionHeader Title="SOUND" Info="The bright part of each slider moves with the sound of the knob's apps. Turn it off if the movement distracts you." />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Show the live sound level in the sliders" IsChecked="{Binding ShowSoundLevels}" HorizontalAlignment="Left" />
                             </StackPanel>
 
-                            <!-- Overlay -->
-                            <StackPanel x:Name="PageOverlay" Visibility="Collapsed">
+                            <!-- Overlay: when and where it shows -->
+                            <StackPanel Tag="overlay" Visibility="Collapsed">
                                 <TextBlock Text="Overlay" Style="{StaticResource PageTitle}" />
 
-                                <local:GroupHeader Title="When it shows" First="True" />
                                 <local:SectionHeader Title="SHOWING" Info="Turn the overlay on or off. Clickable lets a click on it open MAVC-NG." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Show the overlay when a knob moves" IsChecked="{Binding ShowOverlay}" HorizontalAlignment="Left" />
                                 <!-- Nothing below does anything while the overlay is off, so it is not shown then -->
@@ -1197,7 +1215,6 @@
                                               ToolTip="Off: clicks go through the overlay to what is underneath. On: a click opens MAVC-NG." Margin="0,8,0,0" HorizontalAlignment="Left" />
                                 <local:SectionHeader Title="TIMING" Info="How long the overlay stays on screen after the last knob movement." />
                                 <local:ValueSlider Minimum="0.5" Maximum="5" TickFrequency="0.5" Decimals="1" Unit="s" Value="{Binding OverlayHideSeconds, Mode=TwoWay}" DefaultValue="{Binding Defaults.OverlayHideSeconds, Mode=OneWay}" HorizontalAlignment="Left" />
-                                <local:GroupHeader Title="Where it shows" />
                                 <local:SectionHeader Title="POSITION" Info="Pick a quick spot, or move it anywhere with X and Y: 0 is the left or top edge, 100 the right or bottom edge. It shows while you adjust." />
                                 <local:ChoiceButton ItemsSource="{Binding OverlayPositions}" SelectedValue="{Binding OverlayPosition, Mode=TwoWay}" SelectedValuePath="Name"
                                                     DisplayMemberPath="Label" />
@@ -1220,7 +1237,26 @@
 
                                 <local:SectionHeader Title="OVERLAY SIZE" Info="How big the overlay is, in percent of its full size." />
                                 <local:ValueSlider Minimum="50" Maximum="200" TickFrequency="1" Decimals="0" Unit="%" Value="{Binding OverlayScale, Mode=TwoWay}" DefaultValue="{Binding Defaults.OverlayScale, Mode=OneWay}" HorizontalAlignment="Left" />
-                                <local:GroupHeader Title="What it shows" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Overlay look: what it shows and how it is drawn -->
+                            <StackPanel Tag="overlaylook" Visibility="Collapsed">
+                                <TextBlock Text="Overlay look" Style="{StaticResource PageTitle}" />
+
+                                <!-- Nothing here does anything while the overlay is off, so the page says so instead -->
+                                <TextBlock Text="The overlay is off. Turn it on under Overlay to change its look." Margin="0,16,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ShowOverlay}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <StackPanel Visibility="{Binding ShowOverlay, Converter={StaticResource ShowIf}}">
                                 <local:SectionHeader Title="LAYOUT" Info="How the overlay draws a knob." />
                                 <local:ChoiceButton ItemsSource="{Binding OverlayStyles}" SelectedValue="{Binding OverlayStyle, Mode=TwoWay}" SelectedValuePath="Name" DisplayMemberPath="Label" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Show all knobs (the one you turn is highlighted)" IsChecked="{Binding OverlayShowAll}" Margin="0,8,0,0" HorizontalAlignment="Left" />
@@ -1235,7 +1271,6 @@
                                     <ToggleButton Style="{StaticResource Switch}" Content="Needle" IsChecked="{Binding OverlayNeedle}" Margin="0,8,0,0" HorizontalAlignment="Left" />
                                     <ToggleButton Style="{StaticResource Switch}" Content="White position dot on the arc" IsChecked="{Binding OverlayIndicator}" Margin="0,8,0,0" HorizontalAlignment="Left" />
                                 </StackPanel>
-                                <local:GroupHeader Title="How it looks" />
                                 <local:SectionHeader Title="COLOURS" Info="The colour of the text and of the level. The level follows your accent colour until you pick one." />
                                 <Grid Margin="0,0,0,0">
                                     <Grid.ColumnDefinitions>
@@ -1299,7 +1334,7 @@
                             </StackPanel>
 
                             <!-- Apps -->
-                            <StackPanel x:Name="PageApps" Visibility="Collapsed">
+                            <StackPanel Tag="apps" Visibility="Collapsed">
                                 <TextBlock Text="Apps" Style="{StaticResource PageTitle}" />
 
                                 <local:SectionHeader Title="LEFT ALONE BY “OTHER APPS”" Info="A knob set to Other apps turns every app that has no knob of its own, except these. You can still give each of them a knob." />
@@ -1338,11 +1373,10 @@
                             </StackPanel>
 
                             <!-- Hardware -->
-                            <StackPanel x:Name="PageHardware" Visibility="Collapsed" SizeChanged="PageHardware_SizeChanged">
+                            <StackPanel Tag="hardware" Visibility="Collapsed">
                                 <TextBlock Text="Hardware" Style="{StaticResource PageTitle}" />
 
-                                <local:GroupHeader x:Name="ConnectionSection" Title="Knob box" First="True" />
-                                <local:SectionHeader Title="CONNECTION" Info="The knob box connects over USB. Automatic finds it on any COM port; choose a port only if that fails." />
+                                <local:SectionHeader x:Name="ConnectionSection" Title="CONNECTION" Info="The knob box connects over USB. Automatic finds it on any COM port; choose a port only if that fails." />
                                 <TextBlock Text="{Binding ConnectionText}" FontWeight="SemiBold" FontSize="14" />
                                 <TextBlock Text="{Binding ConnectionDetail}" Style="{StaticResource Hint}" Margin="0,4,0,0" />
                                 <TextBlock Text="{Binding FirmwareText}" Style="{StaticResource Hint}" Margin="0" />
@@ -1414,10 +1448,29 @@
                                     <TextBlock Text="{Binding WiringWarning}" TextWrapping="Wrap" />
                                 </Border>
 
-                                <local:GroupHeader Title="Knobs" />
+                                <local:SectionHeader Title="OUTPUT" Info="Shows what the knob box sends, newest first. a,2314# means knob 1 (b is knob 2, and so on) reads 2314 of 4095. Uppercase letters come from older firmware and carry percent." />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Show the knob box output" IsChecked="{Binding ShowBoxOutput}" HorizontalAlignment="Left" />
+                                <TextBox Text="{Binding BoxOutput, Mode=OneWay}" IsReadOnly="True" Height="160" HorizontalAlignment="Stretch" Margin="0,8,0,0"
+                                         Padding="8,6" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" FontFamily="Consolas">
+                                    <TextBox.Style>
+                                        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ShowBoxOutput}" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBox.Style>
+                                </TextBox>
+                            </StackPanel>
+
+                            <!-- Knobs: pins, direction, order and calibration -->
+                            <StackPanel x:Name="PageKnobs" Tag="knobs" Visibility="Collapsed" SizeChanged="PageKnobs_SizeChanged">
+                                <TextBlock Text="Knobs" Style="{StaticResource PageTitle}" />
+
                                 <!-- As wide as the longest name: the name column takes no more, and the live bars get the rest.
                                      On a canvas, because there it is not squeezed when the page is narrow. -->
-                                <Canvas Height="0" Visibility="Hidden">
+                                <Canvas Height="0" Margin="0,24,0,0" Visibility="Hidden">
                                     <ItemsControl x:Name="KnobNames" ItemsSource="{Binding PinRows}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
@@ -1427,7 +1480,7 @@
                                     </ItemsControl>
                                 </Canvas>
                                 <!-- One table: each knob once, in the order its reading takes: from the pin, over the raw value and the direction, to the position -->
-                                <Grid Margin="0,16,0,8">
+                                <Grid Margin="0,0,0,8">
                                     <Grid.Style>
                                         <Style TargetType="Grid">
                                             <Style.Triggers>
@@ -1546,22 +1599,6 @@
                                 <local:SectionHeader Title="KNOB ORDER" Info="Use this if the knob box numbers its knobs from the other side." />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Number the knobs from the right"
                                               IsChecked="{Binding ReverseKnobOrder}" ToolTip="Knob 1 is on the right" HorizontalAlignment="Left" />
-
-                                <local:GroupHeader Title="Debug" />
-                                <local:SectionHeader Title="OUTPUT" Info="Shows what the knob box sends, newest first. a,2314# means knob 1 (b is knob 2, and so on) reads 2314 of 4095. Uppercase letters come from older firmware and carry percent." />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Show the knob box output" IsChecked="{Binding ShowBoxOutput}" HorizontalAlignment="Left" />
-                                <TextBox Text="{Binding BoxOutput, Mode=OneWay}" IsReadOnly="True" Height="160" HorizontalAlignment="Stretch" Margin="0,8,0,0"
-                                         Padding="8,6" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" FontFamily="Consolas">
-                                    <TextBox.Style>
-                                        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding ShowBoxOutput}" Value="False">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBox.Style>
-                                </TextBox>
                             </StackPanel>
                         </Grid>
                     </ScrollViewer>
