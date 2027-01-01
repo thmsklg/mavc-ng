@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using AppKit.Themes;
 
 // WinForms is imported implicitly; these names exist in both libraries.
 using Brushes = System.Windows.Media.Brushes;
@@ -80,17 +81,24 @@ public partial class OverlayCard : UserControl
         DrawSound();
     }
 
-    /// <summary>Half see-through over the level's colour: lighter, or darker where the level itself is light.</summary>
-    private static readonly Brush Lighter = Frozen(new SolidColorBrush(Color.FromArgb(0x80, 255, 255, 255)));
-    private static readonly Brush Darker = Frozen(new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0)));
+    /// <summary>The live level is a thin line inside the level, this much of its width, so the level itself always stays in sight.</summary>
+    private const double SoundShare = 0.4;
 
-    /// <summary>From this brightness (0 to 255) on, white could not be told from the level.</summary>
-    private const double LightFrom = 190;
+    /// <summary>How much of the level's colour the line keeps; the rest is black, or white on a level that is dark itself.</summary>
+    private const double SoundTint = 0.2;
+
+    /// <summary>Below this brightness (0 to 255) black could not be told from the level.</summary>
+    private const double DarkTo = 70;
+
+    private Color? _soundOn;
 
     private void ColourSound()
     {
         Color level = (LevelFill.Background as SolidColorBrush)?.Color ?? Colors.Black;
-        Brush sound = 0.299 * level.R + 0.587 * level.G + 0.114 * level.B < LightFrom ? Lighter : Darker;
+        if (_soundOn == level) return;
+        _soundOn = level;
+        bool dark = 0.299 * level.R + 0.587 * level.G + 0.114 * level.B < DarkTo;
+        Brush sound = ThemePalettes.Brush(ThemePalettes.Mix($"#{level.R:X2}{level.G:X2}{level.B:X2}", dark ? "#FFFFFF" : "#000000", SoundTint));
         SoundPath.Stroke = sound;
         SoundFill.Background = sound;
     }
@@ -99,7 +107,13 @@ public partial class OverlayCard : UserControl
     {
         double loud = _level * Math.Clamp(_sound, 0, 1);
         SoundPath.Data = Arc(loud);
-        SoundFill.Width = BarWidth(loud);
+        // Inside the bar, with the same space at its ends as above and below it.
+        double height = LevelBar.Height * SoundShare;
+        double space = (LevelBar.Height - height) / 2;
+        SoundFill.Height = height;
+        SoundFill.CornerRadius = new CornerRadius(height / 2);
+        SoundFill.Margin = new Thickness(space, 0, 0, 0);
+        SoundFill.Width = Math.Max(0, BarWidth(loud) - 2 * space);
     }
 
     private double BarWidth(double level) => LevelBar.Width * Math.Clamp(level, 0, 100) / 100.0;
@@ -126,7 +140,7 @@ public partial class OverlayCard : UserControl
         double width = style == "ring" ? 5 : 9;
         TrackPath.StrokeThickness = width;
         ValuePath.StrokeThickness = width;
-        SoundPath.StrokeThickness = width;
+        SoundPath.StrokeThickness = width * SoundShare;
     }
 
     private static Visibility Visible(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
