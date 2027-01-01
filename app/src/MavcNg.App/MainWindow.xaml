@@ -859,7 +859,8 @@
                                                         <RowDefinition Height="*" />
                                                         <RowDefinition Height="Auto" />
                                                     </Grid.RowDefinitions>
-                                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" controls:ScrollFade.Colour="{DynamicResource BrushPage}">
+                                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" controls:ScrollFade.Colour="{DynamicResource BrushPage}"
+                                                                  helpers:AutoHideBar.Page="{Binding ElementName=HomePage}">
                                                         <ItemsPresenter />
                                                     </ScrollViewer>
                                                     <!-- Seldom needed, so a quiet line under the cards; it stays in view while they scroll -->
@@ -943,7 +944,7 @@
                         <Border x:Name="PresetsLine" />
                         <Border x:Name="PresetsBody" Style="{StaticResource PagePart}">
                         <Grid>
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="-4,-4,-8,-4" controls:ScrollFade.Colour="{DynamicResource BrushSurface}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="-4,-4,-8,-4" helpers:AutoHideBar.Page="{Binding ElementName=PresetsBody}" controls:ScrollFade.Colour="{DynamicResource BrushSurface}">
                                 <ContentControl Content="{Binding SelectedPreset}" Focusable="False">
                                     <ContentControl.Style>
                                         <Style TargetType="ContentControl">
@@ -1032,7 +1033,7 @@
                 <Border x:Name="SettingsLine" />
                 <Border x:Name="SettingsBody" Style="{StaticResource PagePart}">
                     <Grid>
-                    <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="-4,-4,-8,-4" controls:ScrollFade.Colour="{DynamicResource BrushSurface}">
+                    <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="-4,-4,-8,-4" helpers:AutoHideBar.Page="{Binding ElementName=SettingsBody}" controls:ScrollFade.Colour="{DynamicResource BrushSurface}">
                         <!-- The scroll area reaches into the page's padding: room for the focus ring, and for the scroll bar on the right -->
                         <Grid Margin="4,4,8,4">
                             <!-- General: startup, language, font and about -->
