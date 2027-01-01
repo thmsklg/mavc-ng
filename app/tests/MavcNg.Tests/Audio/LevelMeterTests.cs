@@ -74,4 +74,12 @@ public class LevelMeterTests
         meter.Set(0f, 110);
         Assert.Equal(0, meter.Percent(110));
     }
+
+    [Theory]
+    [InlineData(1f, 1)]
+    [InlineData(0.1f, 0.5)]
+    [InlineData(0.01f, 0)]
+    [InlineData(0f, 0)]
+    public void AScaleWithACloserFloorStartsAtLouderSounds(float peak, double share) =>
+        Assert.Equal(share, LevelMeter.ToShare(peak, floorDb: 40), 3);
 }

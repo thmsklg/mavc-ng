@@ -12,9 +12,13 @@ public static class Scaling
 {
     public const int Smallest = 50, Largest = 200, Step = 10, Normal = 100;
 
+    /// <summary>The app's size now, for what the kit shows outside the app's windows (Toasts).</summary>
+    internal static Func<int> Current { get; private set; } = () => Normal;
+
     /// <summary>Call once for each window that is scaled.</summary>
     public static void Register(Window window, Func<int> get, Action<int> set)
     {
+        Current = get;
         int rest = 0;   // part of a notch: fine wheels and touchpads send many small turns
         // The preview event reaches the window first, so neither a list nor a slider under the mouse moves as well.
         window.PreviewMouseWheel += (_, e) =>

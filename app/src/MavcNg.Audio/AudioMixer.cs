@@ -32,17 +32,8 @@ public sealed class AudioMixer : IDisposable
                     return 1;
                 }
 
-            case TargetKind.Application:
-                return SetSessions(name => string.Equals(name, target.Name, StringComparison.OrdinalIgnoreCase), level);
-
-            case TargetKind.Focused:
-                string? focused = ForegroundProcessName();
-                if (focused is null) return 0;
-                return SetSessions(name => string.Equals(name, focused, StringComparison.OrdinalIgnoreCase), level);
-
-            case TargetKind.OtherApps:
-                var taken = claimed ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                return SetSessions(name => !taken.Contains(name), level);
+            case TargetKind.Application or TargetKind.Focused or TargetKind.OtherApps:
+                return SetSessions(AppsOf(target, claimed ?? new HashSet<string>(), ForegroundProcessName)!, level);
 
             case TargetKind.Microphone when target.Name.Length == 0:
                 try
@@ -56,16 +47,37 @@ public sealed class AudioMixer : IDisposable
                     return 0; // no recording device
                 }
 
-            case TargetKind.Microphone:
-                return ApplyMicrophones(name => string.Equals(name, target.Name, StringComparison.OrdinalIgnoreCase), level, keep, leaveMute);
-
-            case TargetKind.AllMicrophones:
-                return ApplyMicrophones(_ => true, level, keep, leaveMute);
+            case TargetKind.Microphone or TargetKind.AllMicrophones:
+                return ApplyMicrophones(MicrophonesOf(target, DefaultMicrophoneName)!, level, keep, leaveMute);
 
             default:
                 return 0;
         }
     }
+
+    /// <summary>
+    /// Which programs a target means, by name; null when it does not mean programs. <paramref name="claimed"/> lists those
+    /// "Other apps" skips, and <paramref name="focused"/> gives the program the user is working in.
+    /// </summary>
+    public static Func<string, bool>? AppsOf(KnobTarget target, IReadOnlySet<string> claimed, Func<string?> focused) => target.Kind switch
+    {
+        TargetKind.Application => Named(target.Name),
+        TargetKind.Focused => Named(focused()),
+        TargetKind.OtherApps => name => !claimed.Contains(name),
+        _ => null,
+    };
+
+    /// <summary>Which microphones a target means, by name; null when it does not mean microphones.</summary>
+    public static Func<string, bool>? MicrophonesOf(KnobTarget target, Func<string?> standard) => target.Kind switch
+    {
+        TargetKind.Microphone => Named(target.Name.Length == 0 ? standard() : target.Name),
+        TargetKind.AllMicrophones => _ => true,
+        _ => null,
+    };
+
+    /// <summary>Matches one name, whatever its capitals; nothing when there is no name.</summary>
+    private static Func<string, bool> Named(string? wanted) =>
+        name => wanted is not null && string.Equals(name, wanted, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The microphones a knob keeps at its level, kept open so Windows reports every change to them.</summary>
     private readonly Dictionary<string, HeldVolume> _held = new(StringComparer.OrdinalIgnoreCase);
@@ -282,7 +294,7 @@ public sealed class AudioMixer : IDisposable
     public const string SystemSoundsName = "System sounds";
 
     /// <summary>The target name of a session: its process name, or "System sounds" for the Windows sounds.</summary>
-    private static string? SessionName(AudioSessionControl session)
+    internal static string? SessionName(AudioSessionControl session)
     {
         if (session.IsSystemSoundsSession) return SystemSoundsName;
         uint pid = session.GetProcessID;

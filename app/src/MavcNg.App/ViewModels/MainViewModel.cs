@@ -641,6 +641,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private int _ovScale = 60;
     private int _uiScale = 100;
     private string _connIndicator = "dot";
+    private bool _showSoundLevels = true;
     private bool _ovBackground = true;
     private bool _ovIndex = true;
     private string _ovTextColor = "#FFFFFF";
@@ -721,6 +722,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _ovScale = _config.OverlayScale;
         _uiScale = Math.Clamp(_config.UiScale, 75, 150);
         _connIndicator = _config.ConnectionIndicator;
+        _showSoundLevels = _config.ShowSoundLevels;
         _ovOpacity = _config.OverlayOpacity;
         ReadOverlayLook();
         _checkUpdates = _config.CheckForUpdates;
@@ -1104,6 +1106,83 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         get => App.IsAutostartEnabled();
         set { App.SetAutostart(value); Changed(nameof(StartWithWindows)); }
+    }
+
+    // ---------------------------------------------------------------- live sound levels
+
+    private static readonly TimeSpan SoundEvery = TimeSpan.FromMilliseconds(50);
+
+    private CancellationTokenSource? _soundStop;
+
+    /// <summary>Whether each knob's slider moves with the sound of its targets.</summary>
+    public bool ShowSoundLevels
+    {
+        get => _showSoundLevels;
+        set
+        {
+            if (value == _showSoundLevels) return;
+            _showSoundLevels = value;
+            Changed(nameof(ShowSoundLevels));
+            ReadSoundLevelsWhenShown();
+            MarkDirty();
+        }
+    }
+
+    private bool _cardsInView;
+
+    /// <summary>Whether the knob cards can be seen. The window tells it.</summary>
+    public bool CardsInView
+    {
+        get => _cardsInView;
+        set
+        {
+            _cardsInView = value;
+            ReadSoundLevelsWhenShown();
+        }
+    }
+
+    /// <summary>Whether the sound levels are being read right now.</summary>
+    internal bool ReadsSoundLevels => _soundStop is not null;
+
+    /// <summary>Reads how loud each knob's targets are, about 20 times a second, but only while someone wants and can see it.</summary>
+    private void ReadSoundLevelsWhenShown()
+    {
+        bool read = _showSoundLevels && _cardsInView;
+        if (read == ReadsSoundLevels) return;
+        if (read)
+        {
+            _soundStop = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+            _ = ReadSoundLevelsAsync(_soundStop.Token);
+        }
+        else
+        {
+            _soundStop!.Cancel();
+            _soundStop = null;
+        }
+    }
+
+    /// <summary>One reading after the other: the next one waits until the cards show the last, so nothing piles up on a busy PC.</summary>
+    private async Task ReadSoundLevelsAsync(CancellationToken stop)
+    {
+        SoundLevels? levels = null;
+        try
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                KnobViewModel[] knobs = Knobs.ToArray();
+                var targets = knobs.Select(knob => knob.Chosen.ToArray()).ToArray();
+                float[] peaks = await Task.Run(() => (levels ??= new SoundLevels()).Read(targets, _claimed));
+                for (int i = 0; i < knobs.Length; i++) knobs[i].SetSound(peaks[i]);
+                await Task.Delay(SoundEvery, stop);
+            }
+        }
+        catch (OperationCanceledException) { /* switched off, or the cards are out of sight */ }
+        catch (Exception ex)
+        {
+            Services.MixerLog.Throttled("levels", $"sound levels stopped: {ex}", TimeSpan.FromSeconds(30));
+        }
+        levels?.Dispose();
+        foreach (KnobViewModel knob in Knobs) knob.ClearSound();
     }
 
     private bool _micListening;
@@ -2094,6 +2173,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.OverlayScale = _ovScale;
         _config.UiScale = _uiScale;
         _config.ConnectionIndicator = _connIndicator;
+        _config.ShowSoundLevels = _showSoundLevels;
         _config.Logo = _logo.Name;
         _config.OverlayOpacity = _ovOpacity;
         _config.OverlayIndex = _ovIndex;
@@ -2142,6 +2222,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _uiScale = Math.Clamp(_config.UiScale, 75, 150);
         Changed(nameof(UiScale));
         _connIndicator = _config.ConnectionIndicator;
+        _showSoundLevels = _config.ShowSoundLevels;
+        Changed(nameof(ShowSoundLevels));
+        ReadSoundLevelsWhenShown();
         _ovOpacity = _config.OverlayOpacity;
         Changed(nameof(OverlayOpacity));
         ReadOverlayLook();

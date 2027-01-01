@@ -122,6 +122,24 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
     }
 
+    /// <summary>The quietest sound the live level shows, in decibels below full loudness. Closer than for a microphone, so music moves it.</summary>
+    private const double SoundFloorDb = 40;
+
+    /// <summary>How far the live level falls between two readings, so it sinks instead of flickering.</summary>
+    private const double SoundFall = 0.06;
+
+    private double _soundLevel;
+
+    /// <summary>How loud the targets are right now, 0 to 1 of the knob's level. Drawn inside its slider.</summary>
+    public double SoundLevel { get => _soundLevel; private set => SetField(ref _soundLevel, value, nameof(SoundLevel)); }
+
+    /// <summary>Takes the loudness Windows measured (0..1): up at once, down step by step.</summary>
+    public void SetSound(float peak) =>
+        SoundLevel = Math.Max(MavcNg.Audio.LevelMeter.ToShare(peak, SoundFloorDb), Math.Max(_soundLevel - SoundFall, 0));
+
+    /// <summary>Takes the live level off the slider.</summary>
+    public void ClearSound() => SoundLevel = 0;
+
     /// <summary>Raw ADC reading of the potentiometer, 0..4095.</summary>
     public int Raw
     {
