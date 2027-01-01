@@ -4,7 +4,7 @@ using System.Windows.Media;
 using Brush = System.Windows.Media.Brush;
 using Size = System.Windows.Size;
 
-namespace HouseStyle.Controls;
+namespace AppKit.Controls;
 
 /// <summary>
 /// Thin progress bar: 6 px high, fully rounded, grey track and a dim accent fill (red with <see cref="Danger"/>).

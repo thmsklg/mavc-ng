@@ -5,7 +5,7 @@ using System.Windows.Input;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 using TextBoxBase = System.Windows.Controls.Primitives.TextBoxBase;
 
-namespace HouseStyle.Themes;
+namespace AppKit.Themes;
 
 /// <summary>
 /// Whether the focus ring shows: only while the user moves with Tab or the arrow keys. WPF by itself also shows it after any

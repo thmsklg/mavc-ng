@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using Brush = System.Windows.Media.Brush;
 
-namespace HouseStyle.Themes;
+namespace AppKit.Themes;
 
 /// <summary>
 /// A live level in a slider: how loud the sound is right now. Set <c>SliderLevel.Value</c> on the Slider, 0 to 1. That much

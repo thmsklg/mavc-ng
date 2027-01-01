@@ -97,7 +97,7 @@ public static class Dropdown
         }
         _rows = new StackPanel { Margin = new Thickness(4) };   // inside the scroll area, so it does not cut off a row's focus ring
         var scroller = new ScrollViewer { Content = _rows, MaxHeight = 380, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        scroller.SetResourceReference(HouseStyle.Controls.ScrollFade.ColourProperty, "BrushSurface");
+        scroller.SetResourceReference(AppKit.Controls.ScrollFade.ColourProperty, "BrushSurface");
         root.Children.Add(scroller);
 
         _open.Child = new Border
@@ -109,7 +109,7 @@ public static class Dropdown
             Margin = new Thickness(0, 4, 0, 0),
             Child = root,
         };
-        HouseStyle.Themes.ThemeStyles.SetArea(_open.Child, "side");
+        AppKit.Themes.ThemeStyles.SetArea(_open.Child, "side");
         // A popup inherits the font of the element it opens from; an icon button would turn every row into boxes.
         System.Windows.Documents.TextElement.SetFontFamily(_open.Child, (System.Windows.Media.FontFamily)System.Windows.Application.Current.Resources["FontText"]);
         FillRows();

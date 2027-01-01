@@ -1,4 +1,4 @@
-using HouseStyle.Controls;
+using AppKit.Controls;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -17,7 +17,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         SetResourceReference(IconSizeProperty, "ControlHeight");
-        HouseStyle.Controls.Scaling.Register(this, () => _viewModel.UiScale, percent => _viewModel.UiScale = percent);
+        AppKit.Controls.Scaling.Register(this, () => _viewModel.UiScale, percent => _viewModel.UiScale = percent);
         _viewModel = new MainViewModel(Dispatcher, configPath);
         if (App.IsDev) Title = "MAVC-NG (dev)";
         DataContext = _viewModel;
@@ -1021,7 +1021,7 @@ public partial class MainWindow : Window
 
     /// <summary>Opens a link from the settings in the default browser.</summary>
     private async void CheckUpdates_Click(object sender, RoutedEventArgs e) =>
-        await HouseStyle.Controls.Busy.Run((System.Windows.Controls.Button)sender, () => _viewModel.CheckForUpdatesAsync(quiet: false));
+        await AppKit.Controls.Busy.Run((System.Windows.Controls.Button)sender, () => _viewModel.CheckForUpdatesAsync(quiet: false));
 
     private async void InstallUpdate_Click(object sender, RoutedEventArgs e) => await _viewModel.InstallUpdateAsync();
 

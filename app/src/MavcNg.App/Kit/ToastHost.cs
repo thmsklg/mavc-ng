@@ -13,7 +13,7 @@ using Brushes = System.Windows.Media.Brushes;
 using Button = System.Windows.Controls.Button;
 using HorizontalAlignment = System.Windows.HorizontalAlignment;
 
-namespace HouseStyle.Controls;
+namespace AppKit.Controls;
 
 /// <summary>
 /// Notes in the bottom-right corner of the screen, drawn by the app itself: not Windows notifications, so they ignore

@@ -7,7 +7,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using MavcNg.App.Helpers;
 using MavcNg.App.Services;
-using HouseStyle.Themes;
+using AppKit.Themes;
 using MavcNg.App.Themes;
 using MavcNg.Audio;
 using MavcNg.Core;

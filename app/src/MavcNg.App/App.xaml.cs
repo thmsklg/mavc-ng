@@ -1,6 +1,6 @@
-using HouseStyle.Controls;
+using AppKit.Controls;
 using System.Windows;
-using HouseStyle.Themes;
+using AppKit.Themes;
 using MavcNg.App.Themes;
 using Microsoft.Win32;
 using WinForms = System.Windows.Forms;
@@ -156,7 +156,7 @@ public partial class App : System.Windows.Application
         WatchForErrors();
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         SmoothScroll.Register();
-        HouseStyle.Controls.SliderWheel.Register();
+        AppKit.Controls.SliderWheel.Register();
 
         // --config <file> uses another config file, so development never touches the real settings.
         int configArg = Array.IndexOf(e.Args, "--config");

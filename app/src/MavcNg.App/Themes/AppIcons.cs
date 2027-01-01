@@ -1,6 +1,6 @@
 using System.Windows.Media;
 
-namespace HouseStyle.Themes;
+namespace AppKit.Themes;
 
 /// <summary>
 /// What MAVC-NG adds to the shared palettes: the swatch in the accent picker, and an icon for each logo and combination,

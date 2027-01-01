@@ -51,7 +51,7 @@ public static class SmoothScroll
     {
         for (DependencyObject? d = source; d is Visual; d = VisualTreeHelper.GetParent(d))
             if (d is ValueSlider) return false;
-        return HouseStyle.Controls.SliderWheel.Takes(source);
+        return AppKit.Controls.SliderWheel.Takes(source);
     }
 
     private static void Glide(ScrollViewer viewer, int delta)

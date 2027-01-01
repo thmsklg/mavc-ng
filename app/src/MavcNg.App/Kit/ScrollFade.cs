@@ -8,7 +8,7 @@ using Color = System.Windows.Media.Color;
 using Point = System.Windows.Point;
 using Size = System.Windows.Size;
 
-namespace HouseStyle.Controls;
+namespace AppKit.Controls;
 
 /// <summary>
 /// A scrolling area never cuts its content off hard: it fades out over 12 px at each end, also sideways, only where there

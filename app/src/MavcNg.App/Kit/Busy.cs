@@ -6,7 +6,7 @@ using System.Windows.Media.Animation;
 using Button = System.Windows.Controls.Button;
 using Point = System.Windows.Point;
 
-namespace HouseStyle.Controls;
+namespace AppKit.Controls;
 
 /// <summary>
 /// A button's icon spins while its work runs and always finishes its turn, as UI.busy() does on the web.
