@@ -30,4 +30,13 @@ public class KnobMathTests
         Assert.Equal(0f, KnobMath.ToVolume(-20));
         Assert.Equal(1f, KnobMath.ToVolume(250));
     }
+
+    [Fact]
+    public void AReadingIsDrawnAsAPartOfItsWholeRange()
+    {
+        Assert.Equal(0, KnobMath.ToShare(KnobMath.RawMin));
+        Assert.Equal(1, KnobMath.ToShare(KnobMath.RawMax));
+        Assert.Equal(0.5, KnobMath.ToShare(KnobMath.RawMax / 2), 3);
+        Assert.Equal(1, KnobMath.ToShare(9999));
+    }
 }

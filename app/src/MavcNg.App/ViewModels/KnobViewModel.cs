@@ -126,8 +126,11 @@ public sealed class KnobViewModel : INotifyPropertyChanged, ITargetHolder
     public int Raw
     {
         get => _raw;
-        private set => SetField(ref _raw, value, nameof(Raw), nameof(RawText), nameof(HardwareText));
+        private set => SetField(ref _raw, value, nameof(Raw), nameof(RawShare), nameof(RawText), nameof(HardwareText));
     }
+
+    /// <summary>The reading as a part of its range, 0 to 1, for the bar in the knob table.</summary>
+    public double RawShare => KnobMath.ToShare(Raw);
 
     public string RawText => $"{KnobMath.ToPercent(Raw)}%";
 

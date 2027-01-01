@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Build or fix a knob box
+    url: https://github.com/thmsklg/mavc-ng/blob/main/docs/hardware.md
+    about: Parts, wiring, flashing and what to do when the box does not work.

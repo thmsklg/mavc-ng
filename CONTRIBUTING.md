@@ -61,11 +61,14 @@ Only one program can read the knob box. To test with the box, close the installe
 
 ## Releases
 
-Every merge into `main` is released on its own once CI has passed, so try a change on a real box before you merge it.
+There are two kinds:
+
+- **Preview:** every merge into `main` makes one on its own once CI has passed. Only people who chose **Preview** in the app are offered it.
+- **Stable:** what everyone else gets. When a preview has proved itself, open **Actions > Make stable > Run workflow**. Leave the version empty for the newest preview. Nothing is built again: it becomes stable as it is, with notes on everything since the last stable release.
 
 The name is the date (UTC) and a number for that day: `v<year>.<month and day>.<number>`. `v2026.1220.1` is the second release of 20 December 2026.
 
-The release workflow builds the zip, publishes it with generated notes and adds its checksum. Installed copies then find it under **Settings > General > Updates**. If several pull requests are merged quickly, the newest one is released with all of them in it.
+The release workflow builds the zip, publishes it with generated notes and adds its checksum. Installed copies then find it under **Settings > General > Updates**. If several pull requests are merged quickly, the newest one is published with all of them in it.
 
 ## Reporting a problem
 
