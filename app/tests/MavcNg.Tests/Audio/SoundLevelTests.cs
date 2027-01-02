@@ -69,4 +69,12 @@ public class SoundLevelTests
         AppConfig off = AppConfig.FromJson(new AppConfig { ShowSoundLevels = false, OverlaySound = false }.ToJson());
         Assert.False(off.ShowSoundLevels || off.OverlaySound);
     }
+
+    [Fact]
+    public void LessPowerIsOffUntilSomeoneTurnsItOnAndKeepsTheOwnChoices()
+    {
+        Assert.False(AppConfig.FromJson("{}").LessPower);
+        AppConfig on = AppConfig.FromJson(new AppConfig { LessPower = true }.ToJson());
+        Assert.True(on.LessPower && on.ShowSoundLevels && on.OverlaySound);
+    }
 }

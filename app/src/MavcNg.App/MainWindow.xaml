@@ -1069,8 +1069,15 @@
                                 <local:SectionHeader Title="STARTUP" />
                                 <ToggleButton Style="{StaticResource Switch}" Content="Start MAVC-NG when Windows starts" IsChecked="{Binding StartWithWindows}" HorizontalAlignment="Left" />
 
-                                <local:SectionHeader Title="SOUND" Info="The bright part of each slider moves with the sound of the knob's apps. Turn it off if the movement distracts you." />
-                                <ToggleButton Style="{StaticResource Switch}" Content="Show the live sound level in the sliders" IsChecked="{Binding ShowSoundLevels}" HorizontalAlignment="Left" />
+                                <local:SectionHeader Title="SOUND" Info="Part of each slider moves with the sound of the knob's apps. Turn it off if the movement distracts you." />
+                                <WrapPanel>
+                                    <ToggleButton Style="{StaticResource Switch}" Content="Show the live sound level in the sliders" IsChecked="{Binding ShowSoundLevels}" IsEnabled="{Binding SoundLevelsAvailable}" />
+                                    <TextBlock Style="{StaticResource Hint}" Text="Off because “Use less power” is on" Margin="12,0,0,0" VerticalAlignment="Center"
+                                               Visibility="{Binding LessPower, Converter={StaticResource ShowIf}}" />
+                                </WrapPanel>
+
+                                <local:SectionHeader Title="POWER" Info="For slow PCs. Turns off the live sound levels, and looks for started and closed apps every 10 seconds instead of every 2. The knobs react as fast as before." />
+                                <ToggleButton Style="{StaticResource Switch}" Content="Use less power" IsChecked="{Binding LessPower}" HorizontalAlignment="Left" />
 
                                 <local:SectionHeader Title="FILES" Info="Close MAVC-NG before you change the settings file by hand. Otherwise the app can overwrite your change." />
                                 <WrapPanel>
@@ -1284,8 +1291,12 @@
                                     <ToggleButton Style="{StaticResource Switch}" Content="Knob name" IsChecked="{Binding OverlayName}" Margin="0,8,0,0" HorizontalAlignment="Left"
                                                   Visibility="{Binding OverlayHasName, Converter={StaticResource ShowIf}}" />
                                     <ToggleButton Style="{StaticResource Switch}" Content="Knob number" IsChecked="{Binding OverlayIndex}" Margin="0,8,0,0" HorizontalAlignment="Left" />
-                                    <ToggleButton Style="{StaticResource Switch}" Content="Live sound level" IsChecked="{Binding OverlaySound}" Margin="0,8,0,0" HorizontalAlignment="Left"
-                                                  ToolTip="The light part of the level moves with the sound of the knob's apps." />
+                                    <WrapPanel Margin="0,8,0,0">
+                                        <ToggleButton Style="{StaticResource Switch}" Content="Live sound level" IsChecked="{Binding OverlaySound}" IsEnabled="{Binding SoundLevelsAvailable}"
+                                                      ToolTip="A thin line inside the level moves with the sound of the knob's apps." />
+                                        <TextBlock Style="{StaticResource Hint}" Text="Off because “Use less power” is on (see General)" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                   Visibility="{Binding LessPower, Converter={StaticResource ShowIf}}" />
+                                    </WrapPanel>
                                     <StackPanel Visibility="{Binding OverlayIsDial, Converter={StaticResource ShowIf}}">
                                         <ToggleButton Style="{StaticResource Switch}" Content="Needle" IsChecked="{Binding OverlayNeedle}" Margin="0,8,0,0" HorizontalAlignment="Left" />
                                         <ToggleButton Style="{StaticResource Switch}" Content="White position dot on the arc" IsChecked="{Binding OverlayIndicator}" Margin="0,8,0,0" HorizontalAlignment="Left" />
