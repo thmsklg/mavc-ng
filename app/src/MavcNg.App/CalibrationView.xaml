@@ -6,9 +6,6 @@
              xmlns:kit="clr-namespace:AppKit.Controls">
     <UserControl.Resources>
         <!-- A plain bar: no theme animation, so it never flickers while the knob moves. -->
-        <Style x:Key="BarTrack" TargetType="Grid">
-            <Setter Property="Height" Value="6" />
-        </Style>
         <!-- The knob picker: one column beside the steps; above them two or three, as many as leave the names readable (see Arrange) -->
         <ItemsPanelTemplate x:Key="KnobColumns1"><StackPanel /></ItemsPanelTemplate>
         <ItemsPanelTemplate x:Key="KnobColumns2"><UniformGrid Columns="2" /></ItemsPanelTemplate>
@@ -153,16 +150,10 @@
                         <RowDefinition Height="28" />
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="Position" Style="{StaticResource Muted}" VerticalAlignment="Center" ToolTip="Where the knob is, before calibration" />
-                    <Grid Grid.Row="0" Grid.Column="1" x:Name="RawTrack" Style="{StaticResource BarTrack}" VerticalAlignment="Center">
-                        <Border CornerRadius="3" Background="{DynamicResource BrushLine}" />
-                        <Border x:Name="RawFill" CornerRadius="3" Background="{DynamicResource BrushAccentDim}" HorizontalAlignment="Left" Width="0" />
-                    </Grid>
+                    <kit:Meter Grid.Row="0" Grid.Column="1" x:Name="RawBar" VerticalAlignment="Center" />
                     <TextBlock Grid.Row="0" Grid.Column="2" x:Name="RawText" VerticalAlignment="Center" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
                     <TextBlock Grid.Row="1" Text="Volume" Style="{StaticResource Muted}" VerticalAlignment="Center" ToolTip="What MAVC-NG makes of it, after calibration" />
-                    <Grid Grid.Row="1" Grid.Column="1" x:Name="OutTrack" Style="{StaticResource BarTrack}" VerticalAlignment="Center">
-                        <Border CornerRadius="3" Background="{DynamicResource BrushLine}" />
-                        <Border x:Name="OutFill" CornerRadius="3" Background="{DynamicResource BrushAccentDim}" HorizontalAlignment="Left" Width="0" />
-                    </Grid>
+                    <kit:Meter Grid.Row="1" Grid.Column="1" x:Name="OutBar" VerticalAlignment="Center" />
                     <TextBlock Grid.Row="1" Grid.Column="2" x:Name="OutText" VerticalAlignment="Center" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
                 </Grid>
 

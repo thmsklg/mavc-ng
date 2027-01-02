@@ -7,7 +7,7 @@ using Size = System.Windows.Size;
 namespace AppKit.Controls;
 
 /// <summary>
-/// Thin progress bar: 6 px high, fully rounded, grey track and a dim accent fill (red with <see cref="Danger"/>).
+/// Thin progress bar: 6 px high, fully rounded, grey track and an accent fill (red with <see cref="Danger"/>).
 /// Drawn in OnRender with no animation, so a live value never flickers like the themed ProgressBar. It stretches
 /// to the width it gets. Colours come from the theme brushes and follow a theme or accent change.
 /// </summary>
@@ -34,7 +34,7 @@ public sealed class Meter : FrameworkElement
     public Meter()
     {
         SetResourceReference(TrackBrushProperty, "BrushLine");
-        SetResourceReference(FillBrushProperty, "BrushAccentDim");
+        SetResourceReference(FillBrushProperty, "BrushAccent");
         SetResourceReference(DangerBrushProperty, "BrushDanger");
         SnapsToDevicePixels = true;
     }

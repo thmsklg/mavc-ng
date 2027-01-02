@@ -273,9 +273,9 @@ public partial class CalibrationView : System.Windows.Controls.UserControl
             ? "Makes the place where the knob stands now its 50%"
             : "The knob is too close to one of its ends. Turn it to the middle first.";
 
-        RawFill.Width = RawTrack.ActualWidth * Math.Clamp(_knob.Raw, 0, KnobMath.RawMax) / KnobMath.RawMax;
+        RawBar.Value = _knob.RawShare;
         RawText.Text = _knob.RawText;
-        OutFill.Width = OutTrack.ActualWidth * Math.Clamp(_knob.Level, 0, 100) / 100.0;
+        OutBar.Value = _knob.Level / 100.0;
         OutText.Text = $"{_knob.Level}%";
 
         RangeText.Text = _knob.MeasuredRange is { } r ? $"Measured so far: {Percent(r.Min)} to {Percent(r.Max)}"
