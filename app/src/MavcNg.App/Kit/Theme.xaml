@@ -344,7 +344,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RepeatButton">
-                    <Grid Height="6" VerticalAlignment="Center">
+                    <!-- Runs on to the middle of the thumb, which lies on top: its ring cuts the fill off, so there is no gap -->
+                    <Grid Height="6" VerticalAlignment="Center" Margin="0,0,-8,0">
                         <Border CornerRadius="3" Background="{DynamicResource BrushAccent}" />
                         <kit:SliderLevelBar />
                     </Grid>
