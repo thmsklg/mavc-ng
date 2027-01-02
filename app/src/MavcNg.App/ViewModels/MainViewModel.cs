@@ -732,6 +732,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _uiScale = Math.Clamp(_config.UiScale, 75, 150);
         _connIndicator = _config.ConnectionIndicator;
         _showSoundLevels = _config.ShowSoundLevels;
+        _lessPower = _config.LessPower;
         _ovOpacity = _config.OverlayOpacity;
         ReadOverlayLook();
         _checkUpdates = _config.CheckForUpdates;
@@ -1141,6 +1142,31 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    private bool _lessPower;
+
+    /// <summary>For slow PCs: turns off what costs the most. The switches it overrules keep their own setting for later.</summary>
+    public bool LessPower
+    {
+        get => _lessPower;
+        set
+        {
+            if (value == _lessPower) return;
+            _lessPower = value;
+            PowerChanged();
+            MarkDirty();
+        }
+    }
+
+    /// <summary>Whether the live sound levels can be switched on.</summary>
+    public bool SoundLevelsAvailable => !_lessPower;
+
+    private void PowerChanged()
+    {
+        Changed(nameof(LessPower), nameof(SoundLevelsAvailable));
+        ReadSoundLevelsWhenShown();
+        _presenceTimer.Interval = PresenceEvery;
+    }
+
     private bool _cardsInView;
 
     /// <summary>Whether the knob cards can be seen. The window tells it.</summary>
@@ -1167,9 +1193,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    private bool SoundOnCards => _showSoundLevels && _cardsInView;
+    private bool SoundOnCards => SoundLevelsAvailable && _showSoundLevels && _cardsInView;
 
-    private bool SoundOnOverlay => _ovSound && _overlayInView;
+    private bool SoundOnOverlay => SoundLevelsAvailable && _ovSound && _overlayInView;
 
     /// <summary>How loud each knob is right now, 0 to 1, for the overlay. Empty when it shows none.</summary>
     public event Action<IReadOnlyList<double>>? OverlaySoundRead;
@@ -2212,6 +2238,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _config.UiScale = _uiScale;
         _config.ConnectionIndicator = _connIndicator;
         _config.ShowSoundLevels = _showSoundLevels;
+        _config.LessPower = _lessPower;
         _config.Logo = _logo.Name;
         _config.OverlayOpacity = _ovOpacity;
         _config.OverlayIndex = _ovIndex;
@@ -2264,7 +2291,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _connIndicator = _config.ConnectionIndicator;
         _showSoundLevels = _config.ShowSoundLevels;
         Changed(nameof(ShowSoundLevels));
-        ReadSoundLevelsWhenShown();
+        _lessPower = _config.LessPower;
+        PowerChanged();
         _ovOpacity = _config.OverlayOpacity;
         Changed(nameof(OverlayOpacity));
         ReadOverlayLook();
@@ -2298,15 +2326,20 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private string _targetsSignature = "";
 
+    private readonly DispatcherTimer _presenceTimer = new();
+
+    /// <summary>How often apps are looked for. Going through everything that runs is most of what the app does while nobody uses it.</summary>
+    internal TimeSpan PresenceEvery => TimeSpan.FromSeconds(_lessPower ? 10 : 2);
+
     /// <summary>
-    /// Every two seconds: which apps are running (closed apps turn red in their bubbles), and whether an app or a
+    /// Every <see cref="PresenceEvery"/>: which apps are running (closed apps turn red in their bubbles), and whether an app or a
     /// microphone appeared or went, which updates the target lists by itself.
     /// </summary>
     private void StartPresence()
     {
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _presenceTimer.Interval = PresenceEvery;
         var asked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // whose name was looked up, once per start
-        timer.Tick += async (_, _) =>
+        _presenceTimer.Tick += async (_, _) =>
         {
             // Online means the app is running at all, not only that it is playing sound right now.
             // Everything is read off the UI thread, so the window never stutters.
@@ -2343,7 +2376,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             RebuildTargets(playing);
             AppsRefreshed?.Invoke(this, EventArgs.Empty);
         };
-        timer.Start();
+        _presenceTimer.Start();
     }
 
     private void Post(Action action) => _dispatcher.BeginInvoke(action);

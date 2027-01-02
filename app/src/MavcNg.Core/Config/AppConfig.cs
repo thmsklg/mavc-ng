@@ -274,6 +274,9 @@ public sealed class AppConfig
     /// <summary>Whether each knob's slider moves with the sound of its targets.</summary>
     public bool ShowSoundLevels { get; set; } = true;
 
+    /// <summary>For slow PCs: no live sound levels, whatever their own settings say, and apps are looked for less often.</summary>
+    public bool LessPower { get; set; }
+
     /// <summary>Opacity of the overlay's dark background, 0.2 (almost clear) to 1 (solid).</summary>
     public double OverlayOpacity { get; set; } = 0.75;
 
