@@ -52,6 +52,47 @@ public class SoundLevelTests
         Assert.Equal(0, knob.SoundLevel);
     }
 
+    /// <summary>What the live level shows for each of these peaks, in decibels below full loudness, once it has settled.</summary>
+    private static List<double> Shown(params double[] peaks)
+    {
+        var live = new LiveLevel();
+        var shown = new List<double>();
+        for (int i = 0; i < 200; i++)
+        {
+            live.Add((float)Math.Pow(10, -peaks[i % peaks.Length] / 20));
+            if (i >= 100) shown.Add(live.Value);
+        }
+        return shown;
+    }
+
+    [Fact]
+    public void EvenlyLoudMusicMovesTheLiveLevelAndASteadyToneDoesNot()
+    {
+        // Peaks as Windows reports them for a modern song in iTunes: all within 3 dB
+        List<double> music = Shown(21.2, 21.3, 21.4, 22.4, 23.0, 23.8, 24.2, 22.5);
+        Assert.True(music.Max() - music.Min() > 0.25 * music.Max());
+        List<double> tone = Shown(21.2);
+        Assert.Equal(tone.Min(), tone.Max(), 6);
+    }
+
+    [Fact]
+    public void ALouderAppStillHasTheLongerLiveLevel()
+    {
+        Assert.True(Shown(3).Max() > Shown(12).Max());
+        Assert.True(Shown(12).Max() > Shown(30).Max());
+    }
+
+    [Fact]
+    public void AQuietPartAfterALoudOneStaysVisibleAndSilenceDoesNot()
+    {
+        var live = new LiveLevel();
+        live.Add(1);
+        for (int i = 0; i < 20; i++) live.Add(0.1f);
+        Assert.True(live.Value > 0.1);
+        for (int i = 0; i < 20; i++) live.Add(0);
+        Assert.Equal(0, live.Value);
+    }
+
     [Fact]
     public void TheOverlayGetsTheLoudnessWhenTheSliderDoesNotShowIt()
     {
