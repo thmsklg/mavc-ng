@@ -242,7 +242,9 @@ looks rather than what the knobs do.
   another program changes it, the mixer sets it back; the view model also re-checks it every 2 seconds.
 - **Live sound levels** (`MavcNg.Audio/SoundLevels.cs`): how loud each knob's targets are, about 20 times a second, only while
   something shows it: the cards (`ShowSoundLevels`, Settings > General) or the overlay (`OverlaySound`, Settings > Overlay > Layout). Both are on until someone turns them off. It reads what Windows measures anyway and never opens a microphone. Which programs and microphones a target means
-  is decided in `AudioMixer.AppsOf` and `MicrophonesOf`, for setting volumes and for reading levels alike.
+  is decided in `AudioMixer.AppsOf` and `MicrophonesOf`, for setting volumes and for reading levels alike. Windows
+  measures an app before its volume is applied, so the reading needs no correction for it.
+  `LiveLevel` makes the line's length from the readings. Try changes to it on a recording of real music.
 - **Less power** (`LessPower`, Settings > General): overrules both live level switches without changing them, and looks for started and
   closed apps less often (`PresenceEvery`). That look is most of what the idle app costs. Measure before adding more to it.
 - **Presets**: a preset's hotkey switches it on and, pressed again, off. Off means: its knobs go back to where they were, and other targets to
