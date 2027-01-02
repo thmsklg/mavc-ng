@@ -5,7 +5,7 @@
        Button (default) / PrimaryButton / DangerButton / IconButton   filled, soft 1px edge, no shadow, a little smaller while pressed
        RowButton         a row of a menu, dropdown or side menu: no fill until hovered, never moves when pressed
        Switch            on/off that applies straight away, label in Content
-       Slider (default)  horizontal; grey track, dim accent fill, accent thumb (never the Windows accent); kit:SliderLevel.Value lights up a live level in it
+       Slider (default)  horizontal; grey track, accent fill, accent thumb (never the Windows accent); kit:SliderLevel.Value draws a live level in it
        TextBox (default) placeholder in Tag, grey border while focused, caret in text colour
        SectionLabel, Hint, PageTitle, CardTitle    text styles
        BigNumber         a figure to read at a glance: display font, 40, light, tabular digits
@@ -334,15 +334,15 @@
         </Setter>
     </Style>
 
-    <!-- Slider (horizontal): grey track, dim accent fill, accent thumb, so no part uses the Windows accent -->
+    <!-- Slider (horizontal): grey track, accent fill, accent thumb, so no part uses the Windows accent -->
     <Style x:Key="SliderFill" TargetType="RepeatButton">
         <Setter Property="Focusable" Value="False" />
         <Setter Property="IsTabStop" Value="False" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RepeatButton">
-                    <Grid Height="4" VerticalAlignment="Center">
-                        <Border CornerRadius="2" Background="{DynamicResource BrushAccentDim}" />
+                    <Grid Height="6" VerticalAlignment="Center">
+                        <Border CornerRadius="3" Background="{DynamicResource BrushAccent}" />
                         <kit:SliderLevelBar />
                     </Grid>
                 </ControlTemplate>
@@ -369,7 +369,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">
                     <Grid Height="20" Background="Transparent">
-                        <Border Height="4" CornerRadius="2" Background="{DynamicResource BrushLine}" VerticalAlignment="Center" />
+                        <Border Height="6" CornerRadius="3" Background="{DynamicResource BrushLine}" VerticalAlignment="Center" />
                         <Track x:Name="PART_Track" VerticalAlignment="Center">
                             <Track.DecreaseRepeatButton>
                                 <RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource SliderFill}" />

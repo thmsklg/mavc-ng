@@ -29,7 +29,7 @@ It has two parts: a small USB box with real knobs that you build yourself, and a
 ## What it does
 
 - **Any app on any knob.** One app, several apps, the app in front, all other apps, the master volume or a microphone.
-- **See what is loud.** Each slider lights up with the sound of its apps, so you know which knob to turn.
+- **See what is loud.** A thin line in each slider moves with the sound of its apps, so you know which knob to turn.
 - **Presets.** One hotkey turns the game down for a call. Press it again and everything goes back.
 - **Your box, your layout.** Up to 12 knobs. Choose the pins, reverse a knob or calibrate it in the app, without touching code.
 - **Your look.** Dark or light, six styles and any accent colour.

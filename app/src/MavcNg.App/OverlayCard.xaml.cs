@@ -84,12 +84,6 @@ public partial class OverlayCard : UserControl
     /// <summary>The live level is a thin line inside the level, this much of its width, so the level itself always stays in sight.</summary>
     private const double SoundShare = 0.4;
 
-    /// <summary>How much of the level's colour the line keeps; the rest is black, or white on a level that is dark itself.</summary>
-    private const double SoundTint = 0.2;
-
-    /// <summary>Below this brightness (0 to 255) black could not be told from the level.</summary>
-    private const double DarkTo = 70;
-
     private Color? _soundOn;
 
     private void ColourSound()
@@ -97,8 +91,7 @@ public partial class OverlayCard : UserControl
         Color level = (LevelFill.Background as SolidColorBrush)?.Color ?? Colors.Black;
         if (_soundOn == level) return;
         _soundOn = level;
-        bool dark = 0.299 * level.R + 0.587 * level.G + 0.114 * level.B < DarkTo;
-        Brush sound = ThemePalettes.Brush(ThemePalettes.Mix($"#{level.R:X2}{level.G:X2}{level.B:X2}", dark ? "#FFFFFF" : "#000000", SoundTint));
+        Brush sound = LiveLine.On(level);
         SoundPath.Stroke = sound;
         SoundFill.Background = sound;
     }
